@@ -19,7 +19,7 @@ Ce dépôt contient une **base de cadrage, de conception et de spécification**.
 
 - Faisabilité des données TLC : **vérifiée le 2026-12-15** (48/48 fichiers Yellow Taxi 2022–2025 disponibles, 167 858 646 lignes, 2,77 GB compressés — voir `docs/03-data-feasibility-report.md`).
 - **Spec Kit CLI `1.1.0`** : initialisé dans ce dépôt avec l'intégration `opencode` (`.specify/`, `.opencode/commands/speckit.*`). Les scripts `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh` ont été exécutés sur `001-core-analytics` ; l'analyse croisée `speckit.analyze` est consignée dans `specs/001-core-analytics/analysis.md`. Le workflow complet `specify workflow run speckit` n'a pas été lancé (son étape `implement` écrirait du code pipeline, hors périmètre actuel).
-- **Archify `3.3.5`** : les diagrammes et schémas sont générés, finalisés (`finalize` + `browser-check` Chromium) et exportés en SVG. Voir [`diagrams/README.md`](diagrams/README.md) et les artefacts `.archify/`.
+- **Archify `3.3.5`** : les diagrammes et schémas sont générés, finalisés (`finalize` + `browser-check` Chromium) et exportés en SVG. Voir [`diagrams/README.md`](diagrams/README.md). Les sources JSON, HTML interactifs et reçus Archify restent **locaux dans `.archify/`** (dossier ignoré par Git).
 - Hadoop, HDFS, `mongosh`, `redis-cli` : **non disponibles sur le PATH de la machine inspectée** au 2026-12-15. L'environnement d'exécution (cluster école ou Docker) reste à décider (D-02). Docker CLI/daemon répondait présent (`docker info` exit 0), sans déploiement effectué.
 - Les seuils de qualité, le dimensionnement HDFS, l'orchestration exacte des mappers et le choix du modèle de prévision restent `TBD` / `Proposed` (voir `docs/10-open-decisions-and-risks.md`).
 
@@ -43,12 +43,12 @@ Les ADR sont dans le dossier [`docs/adr/`](docs/adr/README.md) (statut **Propose
 
 ## Diagrammes et schémas (Archify)
 
-| Diagramme | Aperçu SVG | HTML interactif | Source Archify |
+| Diagramme | Aperçu SVG | HTML interactif (local) | Source Archify (locale) |
 |---|---|---|---|
-| Architecture logique cible | [`architecture.svg`](diagrams/architecture.svg) | [`.archify/architecture-system-20261215-185313/architecture.html`](.archify/architecture-system-20261215-185313/architecture.html) | [`candidate.json`](.archify/architecture-system-20261215-185313/candidate.json) |
-| Flux de données | [`dataflow.svg`](diagrams/dataflow.svg) | [`.archify/dataflow-pipeline-20261215-185313/dataflow.html`](.archify/dataflow-pipeline-20261215-185313/dataflow.html) | [`candidate.json`](.archify/dataflow-pipeline-20261215-185313/candidate.json) |
-| Modèle MongoDB | [`mongodb-collections.svg`](diagrams/mongodb-collections.svg) | [`.archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html`](.archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html) | [`candidate.json`](.archify/erd-mongodb-collections-20261215-185313/candidate.json) |
-| Séquence cache-aside Redis | [`cache-aside-sequence.svg`](diagrams/cache-aside-sequence.svg) | [`.archify/sequence-cache-aside-20261215-185313/cache-sequence.html`](.archify/sequence-cache-aside-20261215-185313/cache-sequence.html) | [`candidate.json`](.archify/sequence-cache-aside-20261215-185313/candidate.json) |
+| Architecture logique cible | [`architecture.svg`](diagrams/architecture.svg) | `.archify/architecture-system-20261215-185313/architecture.html` | `.archify/architecture-system-20261215-185313/candidate.json` |
+| Flux de données | [`dataflow.svg`](diagrams/dataflow.svg) | `.archify/dataflow-pipeline-20261215-185313/dataflow.html` | `.archify/dataflow-pipeline-20261215-185313/candidate.json` |
+| Modèle MongoDB | [`mongodb-collections.svg`](diagrams/mongodb-collections.svg) | `.archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html` | `.archify/erd-mongodb-collections-20261215-185313/candidate.json` |
+| Séquence cache-aside Redis | [`cache-aside-sequence.svg`](diagrams/cache-aside-sequence.svg) | `.archify/sequence-cache-aside-20261215-185313/cache-sequence.html` | `.archify/sequence-cache-aside-20261215-185313/candidate.json` |
 
 Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/README.md).
 
@@ -73,9 +73,9 @@ Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/READ
 .
 ├── README.md
 ├── .gitignore
-├── .specify/                 # Spec Kit CLI (templates, scripts, constitution)
-├── .opencode/commands/       # commandes /speckit.* générées par specify init
-├── .archify/                 # artefacts Archify validés (JSON source, HTML, reçus)
+├── .specify/                 # Spec Kit CLI local (ignoré par Git)
+├── .opencode/                # commandes /speckit.* locales (ignoré par Git)
+├── .archify/                 # artefacts Archify locaux (ignoré par Git)
 ├── docs/                     # cadrage, faisabilité, architecture, plan, roadmap
 │   └── adr/                  # ADR-001 à ADR-009 (Proposed)
 ├── specs/                    # spécifications Spec Kit

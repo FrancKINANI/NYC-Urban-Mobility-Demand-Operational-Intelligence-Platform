@@ -1,19 +1,21 @@
 # Diagrammes et schémas (Archify)
 
 Les diagrammes de ce projet sont générés et validés avec **Archify 3.3.5**. Chaque artefact dispose :
-- d'une source éditable `candidate.json` ;
-- d'une version interactive HTML autonome (thèmes clair/sombre, export) ;
-- d'un export SVG statique pour les documents et le dépôt ;
-- de reçus de validation (`*.finalize-summary.json`, `*.browser-check.json`).
+- d'une source éditable `candidate.json` (locale, dans `.archify/`) ;
+- d'une version interactive HTML autonome (locale, dans `.archify/`) ;
+- d'un export SVG statique versionné dans `diagrams/` ;
+- de reçus de validation locaux (`*.finalize-summary.json`, `*.browser-check.json`).
+
+> Les dossiers `.specify/`, `.archify/` et `.opencode/` sont ignorés par Git : les liens HTML et sources ci-dessous sont locaux et ne sont pas publiés sur GitHub. Seuls les SVG de `diagrams/` sont versionnés.
 
 ## Artéfacts
 
-| Diagramme | Type Archify | SVG (aperçu dépôt) | HTML interactif | Source |
+| Diagramme | Type Archify | SVG (versionné) | HTML interactif (local) | Source (locale) |
 |---|---|---|---|---|
-| Architecture logique cible | `architecture` | [`architecture.svg`](architecture.svg) | [`.archify/architecture-system-20261215-185313/architecture.html`](../.archify/architecture-system-20261215-185313/architecture.html) | [`candidate.json`](../.archify/architecture-system-20261215-185313/candidate.json) |
-| Flux de données du pipeline | `dataflow` | [`dataflow.svg`](dataflow.svg) | [`.archify/dataflow-pipeline-20261215-185313/dataflow.html`](../.archify/dataflow-pipeline-20261215-185313/dataflow.html) | [`candidate.json`](../.archify/dataflow-pipeline-20261215-185313/candidate.json) |
-| Modèle MongoDB (collections) | `erd` | [`mongodb-collections.svg`](mongodb-collections.svg) | [`.archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html`](../.archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html) | [`candidate.json`](../.archify/erd-mongodb-collections-20261215-185313/candidate.json) |
-| Séquence cache-aside Redis | `sequence` | [`cache-aside-sequence.svg`](cache-aside-sequence.svg) | [`.archify/sequence-cache-aside-20261215-185313/cache-sequence.html`](../.archify/sequence-cache-aside-20261215-185313/cache-sequence.html) | [`candidate.json`](../.archify/sequence-cache-aside-20261215-185313/candidate.json) |
+| Architecture logique cible | `architecture` | [`architecture.svg`](architecture.svg) | `.archify/architecture-system-20261215-185313/architecture.html` | `.archify/architecture-system-20261215-185313/candidate.json` |
+| Flux de données du pipeline | `dataflow` | [`dataflow.svg`](dataflow.svg) | `.archify/dataflow-pipeline-20261215-185313/dataflow.html` | `.archify/dataflow-pipeline-20261215-185313/candidate.json` |
+| Modèle MongoDB (collections) | `erd` | [`mongodb-collections.svg`](mongodb-collections.svg) | `.archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html` | `.archify/erd-mongodb-collections-20261215-185313/candidate.json` |
+| Séquence cache-aside Redis | `sequence` | [`cache-aside-sequence.svg`](cache-aside-sequence.svg) | `.archify/sequence-cache-aside-20261215-185313/cache-sequence.html` | `.archify/sequence-cache-aside-20261215-185313/candidate.json` |
 
 ## Aperçus
 

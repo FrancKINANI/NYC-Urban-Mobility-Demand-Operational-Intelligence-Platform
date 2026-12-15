@@ -26,8 +26,8 @@
 
 Diagrammes Archify (proposés, validés automatiquement) :
 
-- Architecture logique : [SVG](../diagrams/architecture.svg) · [HTML interactif](../.archify/architecture-system-20261215-185313/architecture.html) · [source JSON](../.archify/architecture-system-20261215-185313/candidate.json)
-- Flux de données : [SVG](../diagrams/dataflow.svg) · [HTML interactif](../.archify/dataflow-pipeline-20261215-185313/dataflow.html) · [source JSON](../.archify/dataflow-pipeline-20261215-185313/candidate.json)
+- Architecture logique : [SVG](../diagrams/architecture.svg) · HTML interactif local dans `.archify/` (ignoré par Git) · source JSON locale dans `.archify/`
+- Flux de données : [SVG](../diagrams/dataflow.svg) · HTML interactif local dans `.archify/` (ignoré par Git) · source JSON locale dans `.archify/`
 
 ![Architecture logique cible](../diagrams/architecture.svg)
 
