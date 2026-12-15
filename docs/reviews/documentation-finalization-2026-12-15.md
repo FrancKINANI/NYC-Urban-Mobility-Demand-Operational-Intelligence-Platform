@@ -1,7 +1,9 @@
 # Rapport de finalisation documentaire — 2026-12-15
 
 **Mission :** revue complète de la documentation du dépôt avant implémentation du pipeline NYC Urban Mobility Demand & Operational Intelligence Platform.
-**Périmètre :** README, docs, ADR, specs Spec Kit, contrats, diagrammes, preuves, placeholders. Aucun code de pipeline implémenté ; aucun commit ni push effectué.
+**Périmètre :** README, docs, ADR, specs Spec Kit, contrats, diagrammes, preuves, placeholders. Aucun code de pipeline implémenté.
+
+> **Note sur l'état du dépôt (ajoutée le 2026-12-15, hors périmètre initial de la revue).** Lors de la revue de finalisation elle-même, aucun commit ni push n'a été effectué par l'agent. Le travail documentaire de cette revue a ensuite été **committé par le porteur du projet** dans `71912cf` (« docs: finalize project documentation and add cahier des charges », 2026-12-15 21:04:09 +0000), qui inclut notamment le présent rapport, le cahier des charges et sa version PDF. L'historique observé lors de la passe de cohérence ultérieure est : `b27926e`, `08f76ac`, `c055289`, `71912cf` ; `git status -sb` indiquait alors `## main...origin/main` sans divergence (branche locale alignée sur `origin/main`). Ces faits sont des observations Git, pas une affirmation de validation du pipeline ; aucun élément de validation technique supplémentaire n'est inventé.
 
 ## 1. Documents modifiés
 
@@ -67,7 +69,7 @@
 4. **Absence de distinction des couches** brut/harmonisé/valide/rejeté/feature → définitions ajoutées et reprises dans les contrats/tests/modèle de données.
 5. **Conditions de vérification de `raw_rows = valid_rows + rejected_rows` non explicitées** → ajoutées (périmètre identique, classification unique, hors période explicite, comptage des erreurs, `flagged_rows` inclus dans valid).
 6. **Médiane potentiellement ambiguë** → rappel systématique de sa non-additivité, `null` explicite ou méthode exacte séparée, jamais d'approximation silencieuse.
-7. **Redis présenté comme une composante systématique** → requalifié en cache-aside optionnel ciblé, non indispensable ; absence d'image Redis locale consignée (D-10).
+7. **Redis présenté comme une composante systématique** → requalifié en cache-aside ciblé et non indispensable à la disponibilité des données ; absence d'image Redis locale consignée (D-10). *Mise à jour ultérieure (passe de cohérence du 2026-12-15) : sur exigence explicite du professeur, Redis est acté comme **obligatoire pour la démonstration**, déployé via Docker (image officielle à tirer) ; voir `documentation-consistency-pass-2026-12-15.md`.*
 8. **Redis/MongoDB supposés disponibles** → MongoDB 8.0 présent localement mais non testé ; Redis absent ; D-04 non figé (config image RF=1/128 MiB présentée comme point de départ de développement, pas décision finale).
 9. **Framework dashboard implicitement à verrouiller** → marqué ouvert (D-09), avec mention de l'objectif d'apprentissage frontend.
 10. **README/data/README affirmaient « aucune donnée stockée ici »** alors que `data/raw/` contient des téléchargements locaux non versionnés → description réelle mise à jour, sans présenter ces fichiers comme corpus complet.
@@ -82,7 +84,7 @@
 - **Parquet → Hadoop Streaming** : une conversion explicite est nécessaire ; le format d'échange (JSONL/TSV/hybride) reste ouvert (D-13) et sera choisi par benchmark.
 - **Principe de conception Hadoop** : aucun nombre fixe de mappers, reducers ou jobs ; l'architecture découle de l'analyse (D-03 ouverte), avec une architecture candidate (Demande+Performance sur clé heure-zone, OD séparé, option composite à clés préfixées).
 - **Règles d'honnêteté** : aucun outil/environnement présenté comme opérationnel sans test réel ; chiffres de faisabilité limités aux mesures (métadonnées 48 fichiers, 3 échantillons) ; pas de généralisation abusive.
-- **Redis** : cache optionnel ciblé, jamais source de vérité ni indispensable à toutes les requêtes.
+- **Redis** : cache optionnel ciblé, jamais source de vérité ni indispensable à toutes les requêtes. *Décision ultérieure du porteur du projet (passe de cohérence du 2026-12-15) : Redis est obligatoire pour la démonstration exigée par le professeur et déployé via Docker ; il reste non critique pour la disponibilité des données.*
 
 ## 5. Décisions encore ouvertes
 
@@ -93,7 +95,7 @@ D-01 période finale ; D-03 architecture Hadoop finale (professeur + profilage +
 - **Faits de données** : relecture des preuves JSON ; somme recalculée = 48 fichiers, 167 858 646 lignes, 2 773 818 293 octets compressés, 4 494 265 491 octets non compressés, 8 fichiers > 64 MiB ; cohérence des chiffres dans docs/README/specs.
 - **Docker** : `docker images` et `docker image inspect` exécutés ; inspection de la configuration de `tp-hadoop:3.5.0` (entrypoint, `core-site.xml`, `hdfs-site.xml`, `mapred-site.xml`, `yarn-site.xml`, `hadoop version` = 3.5.0, présence du jar Streaming 3.5.0) ; constat d'absence d'image Redis.
 - **Dépôt local** : état des fichiers et contenus de `data/raw/` et `data/reference/` inspectés ; aucun fichier brut versionné (`.gitignore`).
-- **Validation technique des artefacts** : les 6 SVG se parsent en XML valide ; les 4 `candidate.json` Archify locaux restent du JSON valide.
+- **Validation technique des artefacts** : les 6 SVG se parsent en XML valide ; les 4 `candidate.json` Archify locaux restent du JSON valide (copies désormais versionnées dans `diagrams/sources/` lors de la passe de cohérence).
 - **Recherches de cohérence** : recherche des occurrences résiduelles de « 3 mappers »/« performance_period_zone »/« D-02 ouvert » ; seules les mentions historiques de correction subsistent, jugées intentionnelles.
 - **Registre** : contrôle des identifiants D-01 à D-16 (tous présents, aucun doublon).
 - **Spec Kit** : version `1.1.0` confirmée localement (`.specify/init-options.json`, `.specify/integration.json`) ; aucun nouveau workflow lancé.
@@ -107,7 +109,7 @@ D-01 période finale ; D-03 architecture Hadoop finale (professeur + profilage +
 - Aucun job Hadoop, aucune publication MongoDB, aucune API/dashboard, aucun modèle de prévision exécuté.
 - Les commandes Spec Kit n'ont pas été relancées lors de cette passe ; le rapport `analysis.md` a été mis à jour manuellement, pas par une nouvelle exécution de `speckit.analyze`.
 - Aucune revue visuelle perceptuelle des SVG n'a été demandée ; seuls XML valide et cohérence de libellés ont été vérifiés. Les SVG Archify ont été édités par remplacement de texte sans régénération Archify.
-- Aucun commit ni push effectué (demande explicite).
+- Aucun commit ni push effectué par l'agent lors de cette revue (demande explicite). État ultérieur observé : les documents de cette revue ont été committés par le porteur dans `71912cf`, et `origin/main` pointait sur ce même commit lors de la passe de cohérence.
 
 ## 8. Recommandations avant le début de l'implémentation
 
@@ -115,10 +117,10 @@ D-01 période finale ; D-03 architecture Hadoop finale (professeur + profilage +
 2. **Clarifier avec le professeur** la contrainte éventuelle sur les jobs/mappers/reducers et le barème avant de figer D-03 ; ne pas inventer de nombre.
 3. **Exécuter le profilage complet** de la période candidate (D-01) : nulls, distributions, doublons, zones 264/265 ; figer D-05/D-06/D-14 sur données mesurées.
 4. **Benchmarker la conversion Parquet → format d'échange** sur un échantillon (taille, temps, parsing, déterminisme) et trancher D-13.
-5. **Confirmer la disponibilité de Redis** (image) et son intérêt réel (D-10) ; ne pas en faire un prérequis de l'API.
+5. **Confirmer la disponibilité de Redis** (image) et son intérêt réel (D-10) ; ne pas en faire un prérequis de la disponibilité de l'API. *Mise à jour ultérieure : Redis est devenu obligatoire pour la démonstration (exigence du professeur) ; cette recommandation est remplacée par la passe de cohérence du 2026-12-15.*
 6. **Décider D-09 en connaissance de l'objectif d'apprentissage frontend** ; ne pas imposer un framework avant d'avoir validé les contrats API.
 7. **Implémenter par incréments vérifiés** : Docker + ingestion/qualité/conversion sur échantillon, puis jobs Hadoop sur fixtures, MongoDB, API, prévision, dashboard ; chaque étape doit produire des preuves observées (commandes + sorties) et mettre à jour le registre et les ADR concernés.
 
 ## Conclusion
 
-La documentation raconte désormais une **architecture cohérente** (Docker retenu, HDFS, conversion Parquet→échange, Hadoop MapReduce/Streaming sans nombre de mappers figé, MongoDB, Redis optionnel, API/dashboard ouvert) entre README, docs, ADR, specs, contrats, diagrammes et roadmap. Elle ne prétend à aucun moment que l'architecture ou l'environnement a été validé par l'exécution : les points non vérifiés restent explicitement marqués et listés.
+La documentation raconte désormais une **architecture cohérente** (Docker retenu, HDFS, conversion Parquet→échange, Hadoop MapReduce/Streaming sans nombre de mappers figé, MongoDB, Redis ciblé, API/dashboard ouvert) entre README, docs, ADR, specs, contrats, diagrammes et roadmap. *Le statut de Redis a ensuite été précisé par la passe de cohérence du 2026-12-15 : obligatoire en démonstration via Docker, non critique pour la disponibilité des données.* Elle ne prétend à aucun moment que l'architecture ou l'environnement a été validé par l'exécution : les points non vérifiés restent explicitement marqués et listés.

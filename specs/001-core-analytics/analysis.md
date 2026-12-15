@@ -12,7 +12,7 @@
 | MEDIUM | 1 | couvert après remédiation (voir ci-dessous) |
 | LOW | 2 | couverts |
 
-Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve avant hypothèse, Redis optionnel).
+Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve avant hypothèse, Redis obligatoire en démonstration mais non critique pour la disponibilité des données).
 
 ## Couverture des exigences fonctionnelles
 
@@ -30,7 +30,7 @@ Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve
 | FR-010 | T030, T035, T037 | Couvert |
 | FR-011 | T041 | Couvert |
 | FR-012 | T050, T051 | Couvert |
-| FR-013 | T052, T053 | Couvert (Redis optionnel) |
+| FR-013 | T016, T052–T055 | Couvert (Redis obligatoire en démonstration via Docker, cache-aside + fallback) |
 | FR-014 | T055 | Couvert |
 | FR-015 | T060–T063 | Couvert |
 | FR-016 | T064 | Couvert |
@@ -38,7 +38,7 @@ Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve
 | FR-018 | T071, T075 | Couvert |
 | FR-019 | T012, T050, T052, T062 | Couvert (décisions explicites) |
 | FR-020 | T023, T028, T043, T087 | Couvert (traçabilité de bout en bout) |
-| FR-021 | T016–T018, T030, T036 | Couvert (conversion Parquet → échange explicite, D-13) |
+| FR-021 | T013, T018, T019, T030, T036 | Couvert (conversion Parquet → échange explicite, D-13) |
 | FR-022 | T025, T026, T029, T081 | Couvert (couches et conditions de réconciliation) |
 
 ## Couverture des critères de succès
@@ -50,7 +50,7 @@ Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve
 | SC-003 | T026 | Couvert |
 | SC-004 | T037 | Couvert |
 | SC-005 | T043 | Couvert |
-| SC-006 | T054, T055 | Couvert si Redis retenu ; sinon décision D-10 documentée |
+| SC-006 | T052–T055 | Couvert (Redis déployé dans Docker ; miss puis hit mesurés) |
 | SC-007 | T063 | Couvert |
 | SC-008 | T070–T076 | Couvert |
 | SC-009 | T035, T036, T039 | Couvert (transformation/réduction, architecture décrite) |
@@ -71,8 +71,9 @@ Initialement sans tâche dédiée. **Remédiation :** T087 en Phase 7, complét�
 - **Architecture « 3 mappers + reducer »** remplacée par une conception issue de l'analyse (`docs/13-processing-and-parquet-analysis.md`, ADR-004), sans nombre de mappers/reducers/jobs imposé.
 - **Parquet vs Streaming** clarifié : FR-021 et T030/T036 ajoutés ; l'ancienne hypothèse implicite de lignes JSON lues directement depuis Parquet est supprimée.
 - **Docker (D-02)** répercuté : constitution (Environnement), plan (Technical Context), quickstart, tasks (T016/T017), `docs/12-docker-environment.md`, ADR-009 (Accepted pour le choix Docker).
-- **Redis** requalifié en cache optionnel non indispensable (FR-013, NFR-009, contrat Redis, ADR-007, T052–T055).
+- **Redis** acté comme **obligatoire pour la démonstration** (exigence du professeur), déployé via Docker, tout en restant non critique pour la disponibilité des données (FR-013, NFR-004, NFR-009, contrat Redis, ADR-007, T016, T052–T055).
 - **Services et collection** : `performance_hourly_zone` reste le nom canonique unique ; vérifié dans docs, ADR, contrats, diagrammes et data-model.
 - **D-01 à D-16** : aucun identifiant dupliqué ; registre structuré dans `docs/10-open-decisions-and-risks.md`.
 - Aucun marqueur `[NEEDS CLARIFICATION]` dans la spec ; les inconnues sont des décisions nommées.
 - Les tâches d'implémentation restent non cochées ; seules les tâches documentaires réellement réalisées sont cochées.
+- **T019** restaurée dans la séquence T018 → T020 (décision D-13 après benchmark) ; le saut de numérotation est corrigé.

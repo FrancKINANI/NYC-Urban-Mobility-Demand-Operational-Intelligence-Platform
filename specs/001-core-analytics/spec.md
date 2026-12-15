@@ -48,7 +48,7 @@ En tant qu'analyste mobilité, je veux calculer des durées, distances et vitess
 
 En tant qu'analyste ou responsable opérations, je veux consulter les flux origine-destination et des synthèses par période via une API/dashboard rapide, avec un cache Redis pour les requêtes répétées, afin d'explorer les données sans surcharger MongoDB.
 
-**Why this priority:** Complète la lecture métier (flux OD) et démontre le rôle de Redis exigé par le cours, sans bloquer le MVP demande/performance.
+**Why this priority:** Complète la lecture métier (flux OD) et démontre Redis, **exigé par le professeur pour la démonstration** et déployé via Docker. Redis reste un cache non critique pour la disponibilité du MVP (MongoDB est la source de vérité, fallback en cas de panne).
 
 **Independent Test:** Sur des agrégats de fixtures publiés dans MongoDB, appeler deux fois le même endpoint avec les mêmes paramètres ; vérifier cache miss puis hit, TTL, clé distincte pour des paramètres différents et fallback si Redis est indisponible.
 
@@ -108,7 +108,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **FR-010:** Les transformations logiques et les sorties du/des reducer(s) doivent respecter des contrats de clé/valeur documentés et être déterministes (tolérance numérique documentée si nécessaire).
 - **FR-011:** Le système doit publier les agrégats dans MongoDB de manière idempotente et versionnée (`run_id`, `dataset_version`).
 - **FR-012:** Le système doit exposer une API validant et bornant les filtres (dates, zones, borough, granularité, pagination) et retournant une enveloppe avec métadonnées et avertissements.
-- **FR-013:** Le système doit implémenter un cache-aside Redis versionné avec TTL configurable et fallback MongoDB.
+- **FR-013:** Le système doit déployer Redis via Docker et implémenter un cache-aside versionné avec TTL configurable et fallback MongoDB. Redis est **obligatoire pour la démonstration exigée par le professeur** ; il n'est jamais source de vérité.
 - **FR-014:** Le système doit mesurer hit/miss et latence cache vs MongoDB sur un workload répétable.
 - **FR-015:** Le système doit construire une baseline naïve et évaluer un modèle candidat de prévision des pickups horaires par zone avec split chronologique et MAE/RMSE.
 - **FR-016:** Le système doit publier les prévisions dans `forecast_hourly_zone` avec `model_version`.
@@ -124,12 +124,12 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **NFR-001:** Pipeline rejouable et idempotent pour un même `run_id`/`dataset_version`.
 - **NFR-002:** Aucun secret dans le contrôle de version ; MongoDB/Redis non exposés publiquement.
 - **NFR-003:** Les agrégats doivent être réconciliés avec un calcul de référence sur échantillon.
-- **NFR-004:** Une panne Redis ne doit pas rendre les données indisponibles (fallback MongoDB).
+- **NFR-004:** Redis est obligatoire pour la démonstration, mais une panne Redis ne doit pas rendre les données indisponibles (fallback MongoDB) : Redis n'est pas une dépendance de disponibilité du cœur applicatif.
 - **NFR-005:** Les filtres API doivent être validés et bornés ; pas d'injection directe dans les requêtes.
 - **NFR-006:** Les traitements doivent rester dans les ressources disponibles du cluster/environnement retenu ; les limites sont documentées.
 - **NFR-007:** Les formats d'échange et sorties doivent être déterministes (ordre, format numérique).
 - **NFR-008:** La documentation doit distinguer faits vérifiés, hypothèses et décisions ouvertes ; aucun outil ou environnement n'est présenté comme opérationnel sans test réel.
-- **NFR-009:** L'architecture doit rester cohérente entre README, ADR, specs, contrats, diagrammes et registre des décisions ; Redis reste un cache optionnel non indispensable à toutes les requêtes.
+- **NFR-009:** L'architecture doit rester cohérente entre README, ADR, specs, contrats, diagrammes et registre des décisions ; Redis est un composant obligatoire de la démonstration (déployé via Docker, cache-aside mesuré), sans être requis pour la disponibilité des données.
 
 ### Key Entities
 
@@ -149,7 +149,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **SC-003:** 100 % des lignes rejetées en quarantaine portent un motif et une référence source.
 - **SC-004:** Les agrégats Demand, Performance et OD sur fixtures correspondent exactement au calcul de référence.
 - **SC-005:** La ré-exécution d'une publication MongoDB ne crée aucun doublon.
-- **SC-006:** Deux appels API identiques dans le TTL démontrent un miss puis un hit Redis, avec latences mesurées.
+- **SC-006:** Redis étant déployé dans Docker, deux appels API identiques dans le TTL démontrent un miss puis un hit Redis, avec latences mesurées (critère obligatoire de démonstration).
 - **SC-007:** La prévision est comparée à la baseline sur un holdout chronologique avec MAE/RMSE globales et par zone.
 - **SC-008:** Le dashboard expose les 4 vues, les filtres, la période des données et l'avertissement « demande observée ».
 - **SC-009:** Les transformations logiques retenues et la réduction ont des tests automatisés, des contrats respectés et une architecture de jobs décrite sans ambiguïté (sans nombre de mappers/reducers présupposé).
@@ -160,7 +160,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - Les données TLC 2022–2025 sont disponibles (vérifié le 2026-12-15) ; la période finale reste à valider (D-01).
 - L'environnement retenu est **Docker** (D-02) ; les images Hadoop et MongoDB sont présentes localement mais aucun conteneur n'a été démarré ni vérifié. L'environnement n'est pas supposé opérationnel aujourd'hui.
 - La contrainte éventuelle du professeur sur les jobs/mappers/reducers sera clarifiée (D-03) sans être inventée.
-- Redis n'est pas nécessaire à toutes les requêtes et aucune image Redis locale n'a été trouvée ; son rôle sera confirmé (D-10).
+- **Redis est obligatoire** pour la démonstration (exigence du professeur) et sera déployé via Docker à partir de l'image officielle à tirer, aucune image Redis n'étant présente localement au 2026-12-15. Son TTL, sa politique d'invalidation et le benchmark restent à définir (D-10) ; il n'est pas requis pour la disponibilité du cœur applicatif.
 - Les timestamps TLC sont traités comme heure locale NYC sous réserve de confirmation (D-06).
 - Les sources Parquet nécessitent une conversion explicite vers un format d'échange texte pour Hadoop Streaming (D-13).
 
@@ -173,4 +173,4 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 
 ## Open Questions
 
-Voir `docs/10-open-decisions-and-risks.md` : D-01 à D-16, notamment D-01 période, D-03 architecture des jobs (D-02 Docker étant retenue), D-05 seuils qualité, D-06 fuseau/DST, D-07 médiane/grain, D-09 framework API/UI, D-10 rôle/TTL Redis, D-11 modèle/horizon, D-13 format d'échange, D-14 `trip_id`/déduplication.
+Voir `docs/10-open-decisions-and-risks.md` : D-01 à D-16, notamment D-01 période, D-03 architecture des jobs, D-04 dimensionnement HDFS (D-02 Docker étant retenue), D-05 seuils qualité, D-06 fuseau/DST, D-07 médiane/grain, D-08 index, D-09 framework API/UI, D-10 TTL/invalidation/benchmark Redis (Redis étant obligatoire en démonstration via Docker), D-11 modèle/horizon, D-12 référence, D-13 format d'échange, D-14 `trip_id`/déduplication, D-15 accès.

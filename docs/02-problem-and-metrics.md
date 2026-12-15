@@ -64,7 +64,7 @@ Conséquences de conception :
 
 - **`trip_id` (technique)** : identifiant créé à l'ingestion si aucune clé stable n'existe. Les fichiers TLC n'exposent pas de clé métier unique garantie ; ne pas supposer l'unicité d'une ligne. Stratégie exacte à préciser (D-14).
 - **Durée en minutes** : `(tpep_dropoff_datetime - tpep_pickup_datetime)` en minutes.
-- **Vitesse en mph** : `trip_distance / (duration_minutes / 60)` lorsque durée > 0 et distance définie. Une vitesse élevée peut signaler une erreur de distance, de timestamp ou de déclaration ; elle n'est pas interprétée comme preuve de comportement réel.
+- **Vitesse en mph** : `trip_distance / (duration_minutes / 60)` lorsque durée > 0 et distance définie > 0. Une vitesse élevée peut signaler une erreur de distance, de timestamp ou de déclaration ; elle n'est pas interprétée comme preuve de comportement réel.
 - **Seuils qualité** : configurables ; les valeurs extrêmes sont marquées avec `quality_flags` et analysées, pas supprimées sans justification. Les seuils initiaux sont `TBD` après profilage complet.
 - **Croissance** : le taux de croissance n'est pas interprétable lorsque la période de référence vaut zéro ou est très faible ; prévoir un seuil minimal ou afficher le volume absolu (D-12).
 - **Temporalité** : les timestamps TLC sont fournis en heure locale de New York (hypothèse documentée par TLC, à confirmer dans le user guide). Les changements d'heure (DST) et l'heure ambiguë/inexistante nécessitent une politique explicite (D-06). Les heures affichées doivent indiquer le fuseau.

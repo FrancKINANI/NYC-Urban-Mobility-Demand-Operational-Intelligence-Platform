@@ -8,6 +8,6 @@ Scripts futurs possibles (à créer lors de l'implémentation, avec documentatio
 - lancement de la stack Docker et vérification des healthchecks ;
 - conversion Parquet → format d'échange Hadoop Streaming ;
 - orchestration HDFS / Hadoop Streaming ;
-- publication MongoDB / benchmark Redis (si retenu).
+- publication MongoDB / benchmark Redis (obligatoire en démonstration).
 
 Ne pas ajouter de script non testé ou présenté comme exécuté.

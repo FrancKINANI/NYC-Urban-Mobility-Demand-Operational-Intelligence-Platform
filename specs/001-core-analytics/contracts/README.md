@@ -1,6 +1,6 @@
 # Contracts — Core NYC Mobility Analytics
 
-Contrats proposés, à valider avec les décisions ouvertes D-03, D-07, D-08, D-10, D-13.
+Contrats proposés, à valider avec les décisions ouvertes D-03, D-07, D-08, D-10 (TTL/invalidation/benchmark), D-13. Le rôle et le déploiement Docker de Redis sont actés (obligatoire en démonstration).
 
 | Fichier | Objet |
 |---|---|
@@ -11,4 +11,4 @@ Contrats proposés, à valider avec les décisions ouvertes D-03, D-07, D-08, D-
 
 Les schémas détaillés et exemples JSON sont dans `docs/06-data-schemas-and-api.md`. En cas de divergence, corriger les deux documents dans le même changement.
 
-Rappels : les mappers reçoivent un flux texte converti depuis Parquet (pas de lecture Parquet directe) ; MongoDB est la source de vérité de service ; Redis est un cache optionnel ciblé et jamais indispensable à toutes les requêtes.
+Rappels : les mappers reçoivent un flux texte converti depuis Parquet (pas de lecture Parquet directe) ; MongoDB est la source de vérité de service ; Redis est obligatoire pour la démonstration (via Docker, cache-aside ciblé) mais non critique pour la disponibilité des données et jamais la source de vérité.

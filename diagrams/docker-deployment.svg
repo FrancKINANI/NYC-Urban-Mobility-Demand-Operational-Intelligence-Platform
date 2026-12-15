@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 800" role="img" lang="fr" aria-labelledby="dk-title dk-desc" width="1140" height="800">
   <title id="dk-title">Déploiement Docker envisagé — inventaire et architecture cible</title>
-  <desc id="dk-desc">Schéma du déploiement Docker envisagé : réseau nyc-mob-net ; service tp-hadoop 3.5.0 avec ports loopback, données persistantes NameNode et DataNode ; MongoDB 8.0 avec volume data/db ; client Python pour conversion ; Redis non disponible localement et à confirmer ; API et dashboard prévus. Aucun conteneur démarré ni testé.</desc>
+  <desc id="dk-desc">Schéma du déploiement Docker envisagé : réseau nyc-mob-net ; service tp-hadoop 3.5.0 avec ports loopback, données persistantes NameNode et DataNode ; MongoDB 8.0 avec volume data/db ; client Python pour conversion ; Redis obligatoire en démonstration (image officielle à tirer, absente localement) ; API et dashboard prévus. Aucun conteneur démarré ni testé.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
@@ -85,18 +85,18 @@
   <text x="806" y="302" class="box-text">Écrit dans HDFS et publie vers MongoDB</text>
   <text x="806" y="322" class="box-small">Image Python seule : dépendances projet non vérifiées</text>
 
-  <!-- Redis optional -->
+  <!-- Redis required for demonstration -->
   <rect class="box-planned" x="790" y="356" width="294" height="116"/>
-  <text x="806" y="382" class="box-title">Service redis (optionnel)</text>
-  <text x="806" y="402" class="box-text">Aucune image Redis locale trouvée</text>
-  <text x="806" y="422" class="box-text">Rôle / nécessité à confirmer (D-10)</text>
-  <text x="806" y="442" class="box-small">Cache-aside ciblé uniquement, jamais source de vérité</text>
-  <text x="806" y="458" class="box-small">Fallback MongoDB obligatoire ; non indispensable</text>
+  <text x="806" y="382" class="box-title">Service redis — obligatoire en démo</text>
+  <text x="806" y="402" class="box-text">Image officielle à tirer (absente localement)</text>
+  <text x="806" y="422" class="box-text">Cache-aside, TTL/invalidation : D-10 ouverts</text>
+  <text x="806" y="442" class="box-small">Jamais source de vérité ni critique pour la disponibilité</text>
+  <text x="806" y="458" class="box-small">Fallback MongoDB obligatoire</text>
 
   <!-- API + dashboard planned below network? place inside -->
   <rect class="box-planned" x="446" y="566" width="638" height="80"/>
   <text x="462" y="592" class="box-title">Services prévus — API backend et dashboard web</text>
-  <text x="462" y="612" class="box-text">API : validation, lecture MongoDB, cache Redis optionnel, métadonnées de provenance — framework ouvert (D-09)</text>
+  <text x="462" y="612" class="box-text">API : validation, lecture MongoDB, cache Redis (démo Docker), métadonnées — framework ouvert (D-09)</text>
   <text x="462" y="632" class="box-small">Dashboard : consommation exclusive de l'API, framework ouvert (D-09, apprentissage frontend)</text>
 
   <!-- connections -->
@@ -111,7 +111,7 @@
   <!-- Bottom notes -->
   <rect class="box-planned" x="28" y="690" width="1084" height="92"/>
   <text x="46" y="716" class="box-title">Limites et vérifications restant à faire avant de déclarer l'environnement opérationnel</text>
-  <text x="46" y="738" class="box-text">1. Écrire le compose (dev séparé de démo) et démarrer réellement Hadoop + MongoDB (+ Redis si retenu). 2. Vérifier HDFS/YARN, MongoDB, healthchecks.</text>
+  <text x="46" y="738" class="box-text">1. Écrire le compose (dev séparé de démo), tirer l'image Redis et démarrer Hadoop + MongoDB + Redis. 2. Vérifier HDFS/YARN, MongoDB, Redis, healthchecks.</text>
   <text x="46" y="758" class="box-text">3. Tester la persistance après recréation des conteneurs (volumes conservés, NameNode non reformaté). 4. Inventorier CPU/RAM/disque (D-04).</text>
   <text x="46" y="776" class="note">Mono-nœud RF=1 : aucune tolérance aux pannes multi-nœuds ne peut être revendiquée. Aucun conteneur projet n'a été démarré à ce jour.</text>
 </svg>

@@ -10,7 +10,7 @@
 - Traitements idempotents autant que possible.
 - Agrégats pré-calculés pour les lectures dashboard.
 - **MongoDB** est la persistance analytique de service ; **HDFS** reste le stockage distribué du pipeline.
-- **Redis** est un cache dérivable optionnel, jamais la source de vérité ; il n'est pas indispensable à toutes les requêtes.
+- **Redis** est **obligatoire pour la démonstration** (exigence du professeur) et déployé via Docker ; c'est un cache dérivable, jamais la source de vérité, et il n'est pas requis pour la disponibilité des données ni pour toutes les requêtes.
 - Chaque technologie a une responsabilité démontrée ; les mesures de performance sont comparées sur le même workload.
 - Une seule architecture de référence entre README, ADR, specs, contrats, diagrammes et roadmap.
 
@@ -21,7 +21,7 @@
 3. Conversion explicite **Parquet → format d'échange texte** pour Hadoop Streaming (`features/exchange/`) — le Parquet n'est pas lu directement ligne par ligne par Streaming (D-13 ouvert).
 4. Traitements **Hadoop MapReduce / Streaming** : conception issue de l'analyse des transformations, clés et dépendances (D-03 ouvert). Architecture candidate : agrégats Demande + Performance sur clé commune `(heure, zone de départ)`, et flux OD sur clé `(période, origine, destination)` ; variante en job composite à clés préfixées si une contrainte pédagogique l'exige. Aucun nombre de mappers/reducers/jobs n'est figé a priori.
 5. Publication des agrégats vers MongoDB (upsert idempotent, versionné).
-6. API backend : validation des paramètres, agrégations légères, lecture MongoDB et cache Redis optionnel.
+6. API backend : validation des paramètres, agrégations légères, lecture MongoDB et cache Redis (cache-aside obligatoire en démonstration).
 7. Dashboard web : consommation exclusive de l'API ; framework **ouvert** (D-09), l'utilisateur souhaitant apprendre le frontend.
 8. Prévision : fonctionnalité secondaire après validation du pipeline ; construction des séries, baseline naïve, split chronologique, modèle candidat éventuel (D-11), publication dans MongoDB.
 
@@ -42,7 +42,7 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 
 - **Décision retenue : Docker** pour le développement et l'exécution ; détails dans [`12-docker-environment.md`](12-docker-environment.md) et ADR-009.
 - Images locales inspectées : `tp-hadoop:3.5.0` (Hadoop 3.5.0, JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, streaming jar), `apache/hadoop:3.5.0`, `mongo:8.0` / `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`.
-- **Aucune image Redis locale** ; disponibilité/rôle à confirmer (D-10).
+- **Aucune image Redis locale au 2026-12-15** ; Redis est obligatoire pour la démonstration et sera déployé via Docker à partir de l'image officielle à tirer (D-10 : TTL/invalidation/benchmark ouverts). Composant du compose Docker, mais non requis pour la disponibilité des données.
 - Architecture envisagée : réseau bridge dédié, volumes nommés pour NameNode/DataNode HDFS et `/data/db` MongoDB, healthchecks à définir, configurations développement/démonstration séparées.
 - **Limite :** mono-nœud Docker = pas de tolérance aux pannes multi-nœuds ; aucun conteneur projet démarré/testé à ce jour.
 - Composants Hadoop réellement nécessaires : HDFS (NameNode/DataNode), YARN, MapReduce/Streaming ; pas de Hive/Spark/HBase.
@@ -71,13 +71,14 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 - Publication idempotente par upsert et versionnée par `run_id`/`dataset_version` ; un nouveau versionnement n'écrase pas silencieusement une version publiée.
 - Schémas et requêtes détaillés dans `06-data-schemas-and-api.md` et les contrats.
 
-### 3.5 Redis (optionnel, sous conditions)
+### 3.5 Redis (obligatoire en démonstration, via Docker)
 
-- Pattern **cache-aside** réservé aux endpoints analytiques répétés et coûteux ; jamais source de vérité ; jamais indispensable à toutes les requêtes.
-- Clés versionnées par `dataset_version` et paramètres normalisés ; TTL configurable à définir après mesure (D-10).
+- **Rôle :** Redis est exigé par le professeur pour la démonstration ; il doit être déployé dans la stack Docker et démontré (cache-aside, hit/miss, TTL, invalidation, fallback, benchmark).
+- Pattern **cache-aside** sur les endpoints analytiques répétés et coûteux ; jamais source de vérité ; non requis pour la disponibilité des données ni pour toutes les requêtes.
+- Clés versionnées par `dataset_version` et paramètres normalisés ; TTL configurable et politique d'invalidation à définir (D-10).
 - Fallback MongoDB si Redis indisponible ; Redis ne doit pas faire échouer la requête.
-- Mesure obligatoire : hit/miss, latence cache vs MongoDB, taux d'erreur sur workload répétable.
-- Disponibilité d'une image Redis à confirmer ; si aucun bénéfice mesuré, le documenter honnêtement et reconsidérer le cache.
+- Mesure obligatoire : hit/miss, latence cache vs MongoDB, taux d'erreur sur workload répétable ; résultats réels rapportés même s'ils sont modestes.
+- **Image :** aucune image Redis locale au 2026-12-15 ; tirer l'image officielle dans le cadre du compose Docker puis exécuter les tests réels (V-08).
 
 ### 3.6 API / Dashboard
 
@@ -109,7 +110,7 @@ TLC Parquet + Zone Lookup (locaux, non versionnés)
         ├──────────────► MongoDB collections analytiques (upsert versionné)
         │                       │
         │                       ▼
-        │                   API backend ◄──► Redis (cache-aside optionnel)
+        │                   API backend ◄──► Redis (cache-aside, démo Docker)
         │                       │
         │                       ▼
         │                   Dashboard web
@@ -144,8 +145,8 @@ Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_
 | Format d'échange Streaming | JSON Lines, TSV, hybride | D-13 ouvert (benchmark) |
 | Block size / replication | 64/128/256 MiB, RF 1 (dev)/2/3 | D-04 ouvert après inventaire |
 | Persistance analytique | MongoDB agrégats vs lignes brutes | ADR-006 proposé (agrégats) |
-| Cache | Redis cache-aside ciblé vs pas de cache | ADR-007 proposé, Redis non disponible localement |
+| Cache | Redis cache-aside ciblé (déployé via Docker) | **Décidé** : Redis obligatoire en démonstration (ADR-007 Accepted pour le principe) ; TTL/invalidation/benchmark ouverts (D-10) |
 | API / UI | FastAPI/Flask, React/Vue/Svelte/Streamlit/etc. | D-09 ouvert (apprentissage frontend) |
 | Prévision | baseline puis modèle candidat | ADR-008 proposé, D-11 ouvert |
 
-Aucune de ces options n'est présentée comme déjà implémentée ou validée.
+Aucune de ces options n'est présentée comme déjà implémentée ou validée. D-02 (Docker) est tranchée : seuls le déploiement, le dimensionnement et la validation d'exécution restent en attente.

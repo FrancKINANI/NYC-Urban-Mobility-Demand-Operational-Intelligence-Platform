@@ -8,7 +8,7 @@ Structure future proposée (adaptable à l'architecture D-03 retenue, sans nombr
 - `features/` : features temporelles/trajet et **conversion Parquet → format d'échange** (D-13) ;
 - `hadoop/` : transformations logiques de mapping, reducer(s) et orchestration (à structurer après décision D-03, par exemple `transforms/`, `jobs/`, `reducers/`) ;
 - `mongodb/` : publication idempotente, requêtes ;
-- `cache/` : cache-aside Redis optionnel ;
+- `cache/` : cache-aside Redis (obligatoire en démonstration) ;
 - `api/` : endpoints, validation ;
 - `forecasting/` : séries, baseline, modèle candidat, évaluation ;
 - `dashboard/` : UI (framework D-09 ouvert).

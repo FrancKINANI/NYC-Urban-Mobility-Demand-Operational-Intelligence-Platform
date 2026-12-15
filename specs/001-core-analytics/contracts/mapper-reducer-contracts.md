@@ -125,7 +125,7 @@ Pour un run donné sur les trajets valides, **si toutes les lignes valides sont 
 - pour chaque clé `(hour_start, pickup_location_id)` : `demand.pickup_count == performance.trip_count` ;
 - `sum(performance_hourly_zone.flagged_count)` = nombre de trajets valides flaggés (chaque trajet flaggé étant compté une fois par clé).
 
-Si un traitement exclut volontairement certaines lignes valides (ex. dropoff manquant pour OD), l'égalité correspondante n'est plus attendue : le motif et le compteur spécifique doivent être documentés dans le manifest, et la réconciliation adaptée.
+Si une règle métier explicite conduit à exclure certaines lignes valides d'un traitement (cas exceptionnel, à décider et documenter), l'égalité correspondante n'est plus attendue : le motif et le compteur spécifique doivent être documentés dans le manifest, et la réconciliation adaptée. Les champs requis du schéma canonique (dont `dropoff_location_id`) étant bloquants, un dropoff manquant ne constitue pas une ligne valide.
 
 `raw_rows = valid_rows + rejected_rows` est vérifié séparément au niveau de la qualité, sous les conditions de `docs/04-data-plan-and-contracts.md` §5.
 

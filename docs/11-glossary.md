@@ -22,12 +22,12 @@
 | **Enregistrement harmonisé** | Ligne convertie au schéma canonique avant décision de validité ; peut contenir des anomalies. |
 | **Enregistrement valide** | Enregistrement harmonisé satisfaisant les règles bloquantes (`is_valid=true`), seul agrégé. |
 | **Feature calculée** | Champ dérivé déterministe (durée, vitesse, heure), distinct des champs sources. |
-| **Docker** | Environnement d'exécution retenu (D-02) ; images locales Hadoop/MongoDB inspectées, aucune image Redis trouvée, stack non encore démarrée/vérifiée. |
+| **Docker** | Environnement d'exécution retenu (D-02, tranché) ; images locales Hadoop/MongoDB inspectées ; Redis sera déployé via une image officielle à tirer (absent localement au 2026-12-15) ; stack non encore démarrée/vérifiée. |
 | **Healthcheck** | Contrôle de santé d'un service Docker utilisé pour l'ordre de démarrage et la disponibilité ; à définir pour la stack. |
 | **`run_id`** | Identifiant unique d'une exécution du pipeline. |
 | **`dataset_version`** | Identifiant d'un ensemble figé de données source et référentiel. |
 | **Quarantaine** | Stockage des lignes rejetées avec leur motif et traçabilité. |
-| **Cache-aside** | Pattern où l'application lit le cache, puis la source de vérité en cas de miss, et remplit le cache. |
+| **Cache-aside** | Pattern où l'application lit le cache, puis la source de vérité en cas de miss, et remplit le cache. Obligatoire ici pour la démonstration Redis exigée par le professeur ; jamais source de vérité. |
 | **TTL** | Time To Live ; durée de vie d'une clé Redis avant expiration. |
 | **Baseline naïve** | Prévision de référence simple (ex. même heure la veille) utilisée pour comparer un modèle. |
 | **MAE / RMSE** | Mean Absolute Error / Root Mean Squared Error ; métriques d'erreur de prévision. |

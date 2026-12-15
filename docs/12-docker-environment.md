@@ -16,7 +16,7 @@ Inventaire obtenu avec `docker images` (Docker CLI/daemon 29.10.1) et `docker im
 | `tp04-mongodb:8.0` | Oui | Même MongoDB 8.0.38, encapsulée dans un compose de cours (`tp04-mongodb`, service `mongo`, port 27017). |
 | `python:3.14-slim` | Oui | Base Python 3.14 slim (peut servir à l'outillage Python ; `pyarrow` n'y est pas vérifié). |
 | `ubuntu:24.04` | Oui | Base Ubuntu. |
-| **Redis** | **Non trouvée** | Aucune image `redis:*` parmi les images locales. Le rôle et l'environnement d'exécution de Redis restent à confirmer (D-10) ; ne pas supposer sa disponibilité. |
+| **Redis** | **Non trouvée localement** | Aucune image `redis:*` parmi les images locales au 2026-12-15. **Redis est obligatoire pour la démonstration (exigence du professeur)** et sera déployé via Docker : tirer l'image officielle (tag à confirmer, ex. `redis:7-alpine` ou `redis:8`) lors de l'écriture du compose. Ne pas la déclarer présente tant que le tirage n'est pas exécuté. |
 | **Dashboard / API** | **Non fournie** | Aucune image dédiée ; le framework API/dashboard est ouvert (D-09). |
 
 Autres constats :
@@ -42,7 +42,7 @@ Pour le périmètre Demand-Performance en mode pseudo-distribué Docker :
 ### 3.1 Réseau
 
 - Un réseau Docker bridge dédié, ex. `nyc-mob-net`, pour la stack projet.
-- Les noms de service (`hadoop`, `mongodb`, éventuellement `redis`, `api`) servent de noms d'hôte internes.
+- Les noms de service (`hadoop`, `mongodb`, `redis`, `api`) servent de noms d'hôte internes.
 - **Exposition des ports :** aucune exposition publique par défaut pour MongoDB (27017) ni Redis ; l'interface web HDFS/YARN (9870, 8088, 8042, 9864) est utile en développement local mais doit rester liée à `127.0.0.1` si publiée.
 - Aucune connexion à des réseaux externes non maîtrisés.
 
@@ -57,7 +57,7 @@ Les chemins listés sont ceux observés dans les images ; leur montage en volume
 | `hadoop_yarn_local` | `/home/ubuntu/.data/hadoop/yarn/local` | Données temporaires YARN | Optionnel ; purge/recréation possible mais persistance utile en dev. |
 | `hadoop_logs` | `/home/ubuntu/.data/hadoop/logs` et `/home/ubuntu/.data/hadoop/yarn/log` | Logs | Optionnel. |
 | `mongo_data` | `/data/db` | Base MongoDB | Oui. |
-| `redis_data` (si Redis retenu) | `/data` | Snapshot AOF/RDB éventuel | Selon D-10 ; Redis reste un cache dérivable, la persistance n'est pas critique. |
+| `redis_data` (optionnel) | `/data` | Snapshot AOF/RDB éventuel | Redis est obligatoire pour la démonstration mais reste un cache dérivable : la persistance n'est pas critique, ce volume est optionnel. |
 
 Remarque : `tp-hadoop` n'expose pas de `VOLUME` déclaré dans sa config inspectée ; le montage doit être ajouté dans le `compose` à écrire. Le chemin de données HDFS étant dans `/home/ubuntu/.data/hadoop`, vérifier les droits (utilisateur `ubuntu`/groupe `users`) avant montage.
 
@@ -65,14 +65,14 @@ Remarque : `tp-hadoop` n'expose pas de `VOLUME` déclaré dans sa config inspect
 
 ```text
 hadoop (HDFS NameNode/DataNode + YARN) ──► MongoDB (indépendant, mais requis avant publication)
-                                        └─► API + cache Redis (optionnel, après MongoDB)
+                                        └─► Redis (cache obligatoire en démonstration) ──► API (après MongoDB)
 ```
 
 - Le script d'entrypoint de `tp-hadoop` formate le NameNode au premier démarrage et lance HDFS/YARN. Il faut attendre que le NameNode sorte du safe mode et que les DataNodes soient enregistrés (**healthcheck à définir**).
 - **Contrôles de santé proposés (à implémenter et tester) :**
   - Hadoop : `hdfs dfsadmin -report` / `hdfs dfs -test -d /` et vérification des ports 9870/8088 ; l'entrypoint ne fournit pas de healthcheck natif.
   - MongoDB : `mongosh --eval "db.adminCommand('ping')"` (ou `mongosh` présent dans l'image officielle) sur 27017.
-  - Redis (si retenu) : `redis-cli ping`.
+  - Redis (obligatoire en démonstration) : `redis-cli ping`.
   - API : endpoint `/health` (à implémenter).
 - `depends_on` avec conditions de santé (`service_healthy`) à utiliser côté compose, mais un démarrage réussi devra être prouvé par des logs/commandes réels avant toute affirmation.
 
@@ -83,7 +83,7 @@ hadoop (HDFS NameNode/DataNode + YARN) ──► MongoDB (indépendant, mais req
 | Configuration Hadoop | `tp-hadoop:3.5.0` mono-nœud, RF=1, block 128 MiB (valeurs de l'image), `AUTO_START_HADOOP=1` | Même image ou cluster école si disponible ; ne pas prétendre à la tolérance aux pannes |
 | Données | Échantillon/sous-période pour itérer | Période retenue (D-01) ; volumes et temps mesurés |
 | MongoDB | Instance locale sans auth exposée uniquement sur loopback | Instance dédiée, données issues du run de démonstration |
-| Redis | Optionnel / désactivable | Activé uniquement si le benchmark démontre un bénéfice (D-10) |
+| Redis | Déployé et testé (obligatoire en démonstration) | Déployé et démontré avec mesures ; le benchmark peut révéler un bénéfice faible, à rapporter honnêtement (D-10) |
 | Variables | `.env` local ignoré par Git, ports liés à `127.0.0.1` | Secrets hors Git, pas d'exposition publique |
 | Manifests | `runs/{run_id}` indicatifs | `run_id`/`dataset_version` figés et traçables |
 
@@ -91,12 +91,12 @@ Les fichiers `docker-compose.dev.yml` et éventuel `docker-compose.demo.yml` (ou
 
 ## 4. Ce qui reste à vérifier avant de déclarer l'environnement opérationnel
 
-1. Écrire le compose (ou les commandes de lancement) et démarrer réellement `tp-hadoop` + MongoDB (et Redis si retenu).
+1. Écrire le compose (ou les commandes de lancement), tirer l'image Redis officielle et démarrer réellement `tp-hadoop` + MongoDB + Redis.
 2. Vérifier le formatage/redémarrage du NameNode avec volumes persistants (les données survivent-elles à un `docker compose down` sans `-v` ?).
 3. Vérifier l'accès HDFS (`hdfs dfs -ls /`), la soumission d'un job Streaming minimal et l'accès YARN (UI/ports).
 4. Vérifier MongoDB (`mongosh` ping + écriture/lecture) et l'absence d'exposition publique.
 5. Vérifier les healthchecks et les dépendances.
 6. Mesurer les ressources allouées (CPU/RAM/disque) et les consigner dans D-04.
-7. Confirmer la disponibilité ou l'installation d'une image Redis si Redis est maintenu (D-10).
+7. Tirer l'image Redis officielle retenue et vérifier `redis-cli ping`, les tests miss/hit/TTL et le benchmark (D-10).
 
 Tant que ces points ne sont pas exécutés avec sorties observées, l'environnement reste **prévu, non vérifié**.

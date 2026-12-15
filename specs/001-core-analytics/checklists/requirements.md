@@ -21,7 +21,7 @@
 - [x] Edge cases are identified (variantes de schéma, timestamps hors période, durées nulles, zones 264/265, cache, prévision).
 - [x] Scope is clearly bounded (in/out of scope, hors demande non satisfaite).
 - [x] Parquet → Streaming nécessite une conversion explicite (FR-021) ; aucun nombre de mappers/reducers n'est présupposé (FR-009).
-- [x] Le rôle non indispensable de Redis et l'ouverture du framework dashboard sont explicites.
+- [x] Le rôle obligatoire de Redis en démonstration (via Docker, sans dépendance de disponibilité) et l'ouverture du framework dashboard sont explicites.
 - [x] Dependencies and assumptions identified.
 
 ## Feature Readiness
@@ -39,11 +39,12 @@
 - [ ] D-13 format d'échange Parquet → Streaming choisi après benchmark.
 - [ ] D-05/D-06 seuils qualité et politique temporelle validés.
 - [ ] D-07/D-08 grain performance/médiane et index MongoDB validés.
-- [ ] D-09/D-10 framework API/UI et TTL Redis décidés.
+- [ ] D-09 framework API/UI et paramètres D-10 (TTL/invalidation/benchmark Redis) décidés ; rôle et déploiement Docker de Redis actés (obligatoire en démonstration).
 - [ ] D-11 modèle, horizon et zones de prévision décidés.
 - [ ] T011 profilage complet des fichiers réalisé (`reports/data-profile-<date>.md`).
 
 ## Notes
 
 - La faisabilité des données est vérifiée sur métadonnées + 3 fichiers complets ; le profilage complet reste une tâche ouverte.
+- Redis est une exigence explicite du professeur pour la démonstration ; il doit être déployé via Docker, mesuré, et ne pas être confondu avec une dépendance de disponibilité du cœur applicatif.
 - Les scripts Spec Kit (`create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh`) ont été exécutés le 2026-12-15 ; l'analyse `speckit.analyze` est consignée dans `analysis.md`, complétée par la revue manuelle de finalisation documentaire. Le workflow autonome complet `specify workflow run speckit` n'a pas été lancé (étape `implement` hors périmètre).

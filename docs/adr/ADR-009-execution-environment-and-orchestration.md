@@ -1,6 +1,6 @@
 # ADR-009 — Environnement d'exécution Docker et orchestration
 
-- **Status:** Accepted pour le choix Docker (2026-12-15) — détails de déploiement à valider (D-02/D-04)
+- **Status:** Accepted pour le choix Docker (2026-12-15) — configuration de déploiement, dimensionnement et validation d'exécution en attente (D-02/D-04)
 - **Date:** 2026-12-15 (révisé le 2026-12-15)
 - **Décisions liées :** D-02 (environnement), D-04 (dimensionnement HDFS)
 
@@ -13,7 +13,7 @@ Le projet doit démontrer HDFS, Hadoop Streaming, MongoDB et Redis. L'inspection
 - aucune image Redis locale ;
 - 130 GB libres sur `/home`.
 
-Le choix de l'environnement était ouvert dans la version précédente de cette ADR.
+Le choix de l'environnement était ouvert dans la version précédente de cette ADR. Le professeur impose par ailleurs Redis pour la démonstration (voir ADR-007).
 
 ## Décision
 
@@ -25,8 +25,8 @@ L'inventaire détaillé des images, l'architecture réseau/volumes/healthchecks 
 - **Persistance** : volumes Docker nommés pour `/home/ubuntu/.data/hadoop/namenode` et `/home/ubuntu/.data/hadoop/datanode` (HDFS) et `/data/db` (MongoDB). Ces montages sont à mettre en œuvre et à tester.
 - **Réseau** : réseau bridge interne dédié ; MongoDB/Redis non exposés publiquement ; ports UI Hadoop liés à loopback en développement.
 - **MongoDB** : `mongo:8.0` ou `tp04-mongodb:8.0` (MongoDB 8.0.38).
-- **Redis** : **aucune image locale trouvée** ; rôle d'exécution et opportunité à confirmer (D-10). Redis n'est pas présenté comme disponible ni indispensable.
-- **Contrôles de santé** : à définir (HDFS/YARN prêt, `mongosh ping`, `redis-cli ping` si retenu, `/health` API).
+- **Redis** : **obligatoire pour la démonstration (exigence du professeur)** et inclus dans la stack Docker comme service cache-aside ; aucune image locale trouvée au 2026-12-15, l'image officielle sera tirée lors de l'écriture du compose (tag à confirmer). Il reste non critique pour la disponibilité des données (fallback MongoDB) ; TTL/invalidation/benchmark ouverts (D-10).
+- **Contrôles de santé** : à définir (HDFS/YARN prêt, `mongosh ping`, `redis-cli ping`, `/health` API).
 - **Développement vs démonstration** : configurations/overlays séparés ; la démonstration ne prétend pas à la tolérance aux pannes multi-nœuds (RF=1 sur mono-nœud).
 - **Hadoop réellement nécessaire** : NameNode/DataNode HDFS, YARN, MapReduce/Streaming ; pas de Hive/Spark/HBase.
 
@@ -36,6 +36,7 @@ L'inventaire détaillé des images, l'architecture réseau/volumes/healthchecks 
 - Le dimensionnement HDFS (block size, réplication, nœuds) reste ouvert (D-04) ; la configuration de l'image est un point de départ de développement, pas une décision de production.
 - Les benchmarks devront préciser l'environnement Docker exact et ses limites mono-nœud.
 - Les ports MongoDB/Redis ne doivent pas être exposés publiquement et les secrets restent hors Git.
+- Redis doit être tiré, démarré et démontré (tests miss/hit/TTL/fallback, benchmark) : le déclarer « prévu » ne suffit pas pour la soutenance.
 - Un éventuel basculement vers un cluster école nécessiterait une révision de cette ADR.
 
 ## Alternatives
@@ -46,4 +47,4 @@ L'inventaire détaillé des images, l'architecture réseau/volumes/healthchecks 
 
 ## Questions ouvertes
 
-D-02 (détails de déploiement à exécuter/vérifier), D-04 (dimensionnement), D-10 (Redis), D-03 (orchestration des jobs dans l'environnement).
+D-02 (configuration de déploiement et validation d'exécution), D-04 (dimensionnement), D-10 (TTL/invalidation/tag d'image/benchmark Redis), D-03 (orchestration des jobs dans l'environnement).

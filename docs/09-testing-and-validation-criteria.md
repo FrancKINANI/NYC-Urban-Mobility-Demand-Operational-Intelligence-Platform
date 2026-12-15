@@ -15,7 +15,7 @@
 - Intégrité référentielle : LocationID dans 1..265 ; zones 264/265 classées explicitement.
 - Détection des doublons (méthode documentée) et `trip_id` technique.
 - Distinction explicite des couches : brut, harmonisé, valide, rejeté/quarantaine, feature calculée ; une ligne brute est classée exactement une fois.
-- Conversion Parquet → format d'échange : types, champs requis, échappement des séparateurs, déterminisme, comptage `exchange_rows`, absence de lignes invalides ou motif documenté.
+- Conversion Parquet → format d'échange : types, champs requis, échappement des séparateurs, déterminisme, comptage `exchange_rows`, absence de lignes invalides dans le flux d'échange (seuls les trajets `is_valid=true` sont envoyés aux mappers).
 - Réconciliation des comptages entre étapes : `raw_rows = valid_rows + rejected_rows` et agrégats vs échantillon de référence.
 
 ### Conditions de vérification de `raw_rows = valid_rows + rejected_rows`
@@ -44,7 +44,7 @@ Reducer :
 
 ## 3bis. Tests de l'environnement Docker
 
-- Démarrage de la stack (`tp-hadoop:3.5.0`, MongoDB, Redis si retenu) avec logs observés.
+- Démarrage de la stack (`tp-hadoop:3.5.0`, MongoDB, Redis obligatoire en démonstration, image officielle tirée) avec logs observés.
 - HDFS : NameNode hors safe mode, DataNode enregistré, `hdfs dfs -ls /` et écriture/lecture d'un fichier.
 - Persistance : recréation des conteneurs sans suppression des volumes → données HDFS et MongoDB conservées ; vérifier le non-reformatage du NameNode.
 - Healthchecks et ordre de démarrage ; MongoDB non exposé publiquement.
@@ -59,8 +59,11 @@ Reducer :
 - Upsert/re-run idempotent : aucun doublon après deux publications du même run.
 - Filtres de période/zone/borough et pagination bornée.
 
-## 5. Tests Redis
+## 5. Tests Redis (obligatoires)
 
+Redis étant exigé par le professeur pour la démonstration, ces tests doivent être exécutés avec le service Redis déployé dans Docker ; ils ne sont pas conditionnels.
+
+- Service Docker démarré et `redis-cli ping` vérifié.
 - Cache miss puis cache hit.
 - TTL respecté.
 - Invalidation après nouvelle publication ou contournement par nouvelle version de clé.
@@ -99,17 +102,17 @@ Comparer :
 |---|---|---|---|
 | V-01 | Faisabilité des données documentée avec mesures réelles | `03-data-feasibility-report.md` + preuves JSON | **Fait** (2026-12-15) |
 | V-02 | Profilage complet de la période retenue | Rapport par fichier, nulls, distributions, doublons, zones | À faire |
-| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés | À faire |
 | V-03 | Schéma canonique et harmonisation validés | Tests de schéma sur les 3 variantes | À faire |
 | V-04 | Qualité : rejets motivés, aucune perte silencieuse | `raw_rows = valid_rows + rejected_rows` par run | À faire |
 | V-05 | Agrégats Hadoop déterministes et réconciliés | Tests fixtures + comparaison échantillon de référence | À faire |
 | V-06 | Traitements Hadoop retenus documentés et testés (sans nombre figé a priori) | Analyse D-03 + contrats + tests unitaires + architecture réellement exécutée décrite | À faire |
 | V-07 | Publication MongoDB idempotente et requêtes validées | Tests upsert + `explain` + requêtes dashboard | À faire |
-| V-08 | Cache Redis démontré avec mesures | Hit/miss, TTL, invalidation, fallback, latences | À faire |
+| V-08 | Cache Redis démontré avec mesures (obligatoire) | Service Docker, hit/miss, TTL, invalidation, fallback, latences | À faire |
 | V-09 | Prévision évaluée vs baseline sur split temporel | MAE/RMSE globaux et par zone, absence de leakage | À faire |
 | V-10 | Dashboard complet et honnête | 4 pages, filtres, métadonnées, avertissements | À faire |
 | V-11 | Documentation et ADRs cohérents | Liens, statuts, décisions ouvertes mises à jour | À faire (itératif) |
 | V-12 | Sécurité de base | Secrets hors Git, ports non exposés, filtres bornés | À faire |
+| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés | À faire |
 
 ## 10. Definition of Done d'une fonctionnalité
 

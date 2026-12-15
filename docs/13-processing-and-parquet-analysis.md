@@ -38,7 +38,7 @@ Les fichiers sources TLC sont au format **Parquet** (colonne, compressé, avec f
 
 - Une **étape de conversion explicite** est nécessaire entre Parquet et Hadoop Streaming. Elle fait partie du pipeline (et non du mapper).
 - La conversion doit :
-  - n'écrire que des trajets valides (les rejets restent en `quarantine/`) ou produire un flux avec `is_valid` explicite selon le contrat final ;
+  - n'écrire que des trajets valides (`is_valid=true`) ; les rejets restent en `quarantine/` et aucune ligne invalide n'est envoyée aux mappers (contrat `specs/001-core-analytics/contracts/mapper-reducer-contracts.md`) ;
   - respecter le schéma canonique et la politique temporelle (D-06) ;
   - être déterministe et compter les lignes émises (`exchange_rows`) pour la réconciliation ;
   - être séparée de la qualité afin de pouvoir être rejouée indépendamment.
@@ -162,5 +162,5 @@ Aucune architecture ne doit être retenue uniquement parce qu'elle « paraît pl
 Quel que soit le découpage retenu :
 - chaque mapper reçoit exactement les trajets valides du flux d'échange ;
 - `sum(demand.pickup_count) = sum(performance.trip_count) = sum(od.trip_count) = valid_rows` (à condition que toutes les lignes valides soient émises et qu'aucun filtrage supplémentaire ne soit appliqué dans les mappers) ;
-- si une ligne valide est exclue d'un traitement (ex. OD manquant), la condition d'égalité n'est plus vraie : le motif doit être documenté et le comptage spécifique ajouté au manifest ;
+- si une règle métier explicite conduit à exclure une ligne valide d'un traitement (cas exceptionnel, à décider et documenter), la condition d'égalité n'est plus vraie : le motif doit être documenté et le comptage spécifique ajouté au manifest. Les champs requis du schéma canonique (dont `dropoff_location_id`) étant bloquants, un dropoff manquant ne constitue pas une ligne valide ;
 - la réconciliation `raw_rows = valid_rows + rejected_rows` est vérifiable si et seulement si chaque ligne brute est classée exactement une fois (valide ou rejetée), sans filtrage silencieux, sur le même périmètre de fichiers et avec les mêmes règles. Les lignes hors période ou dupliquées doivent être soit rejetées avec motif, soit comptées séparément, jamais ignorées.

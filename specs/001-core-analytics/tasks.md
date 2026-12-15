@@ -22,7 +22,7 @@
 - [ ] **T010** Inventorier les ressources (CPU/RAM/disque/nœuds) de la machine Docker et compléter D-04 (block size/réplication) après mesure des couches dérivées.
 - [ ] **T011** Profiler les 48 fichiers (ou la période retenue) : nulls par colonne, bornes, distributions, doublons, zones 264/265 ; produire `reports/data-profile-<date>.md` (V-02). Ne pas généraliser les 3 échantillons.
 - [ ] **T012** Figer les seuils qualité et la politique 264/265 (D-05) et la politique temporelle/DST (D-06) à partir du profilage.
-- [ ] **T013** Trancher le format d'échange Parquet → Streaming (D-13) après benchmark sur échantillon (analyse réalisée en T018).
+- [ ] **T013** Définir les critères d'évaluation du format d'échange Parquet → Streaming (D-13) avant le benchmark (T018) et la décision (T019).
 - [x] **T014** Inventorier réellement les images Docker locales (tags, composants, configuration pseudo-distribuée, ports, chemins de données ; absence d'image Redis) et le consigner dans `docs/12-docker-environment.md`.
 - [x] **T015** Réaliser l'analyse Parquet vs Hadoop Streaming et l'évaluation des architectures Hadoop candidates (jobs, clés, combiner, skew) dans `docs/13-processing-and-parquet-analysis.md` et ADR-004, sans nombre de mappers/reducers présupposé.
 
@@ -30,10 +30,11 @@
 
 ## Phase 1 — Docker, ingestion, harmonisation, qualité et conversion
 
-- [ ] **T016** Écrire la configuration Docker de développement (`tp-hadoop:3.5.0`, `mongo:8.0`, réseau dédié, volumes NameNode/DataNode/MongoDB, healthchecks, ports loopback, Redis seulement si D-10 le confirme) ; séparer la configuration de démonstration.
+- [ ] **T016** Écrire la configuration Docker de développement (`tp-hadoop:3.5.0`, `mongo:8.0`, `redis` — service obligatoire en démonstration à partir de l'image officielle à tirer, réseau dédié, volumes NameNode/DataNode/MongoDB, healthchecks dont `redis-cli ping`, ports loopback) ; séparer la configuration de démonstration.
 - [ ] **T017** **Exécuter et vérifier** la stack Docker : démarrage HDFS/YARN, `hdfs dfs -ls /`, MongoDB ping/écriture, healthchecks, redémarrage des conteneurs avec volumes conservés (non-reformatage du NameNode) ; archiver les sorties réelles (V-13).
 - [ ] **T018** Benchmarker le format d'échange (JSONL, TSV, hybride `clé\tvaleur_json`) sur un échantillon : taille, temps de conversion/parsing, déterminisme ; documenter les résultats (D-13).
-- [ ] **T020** Définir la configuration du projet et les dépendances Python (version fixée, pyarrow, drivers) dans `pyproject.toml`/`requirements` selon l'existant — aucun fichier de code pipeline encore créé.
+- [ ] **T019** Trancher D-13 à partir des résultats de T018 : consigner le format retenu, mettre à jour `contracts/mapper-reducer-contracts.md` et le registre des décisions ; aucun format imposé avant le benchmark.
+- [ ] **T020** Définir la configuration du projet et les dépendances Python (version fixée, pyarrow, drivers MongoDB et Redis) dans `pyproject.toml`/`requirements` selon l'existant — aucun fichier de code pipeline encore créé.
 - [ ] **T021** Créer la structure HDFS (`raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`) selon ADR-003 et vérifier la persistance des volumes.
 - [ ] **T022** Implémenter l'ingestion des fichiers TLC et du lookup dans HDFS sans modification (`src/ingestion/`).
 - [ ] **T023** Implémenter le manifest de run (`run_id`, `dataset_version`, `schema_version`, fichiers, hash/config, timestamps, comptages) (`src/ingestion/`).
@@ -71,16 +72,16 @@
 
 **Checkpoint Phase 3 :** collections peuplées avec `run_id`/`dataset_version` ; re-run sans doublon ; requêtes dashboard servies.
 
-## Phase 4 — API, Redis (optionnel) et cache (US3)
+## Phase 4 — API et cache Redis obligatoire en démonstration (US3)
 
 - [ ] **T050** Choisir le framework API (D-09) et implémenter la structure des endpoints (`src/api/`).
 - [ ] **T051** Implémenter la validation/bornage des paramètres, la pagination et l'enveloppe de réponse commune (provenance, avertissements) (`src/api/`).
-- [ ] **T052** Confirmer la disponibilité de Redis et décider du cache ciblé (D-10) ; implémenter le cache-aside Redis avec clés versionnées et TTL configurable si retenu (`src/cache/`).
-- [ ] **T053** Implémenter l'invalidation/contournement par `dataset_version` et le fallback MongoDB ; vérifier que l'API fonctionne sans Redis (`src/cache/`).
+- [ ] **T052** Déployer le service Redis dans Docker (image officielle à tirer ; Redis étant obligatoire en démonstration) et implémenter le cache-aside avec clés versionnées et TTL configurable (`src/cache/`, `docker-compose*.yml`).
+- [ ] **T053** Implémenter l'invalidation/contournement par `dataset_version` et le fallback MongoDB ; vérifier que l'API fonctionne sans Redis alors que Redis reste requis pour la démonstration (`src/cache/`).
 - [ ] **T054** Écrire les tests API/cache (miss, hit, TTL, clés distinctes, fallback, erreurs 400/404) (`tests/integration/`).
-- [ ] **T055** Exécuter un benchmark répétable sans cache vs cache hit et consigner méthodologie + résultats réels (ou absence de bénéfice/indisponibilité Redis).
+- [ ] **T055** Exécuter un benchmark répétable sans cache vs cache hit et consigner méthodologie + résultats réels, même si le bénéfice est faible (D-10).
 
-**Checkpoint Phase 4 :** validation API testée ; cache miss/hit et fallback vérifiés si Redis retenu ; latences mesurées ; fonctionnement sans Redis démontré.
+**Checkpoint Phase 4 :** validation API testée ; Redis déployé dans Docker et démontré (cache miss/hit, TTL, invalidation, fallback) ; latences mesurées ; fonctionnement sans Redis démontré pour la disponibilité des données.
 
 ## Phase 5 — Prévision (US4)
 
@@ -121,11 +122,12 @@
 
 ## Dépendances
 
-- T008/T009/T011/T012/T013 bloquent respectivement D-03, D-01/D-16, D-05/D-06/D-14, D-13.
-- T016–T018 et T021–T030 dépendent de T010 pour le dimensionnement et de T011/T012 pour les règles et le profilage.
-- T031–T039 dépendent de T016–T018, T020–T030 et de la décision D-03 (T008).
+- T008 éclaire D-03 ; T009 éclaire D-01/D-16 ; T011 fournit les mesures nécessaires à D-05, D-06 et D-14 ; T012 fige D-05/D-06 à partir de T011 ; T013 définit les critères du benchmark T018, dont T019 tire la décision D-13.
+- T016 dépend de T010 et de l'inventaire T014 (D-02 étant tranché) ; T017 dépend de T016 ; T018 (benchmark du format d'échange) dépend de T011 et T013 ; T019 dépend de T018.
+- T021–T029 dépendent de T016–T017, T020 et T011/T012 pour le profilage et les règles ; T030 dépend de T019 (format d'échange), T020 et T027.
+- T031–T039 dépendent de T016–T017, T020–T030 et de la décision D-03 (T008).
 - T040–T044 dépendent de T031–T037.
-- T050–T055 dépendent de T040–T042 ; T052–T055 dépendent de D-10 (disponibilité Redis).
+- T050–T055 dépendent de T040–T042 ; T052–T055 dépendent de D-10 (TTL/invalidation/tag d'image/benchmark) une fois l'image Redis tirée dans Docker.
 - T060–T065 dépendent de T031–T037 et T040–T041.
 - T070–T076 dépendent de T050–T055 et T060–T065.
 - T080–T088 dépendent de toutes les phases précédentes.

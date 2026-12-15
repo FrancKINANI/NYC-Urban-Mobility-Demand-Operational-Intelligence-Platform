@@ -1,10 +1,10 @@
 # Schémas de données, clés Redis et contrat API
 
-Ce document définit les schémas cibles **proposés**. Les index, la TTL Redis et les frameworks API/dashboard restent à valider (D-08, D-10, D-09). Redis est un cache optionnel : le fonctionnement des requêtes ne doit pas en dépendre.
+Ce document définit les schémas cibles **proposés**. Les index, la TTL Redis et les frameworks API/dashboard restent à valider (D-08, D-10, D-09). **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache-aside ; il n'est pas la source de vérité et le fonctionnement des requêtes ne doit pas en dépendre (fallback MongoDB).
 
 Schémas Archify associés :
-- Modèle documentaire MongoDB : [SVG](../diagrams/mongodb-collections.svg) · HTML interactif local dans `.archify/` (ignoré par Git) · source JSON locale dans `.archify/`
-- Séquence cache-aside Redis : [SVG](../diagrams/cache-aside-sequence.svg) · HTML interactif local dans `.archify/` (ignoré par Git) · source JSON locale dans `.archify/`
+- Modèle documentaire MongoDB : [SVG](../diagrams/mongodb-collections.svg) · source JSON versionnée [`diagrams/sources/mongodb-collections.candidate.json`](../diagrams/sources/mongodb-collections.candidate.json) · HTML interactif local dans `.archify/` (ignoré par Git)
+- Séquence cache-aside Redis : [SVG](../diagrams/cache-aside-sequence.svg) · source JSON versionnée [`diagrams/sources/cache-aside-sequence.candidate.json`](../diagrams/sources/cache-aside-sequence.candidate.json) · HTML interactif local dans `.archify/` (ignoré par Git)
 
 ![Modèle documentaire MongoDB](../diagrams/mongodb-collections.svg)
 
@@ -17,7 +17,7 @@ Schémas Archify associés :
 - Une collection = un grain analytique clair.
 - Chaque document analytique porte `run_id` et `dataset_version`.
 - Les documents sont publiés par upsert idempotent sur une clé logique.
-- Les dates sont stockées de manière cohérente (ISO 8601 ou BSON Date) avec le fuseau documenté (D-06).
+- Les champs temporels sont typés conceptuellement `datetime` dans les schémas et sérialisés en chaînes ISO 8601 en heure locale sans offset (ex. `2025-01-01T08:00:00`) accompagnées du champ `timezone` (`America/New_York`), de manière cohérente entre MongoDB, l'API et le format d'échange ; la politique de fuseau/DST reste à confirmer (D-06).
 - Ne pas dupliquer les lignes brutes dans MongoDB sans besoin démontré.
 
 ### 1.2 Collections
@@ -151,11 +151,13 @@ nyc-mob:{dataset_version}:{endpoint}:{paramètres_normalisés}
 Exemples :
 
 ```text
-nyc-mob:yellow_2022_2025_v001:demand:hourly:zone=161:from=2025-01-01:to=2025-01-07
-nyc-mob:yellow_2022_2025_v001:performance:zone=161:from=2025-01-01:to=2025-01-07
-nyc-mob:yellow_2022_2025_v001:overview:from=2025-01-01:to=2025-01-31:borough=Manhattan
-nyc-mob:yellow_2022_2025_v001:forecast:model=model_v1:zone=161:from=2025-02-01:to=2025-02-07
+nyc-mob:yellow_2022_2025_v001:demand:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
+nyc-mob:yellow_2022_2025_v001:performance:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
+nyc-mob:yellow_2022_2025_v001:overview:borough=manhattan:from=2025-01-01:to=2025-01-31
+nyc-mob:yellow_2022_2025_v001:forecast:from=2025-02-01:model_version=model_v1:to=2025-02-07:zone_id=161
 ```
+
+Règles de construction (identiques à `contracts/redis-cache.md`) : `endpoint` = segment final de l'URL (`overview`, `demand`, `performance`, `od-flows`, `forecast`, `zones`) ; granularité paramètre `granularity=hour|day` ; valeurs par défaut appliquées puis paramètres triés alphabétiquement ; chaînes en minuscules ; identifiants sans zéros superflus.
 
 ### 2.2 Valeur et métadonnées
 
@@ -172,13 +174,13 @@ Valeur JSON contenant la réponse API et des métadonnées :
 ### 2.3 Règles
 
 - **TTL :** configurable ; valeur de départ proposée à évaluer (ex. 300 s) mais **non décidée** (D-10).
-- **Invalidation :** un nouveau `dataset_version` produit de nouvelles clés ; les anciennes expirent par TTL ou sont supprimées explicitement lors de la publication (à choisir).
+- **Invalidation :** un nouveau `dataset_version` produit de nouvelles clés ; les anciennes expirent par TTL ou sont supprimées explicitement lors de la publication (à choisir). Un même `dataset_version` republié avec un nouveau `run_id` impose de supprimer/invalider les clés existantes à la publication ou d'inclure le `run_id` actif dans le namespace (mécanisme à trancher avec D-10).
 - **Isolation :** les paramètres sont normalisés (tri, format de dates, minuscules) avant construction de la clé.
 - **Fallback :** si Redis est indisponible, l'API lit MongoDB et retourne `cached: false` ; ne pas faire échouer la requête.
 - **Métriques :** exposer/mesurer `cache_hit`, `cache_miss`, latence cache vs MongoDB, taux d'erreur Redis.
-- **Non-indispensabilité :** les endpoints simples ou peu sollicités lisent directement MongoDB ; le dashboard reste fonctionnel sans Redis.
-- **Disponibilité :** aucune image Redis locale n'a été trouvée le 2026-12-15 ; l'usage et l'environnement Redis restent à confirmer (D-10).
-- **Sécurité :** Redis non exposé publiquement ; mot de passe via variables d'environnement si déployé.
+- **Distinction obligatoire :** Redis est requis pour la démonstration (exigence du professeur) mais non requis pour le fonctionnement ou la disponibilité des données ; les endpoints simples ou peu sollicités lisent directement MongoDB et le dashboard reste fonctionnel sans Redis.
+- **Déploiement :** Redis est déployé dans Docker ; aucune image Redis locale n'a été trouvée le 2026-12-15, l'image officielle sera tirée dans le compose (tag à définir, D-10).
+- **Sécurité :** Redis non exposé publiquement ; mot de passe via variables d'environnement.
 
 ## 3. Contrat API proposé
 
@@ -212,17 +214,17 @@ Valeur JSON contenant la réponse API et des métadonnées :
 | GET | `/api/v1/analytics/overview?from=&to=&borough=` | synthèse KPI période | Oui |
 | GET | `/api/v1/analytics/demand?from=&to=&zone_id=&borough=&granularity=hour\|day` | série de pickups observés | Oui |
 | GET | `/api/v1/analytics/performance?from=&to=&zone_id=&borough=&granularity=hour\|day` | durée/distance/vitesse | Oui |
-| GET | `/api/v1/analytics/od-flows?from=&to=&origin_zone_id=&dest_zone_id=&limit=` | flux OD | Oui |
+| GET | `/api/v1/analytics/od-flows?from=&to=&origin_zone_id=&dest_zone_id=&limit=&page=` | flux OD | Oui |
 | GET | `/api/v1/analytics/forecast?from=&to=&zone_id=&model_version=` | prévisions de pickups | Oui |
 
 ### 3.3 Validation des paramètres
 
-- `from`, `to` : dates ISO valides, `from <= to`, plage maximale bornée (valeur `TBD`).
-- `zone_id`, `origin_zone_id`, `dest_zone_id` : entier dans 1..265 ; les zones inconnues retournent 404 ou une erreur de validation.
+- `from`, `to` : dates ISO valides, `from <= to`, plage maximale bornée (valeur `TBD` à fixer avant implémentation).
+- `zone_id`, `origin_zone_id`, `dest_zone_id` : entier dans 1..265 ; format invalide ou hors plage → 400 ; identifiant au format valide absent du référentiel → 404.
 - `granularity` : liste blanche `hour`, `day` (selon implémentation) ; sinon 400.
-- `limit` : entier borné (ex. 1..1000) ; sinon 400.
-- `borough` : liste blanche issue du référentiel, normalisée.
-- Réponses d'erreur : JSON structuré `{error: {code, message, details}}` ; codes 400, 404, 503.
+- `limit` : entier borné (valeurs par défaut et bornes exactes à fixer avant implémentation ; ex. 1..1000) ; `page` entier >= 1 ; sinon 400.
+- `borough` : liste blanche issue du référentiel, normalisée (`manhattan` etc.).
+- Réponses d'erreur : JSON structuré `{error: {code, message, details}}` ; codes 400 (validation), 404 (ressource/zone inexistante), 503 (backend MongoDB indisponible). Une indisponibilité de Redis seule ne produit pas 503 (fallback MongoDB, `cached=false`).
 - Aucun paramètre n'est interpolé directement dans une requête sans validation/typage.
 
 ### 3.4 Exemple de réponse demand

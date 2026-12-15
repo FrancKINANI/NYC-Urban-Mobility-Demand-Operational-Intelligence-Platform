@@ -78,10 +78,11 @@ Analyse complète dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. 
 
 ## 7. Cache Redis (D-10)
 
-- Pattern cache-aside ciblé sur endpoints répétés/coûteux, clés versionnées par `dataset_version`, TTL à fixer après benchmark.
-- Fallback MongoDB obligatoire ; Redis n'est jamais la source de vérité et n'est pas indispensable à toutes les requêtes.
-- **Aucune image Redis locale** ; disponibilité à confirmer. Si aucun bénéfice mesuré ou image indisponible, le documenter honnêtement et reconsidérer.
-- Benchmark : mêmes requêtes avec/sans cache, hit/miss + latences.
+- **Redis est obligatoire pour la démonstration** (exigence du professeur) et sera déployé dans Docker ; l'omission n'est pas une option.
+- Pattern cache-aside sur endpoints répétés/coûteux, clés versionnées par `dataset_version`, TTL et invalidation à fixer après benchmark.
+- Fallback MongoDB obligatoire ; Redis n'est jamais la source de vérité et n'est pas requis pour la disponibilité des données ni pour toutes les requêtes.
+- **Aucune image Redis locale** au 2026-12-15 : l'image officielle doit être tirée dans le compose Docker (tag à confirmer).
+- Benchmark obligatoire : mêmes requêtes avec/sans cache, hit/miss + latences ; rapporter honnêtement un bénéfice faible ou nul sans simuler de gain.
 
 ## 8. Prévision (D-11)
 

@@ -8,12 +8,13 @@
 
 Déjà réalisé :
 - Vérification de disponibilité des 48 fichiers Yellow Taxi 2022–2025, volumes, lignes, variantes de schéma, lookup et échantillons qualité (2026-12-15).
-- Inventaire des images Docker locales (2026-12-15) : `tp-hadoop:3.5.0` (Hadoop 3.5.0), `mongo:8.0`/`tp04-mongodb:8.0`, pas d'image Redis.
+- Inventaire des images Docker locales (2026-12-15) : `tp-hadoop:3.5.0` (Hadoop 3.5.0), `mongo:8.0`/`tp04-mongodb:8.0`, pas d'image Redis (image officielle à tirer ; Redis est obligatoire en démonstration).
 - Initialisation de Spec Kit CLI 1.1.0 dans le dépôt.
 - Documentation de cadrage, architecture, ADRs, specs et analyse Parquet/jobs.
 
-Décision prise :
-- **D-02 : Docker** retenu pour le développement/exécution ; les détails de déploiement restent à vérifier.
+Décisions prises :
+- **D-02 : Docker** retenu pour le développement/exécution ; la configuration de déploiement, le dimensionnement et la validation d'exécution restent en attente.
+- **D-10 (partiel)** : Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker ; TTL/invalidation/benchmark restent à définir.
 
 À faire :
 - clarifier avec le professeur la contrainte éventuelle sur les jobs/mappers/reducers (D-03) sans l'inventer ;
@@ -26,7 +27,7 @@ Décision prise :
 
 ## Phase 1 — Environnement Docker, ingestion et qualité
 
-- Mettre en place le compose Docker de développement : `tp-hadoop:3.5.0`, `mongo:8.0` (et Redis seulement si D-10 le confirme), réseau dédié, volumes NameNode/DataNode/MongoDB, ports loopback, healthchecks.
+- Mettre en place le compose Docker de développement : `tp-hadoop:3.5.0`, `mongo:8.0`, Redis (image officielle à tirer, service obligatoire en démonstration), réseau dédié, volumes NameNode/DataNode/MongoDB, ports loopback, healthchecks.
 - **Vérifier réellement** : démarrage HDFS/YARN, accès `hdfs dfs`, persistance après recréation des conteneurs, MongoDB ping/écriture, arrêt/redémarrage.
 - Créer la structure HDFS (`raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`).
 - Charger les fichiers bruts et le lookup sans modification.
@@ -62,10 +63,10 @@ Décision prise :
 
 - Choisir le framework API (D-09) et définir les endpoints.
 - Implémenter la validation des paramètres et l'enveloppe de réponse (provenance, avertissements, pagination).
-- Confirmer la disponibilité de Redis (image Docker) et décider du cache ciblé (D-10) ; implémenter cache-aside avec clés versionnées, TTL et fallback MongoDB.
+- Déployer Redis dans Docker (image officielle à tirer) et implémenter le cache-aside avec clés versionnées, TTL configurable (D-10) et fallback MongoDB.
 - Mesurer hit/miss et latence sans/avec cache sur un workload répétable.
 
-**Critères de sortie :** cache miss puis hit vérifiés **si Redis est retenu/démontré** ; invalidation/contournement par version ; fallback MongoDB ; bénéfice mesuré documenté (ou absence de bénéfice/indisponibilité constatée honnêtement). L'API fonctionne sans Redis.
+**Critères de sortie :** Redis déployé et démontré ; cache miss puis hit vérifiés ; invalidation/contournement par version ; fallback MongoDB ; benchmark documenté honnêtement (même si le bénéfice est faible). L'API reste fonctionnelle sans Redis pour la disponibilité des données.
 
 ## Phase 5 — Prévision
 
@@ -89,7 +90,7 @@ Décision prise :
 ## Phase 7 — Validation finale et livraison
 
 - Tests unitaires, intégration, end-to-end, réconciliation.
-- Vérifier Docker (redémarrage/persistance), Redis (TTL, invalidation, fallback) si retenu, MongoDB (idempotence, index).
+- Vérifier Docker (redémarrage/persistance), Redis (miss/hit, TTL, invalidation, fallback, benchmark), MongoDB (idempotence, index).
 - Mesurer temps et ressources ; documenter la méthodologie.
 - Compléter le rapport technique, le README d'installation et la présentation.
 - Mettre à jour les ADRs (Proposed → Accepted après validation explicite) et le registre des décisions.
@@ -103,7 +104,7 @@ Phase 0 (décisions + profilage + D-03/D-13)
    ├──► Phase 1 (Docker + ingestion/qualité + conversion Parquet)
    │        └──► Phase 2 (Hadoop MapReduce/Streaming)
    │                 └──► Phase 3 (MongoDB)
-   │                          ├──► Phase 4 (API + Redis optionnel) ──► Phase 6 (Dashboard)
+   │                          ├──► Phase 4 (API + cache Redis) ──► Phase 6 (Dashboard)
    │                          └──► Phase 5 (Forecast) ──────────────► Phase 6
    └─────────────────────────────────────────────────────────────────► Phase 7
 ```

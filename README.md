@@ -9,7 +9,7 @@ Construire une plateforme analytique batch qui exploite les historiques **NYC TL
 1. caractériser la **demande observée** (courses enregistrées) par zone et par période ;
 2. mesurer les caractéristiques et performances des trajets enregistrés ;
 3. prévoir le volume horaire de départs par zone ;
-4. exposer des agrégats analytiques via **MongoDB** et un cache **Redis** optionnel dans un dashboard.
+4. exposer des agrégats analytiques via **MongoDB** et un cache **Redis** (obligatoire en démonstration, déployé via Docker) dans un dashboard.
 
 > **Limite structurante :** la plateforme mesure les trajets observés/enregistrés. Elle ne mesure pas la demande réelle non satisfaite (personnes n'ayant pas trouvé de taxi) et ne dispose pas de la position des taxis disponibles ou inoccupés. Elle fournit une aide à la décision, pas une optimisation automatique de flotte.
 
@@ -18,16 +18,16 @@ Construire une plateforme analytique batch qui exploite les historiques **NYC TL
 Ce dépôt contient une **base de cadrage, de conception et de spécification finalisée le 2026-12-15**. Le pipeline n'est pas encore implémenté (aucun code de pipeline écrit).
 
 - **Données TLC** : faisabilité **vérifiée le 2026-12-15** sur métadonnées (48/48 fichiers Yellow Taxi 2022–2025, 167 858 646 lignes, 2,77 GB compressés, 3 variantes de schéma) et sur 3 fichiers complets seulement ; le **profilage complet des 48 fichiers n'est pas fait** (voir `docs/03-data-feasibility-report.md`).
-- **Environnement — D-02 retenue : Docker.** Images locales réellement inspectées le 2026-12-15 : `tp-hadoop:3.5.0` (Apache Hadoop 3.5.0, JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, jar Streaming présent), `apache/hadoop:3.5.0`, `mongo:8.0` et `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`. **Aucune image Redis locale trouvée.** Aucun conteneur de la stack projet n'a été démarré ni testé : l'environnement est **documenté, pas opérationnel vérifié**. Détails : `docs/12-docker-environment.md`.
+- **Environnement — D-02 tranchée : Docker.** Images locales réellement inspectées le 2026-12-15 : `tp-hadoop:3.5.0` (Apache Hadoop 3.5.0, JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, jar Streaming présent), `apache/hadoop:3.5.0`, `mongo:8.0` et `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`. **Aucune image Redis locale trouvée au 2026-12-15** ; Redis est **obligatoire pour la démonstration (exigence du professeur)** et sera déployé via Docker à partir de l'image officielle à tirer. Aucun conteneur de la stack projet n'a été démarré ni testé : l'environnement est **documenté, pas opérationnel vérifié**. Détails : `docs/12-docker-environment.md`.
 - **Conception MapReduce — D-03 ouverte.** Aucun nombre fixe de mappers, de reducers ou de jobs n'est imposé. L'analyse des transformations, clés et dépendances (Parquet → conversion → agrégats Demande/Performance/OD) est dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. Les sources étant Parquet, une **conversion explicite vers un format d'échange texte** est nécessaire avant Hadoop Streaming (D-13 ouvert).
-- **Qualité, période, fuseau/DST, dimensionnement HDFS, format d'échange, modèles, index, API/dashboard, Redis** : décisions ouvertes ou `Proposed` dans le registre central `docs/10-open-decisions-and-risks.md`.
+- **Qualité, période, fuseau/DST, dimensionnement HDFS, format d'échange, modèles, index, API/dashboard, paramètres Redis (TTL/invalidation/benchmark)** : décisions ouvertes ou `Proposed` dans le registre central `docs/10-open-decisions-and-risks.md`. Le rôle de Redis et son déploiement Docker sont tranchés : Redis est obligatoire en démonstration, mais non critique pour la disponibilité des données.
 - **Spec Kit CLI `1.1.0`** : initialisé dans ce dépôt avec l'intégration `opencode` (`.specify/`, `.opencode/commands/speckit.*`, ignorés par Git). Les scripts `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh` ont été exécutés sur `001-core-analytics` ; l'analyse croisée est dans `specs/001-core-analytics/analysis.md`. Le workflow complet `specify workflow run speckit` n'a pas été lancé (son étape `implement` écrirait du code pipeline).
-- **Archify `3.3.5`** : quatre diagrammes initialement générés/validés le 2026-12-15 (sources locales dans `.archify/`, ignorées par Git) et exportés en SVG ; deux diagrammes complémentaires (Hadoop, Docker) ajoutés en SVG éditable lors de la finalisation documentaire. Voir [`diagrams/README.md`](diagrams/README.md).
-- **Rapport de finalisation** : [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md).
+- **Archify `3.3.5`** : quatre diagrammes initialement générés/validés le 2026-12-15 et exportés en SVG ; leurs **sources JSON éditables sont versionnées dans `diagrams/sources/`** (les HTML interactifs et reçus restent locaux dans `.archify/`, ignoré par Git) ; deux diagrammes complémentaires (Hadoop, Docker) sont des SVG éditables directs. Voir [`diagrams/README.md`](diagrams/README.md).
+- **Rapports de revue** : [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md), [`docs/reviews/documentation-consistency-pass-2026-12-15.md`](docs/reviews/documentation-consistency-pass-2026-12-15.md) et [`docs/reviews/documentation-fixes-2026-12-15.md`](docs/reviews/documentation-fixes-2026-12-15.md).
 
 ## Décisions d'architecture (ADR)
 
-Les ADR sont dans [`docs/adr/`](docs/adr/README.md). **ADR-009 est Accepted pour le seul choix Docker** ; les autres restent `Proposed`.
+Les ADR sont dans [`docs/adr/`](docs/adr/README.md). **ADR-009 est Accepted pour le choix Docker** et **ADR-007 est Accepted pour le principe Redis obligatoire en démonstration via Docker** (TTL/invalidation/benchmark ouverts) ; les autres restent `Proposed`.
 
 | ADR | Sujet | Fichier |
 |---|---|---|
@@ -37,7 +37,7 @@ Les ADR sont dans [`docs/adr/`](docs/adr/README.md). **ADR-009 est Accepted pour
 | ADR-004 | Conception des traitements Hadoop MapReduce / Streaming | [`docs/adr/ADR-004-mapreduce-job-design.md`](docs/adr/ADR-004-mapreduce-job-design.md) |
 | ADR-005 | Schéma canonique, évolution et traçabilité | [`docs/adr/ADR-005-canonical-schema-and-schema-evolution.md`](docs/adr/ADR-005-canonical-schema-and-schema-evolution.md) |
 | ADR-006 | MongoDB pour les agrégats analytiques | [`docs/adr/ADR-006-mongodb-analytical-store.md`](docs/adr/ADR-006-mongodb-analytical-store.md) |
-| ADR-007 | Redis comme cache de lecture (sous conditions) | [`docs/adr/ADR-007-redis-cache.md`](docs/adr/ADR-007-redis-cache.md) |
+| ADR-007 | Redis comme cache de lecture obligatoire en démonstration | [`docs/adr/ADR-007-redis-cache.md`](docs/adr/ADR-007-redis-cache.md) |
 | ADR-008 | Prévision de la demande observée | [`docs/adr/ADR-008-forecasting-scope.md`](docs/adr/ADR-008-forecasting-scope.md) |
 | ADR-009 | Environnement d'exécution Docker et orchestration | [`docs/adr/ADR-009-execution-environment-and-orchestration.md`](docs/adr/ADR-009-execution-environment-and-orchestration.md) |
 
@@ -45,11 +45,11 @@ Les ADR sont dans [`docs/adr/`](docs/adr/README.md). **ADR-009 est Accepted pour
 
 | Diagramme | SVG | Source / notes |
 |---|---|---|
-| Architecture logique cible | [`architecture.svg`](diagrams/architecture.svg) | Archify local (`.archify/`, ignoré par Git) |
-| Flux de données | [`dataflow.svg`](diagrams/dataflow.svg) | Archify local |
+| Architecture logique cible | [`architecture.svg`](diagrams/architecture.svg) | Source JSON versionnée `diagrams/sources/architecture.candidate.json` |
+| Flux de données | [`dataflow.svg`](diagrams/dataflow.svg) | Source JSON versionnée `diagrams/sources/dataflow.candidate.json` |
 | Traitement Hadoop (architecture candidate) | [`hadoop-processing.svg`](diagrams/hadoop-processing.svg) | SVG éditable direct |
-| Modèle MongoDB | [`mongodb-collections.svg`](diagrams/mongodb-collections.svg) | Archify local |
-| Séquence cache-aside Redis | [`cache-aside-sequence.svg`](diagrams/cache-aside-sequence.svg) | Archify local |
+| Modèle MongoDB | [`mongodb-collections.svg`](diagrams/mongodb-collections.svg) | Source JSON versionnée `diagrams/sources/mongodb-collections.candidate.json` |
+| Séquence cache-aside Redis | [`cache-aside-sequence.svg`](diagrams/cache-aside-sequence.svg) | Source JSON versionnée `diagrams/sources/cache-aside-sequence.candidate.json` |
 | Déploiement Docker (envisagé) | [`docker-deployment.svg`](diagrams/docker-deployment.svg) | SVG éditable direct |
 
 Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/README.md).
@@ -70,7 +70,7 @@ Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/READ
 11. [`docs/adr/README.md`](docs/adr/README.md) — décisions d'architecture.
 12. [`specs/001-core-analytics/`](specs/001-core-analytics/spec.md) — spécification, plan, data model, contrats, tâches et analyse de cohérence.
 13. [`diagrams/README.md`](diagrams/README.md) — diagrammes et exports SVG.
-14. [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md) — rapport de revue documentaire.
+14. [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md) et [`docs/reviews/documentation-consistency-pass-2026-12-15.md`](docs/reviews/documentation-consistency-pass-2026-12-15.md) — rapports de revue documentaire.
 
 ## Structure
 
@@ -80,13 +80,13 @@ Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/READ
 ├── .gitignore
 ├── .specify/                 # Spec Kit CLI local (ignoré par Git)
 ├── .opencode/                # commandes /speckit.* locales (ignoré par Git)
-├── .archify/                 # artefacts Archify locaux (ignoré par Git)
+├── .archify/                 # HTML/reçus Archify locaux (ignoré par Git)
 ├── docs/                     # cadrage, faisabilité, architecture, plan, roadmap
 │   ├── adr/                  # ADR-001 à ADR-009
 │   └── reviews/              # rapports de revue documentaire
 ├── specs/                    # spécifications Spec Kit
 │   └── 001-core-analytics/
-├── diagrams/                 # exports SVG + index des diagrammes
+├── diagrams/                 # exports SVG + sources JSON versionnées (sources/) + index
 ├── reports/                  # preuves de vérification (métadonnées, échantillons)
 ├── data/                     # données locales non versionnées (raw/, reference/)
 ├── src/                      # code à implémenter (placeholder)
@@ -96,17 +96,17 @@ Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/READ
 
 ## Technologies cibles (proposition, non figée pour partie)
 
-- **Exécution** : Docker (D-02 retenu) — `tp-hadoop:3.5.0` + MongoDB 8.0 ; Redis à confirmer.
+- **Exécution** : Docker (D-02 tranché) — `tp-hadoop:3.5.0` + MongoDB 8.0 + Redis (image officielle à tirer ; obligatoire en démonstration).
 - **HDFS** : stockage distribué des couches brutes, nettoyées, features et agrégats ; persistance par volumes Docker.
 - **Hadoop MapReduce / Streaming** : traitement des agrégats ; architecture des jobs issue de l'analyse (D-03 ouverte), pas de nombre de mappers/reducers fixé.
 - **MongoDB** : persistance documentaire des agrégats analytiques.
-- **Redis** : cache-aside ciblé et optionnel, jamais source de vérité ; image locale non trouvée à ce jour.
+- **Redis** : cache-aside obligatoire en démonstration (exigence du professeur), déployé via Docker ; jamais source de vérité, non requis pour la disponibilité des données ; image locale non trouvée au 2026-12-15.
 - **Python** : ingestion, profilage, qualité, conversion Parquet→échange, features, prévision.
 - **Dashboard web** : framework à choisir (`TBD`), l'apprentissage du frontend étant un objectif de l'utilisateur.
 
 ## Règle de conception
 
-Chaque technologie doit répondre à un besoin démontré. Ne pas ajouter une base, un cache ou un job distribué uniquement pour cocher une case. Ne pas présenter comme exécuté ou opérationnel un outil qui ne l'a pas réellement été.
+Chaque technologie doit répondre à un besoin démontré. Ne pas ajouter une base, un cache ou un job distribué uniquement pour cocher une case. Ne pas présenter comme exécuté ou opérationnel un outil qui ne l'a pas réellement été. Exception assumée : Redis est imposé par le professeur pour la démonstration ; il est donc déployé et mesuré, sans être présenté comme une dépendance de disponibilité du cœur applicatif.
 
 ## Dépôt distant
 

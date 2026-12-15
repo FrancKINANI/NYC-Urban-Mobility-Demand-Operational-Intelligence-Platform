@@ -69,7 +69,7 @@ Harmonisation des 3 variantes observées. Les types cibles sont une proposition 
 | `trip_id` | identifiant technique déterministe si nécessaire (stratégie D-14) |
 | `pickup_date`, `pickup_hour`, `pickup_dow`, `pickup_month` | features temporelles dérivées (heure locale, D-06) |
 | `duration_minutes` | `(dropoff_datetime - pickup_datetime)` en minutes |
-| `estimated_speed_mph` | `trip_distance_mi / (duration_minutes / 60)` si durée > 0 et distance définie |
+| `estimated_speed_mph` | `trip_distance_mi / (duration_minutes / 60)` si `duration_minutes > 0` et `trip_distance_mi` définie et `> 0` |
 | `quality_flags` | liste de codes de flags non bloquants |
 | `is_valid` | booléen de validité bloquante |
 | `quarantine_reasons` | motifs de rejet en quarantaine |

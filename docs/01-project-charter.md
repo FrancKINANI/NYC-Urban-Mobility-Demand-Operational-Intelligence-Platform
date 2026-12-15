@@ -84,7 +84,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Les traitements Hadoop retenus ont des responsabilités documentées, des contrats d'entrée/sortie testés et une architecture justifiée (analyse D-03, sans nombre prédéfini).
 - Les agrégats sont réconciliés avec des calculs de référence sur échantillon.
 - Les requêtes MongoDB répondent aux besoins du dashboard.
-- Redis démontre un bénéfice mesuré sur des requêtes répétées, avec TTL/invalidation documentés.
+- Redis est déployé via Docker et démontré comme exigé par le professeur (cache-aside, hit/miss, TTL/invalidation documentés, latences mesurées), sans être requis pour la disponibilité des données.
 - Les prévisions sont comparées à une baseline naïve sur un jeu de test chronologique (MAE/RMSE).
 - Le dashboard présente des indicateurs définis, la période des données et la version du run.
 - Les limites et hypothèses sont présentées honnêtement.
@@ -94,7 +94,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Les fichiers TLC peuvent contenir des erreurs, valeurs manquantes, timestamps hors période et changements de schéma. C'est déjà vérifié pour les schémas : 3 variantes sur 2022–2025 (voir `03-data-feasibility-report.md`).
 - Les données de trajets ne représentent que les trajets enregistrés et ne mesurent pas la demande non satisfaite.
 - Les performances locales d'un pseudo-cluster ne démontrent pas à elles seules un passage à l'échelle en production.
-- L'environnement Docker est retenu : images `tp-hadoop:3.5.0` (Hadoop 3.5.0) et `mongo:8.0`/`tp04-mongodb:8.0` présentes, aucune image Redis ; aucun conteneur projet n'a encore été démarré ni testé. Le matériel et le nombre de nœuds restent à confirmer.
+- L'environnement Docker est retenu (D-02 tranchée) : images `tp-hadoop:3.5.0` (Hadoop 3.5.0) et `mongo:8.0`/`tp04-mongodb:8.0` présentes ; Redis est obligatoire en démonstration, aucune image Redis locale n'existe au 2026-12-15 et l'image officielle sera tirée dans Docker ; aucun conteneur projet n'a encore été démarré ni testé. La configuration de déploiement, le dimensionnement et le nombre de nœuds restent à confirmer.
 - Le calendrier exact et les livrables du professeur restent à confirmer.
 
 ## 11. Parties prenantes et validation

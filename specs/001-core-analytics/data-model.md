@@ -31,7 +31,7 @@ Champs issus des fichiers TLC après harmonisation :
 | `dropoff_location_id` | int32 | requis ; 1..265 |
 | `trip_distance_mi` | double | requis pour performance ; >= 0 |
 | `duration_minutes` | double | dérivé : `(dropoff - pickup)` en minutes |
-| `estimated_speed_mph` | double nullable | dérivé si durée > 0 |
+| `estimated_speed_mph` | double nullable | dérivé si `duration_minutes > 0` et `trip_distance_mi` définie et `> 0` |
 | `pickup_hour` | timestamp | bucket horaire dérivé |
 | `pickup_date` | date | dérivé |
 | `pickup_dow` | int8 | 0..6 (convention à documenter) |
@@ -101,7 +101,7 @@ erDiagram
 
 - `PipelineRun` : `run_id`, `dataset_version`, dates, statut, comptages, version code, config hash.
 - `Zone` : `location_id`, `borough`, `zone`, `service_zone`.
-- `CacheEntry` : clé Redis versionnée + valeur JSON (`cached_at`, `dataset_version`, `run_id`, `payload`), TTL configurable.
+- `CacheEntry` : clé Redis versionnée + valeur JSON (`cached_at`, `dataset_version`, `run_id`, `payload`), TTL configurable. Redis est obligatoire en démonstration (déployé via Docker), dérivable et jamais source de vérité.
 
 Les schémas documentaires détaillés et les index candidats sont dans `docs/06-data-schemas-and-api.md` et `contracts/mongodb-collections.md`.
 
