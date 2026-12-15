@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7bf7c91f-2bcd-4dcc-9621-2a644df755ed",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/.archify/sequence-cache-aside-20261215-185313/candidate.json",
+  "output": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/.archify/sequence-cache-aside-20261215-185313/cache-sequence.html",
+  "specification": {
+    "sha256": "ccc78d0f7c255d5c775e98b01b3e0b8af398ffca79a98fca01bc4ab8e3d43652",
+    "bytes": 39393
+  },
+  "artifact": {
+    "sha256": "601d5dc89f695c95d8446ad0bf7e99d2d89e3f3364cac8984dc37d12607da894",
+    "bytes": 941438
+  }
+}

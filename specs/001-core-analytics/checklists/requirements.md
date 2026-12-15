@@ -43,4 +43,4 @@
 ## Notes
 
 - La faisabilité des données est vérifiée sur métadonnées + 3 fichiers complets ; le profilage complet reste une tâche ouverte.
-- Aucune commande Spec Kit interactive n'a été exécutée ; les artefacts sont rédigés à partir des templates installés.
+- Les scripts Spec Kit (`create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh`) ont été exécutés le 2026-12-15 ; l'analyse `speckit.analyze` est consignée dans `analysis.md`. Le workflow autonome complet `specify workflow run speckit` n'a pas été lancé (étape `implement` hors périmètre).

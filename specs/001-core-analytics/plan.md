@@ -2,7 +2,7 @@
 
 **Branch:** `001-core-analytics` | **Date:** 2026-12-15 | **Spec:** `spec.md`
 
-**Note:** Ce plan suit la structure du template Spec Kit installé (`specify 1.1.0`). Il a été rédigé manuellement à partir des documents de cadrage ; la commande `/speckit.plan` n'a pas été exécutée de manière interactive.
+**Note:** Ce plan suit le template Spec Kit installé (`specify 1.1.0`). Les scripts Spec Kit du dépôt ont été exécutés le 2026-12-15 : `create-new-feature.sh` (enregistrement de `001-core-analytics`), `setup-plan.sh` et `setup-tasks.sh` (résolution des chemins de feature). Le workflow autonome `specify workflow run speckit` n'a pas été lancé (son étape `implement` produirait du code hors périmètre). La cohérence spec/plan/tasks a été revue selon `speckit.analyze` et consignée dans `analysis.md`.
 
 ## Summary
 
@@ -64,7 +64,8 @@ specs/001-core-analytics/
 
 ```text
 docs/                       # cadrage, faisabilité, architecture, ADRs
-diagrams/                   # sources Mermaid/PlantUML
+diagrams/                   # exports SVG + index des diagrammes Archify
+.archify/                   # sources JSON, HTML interactifs et reçus de validation Archify
 reports/evidence/           # preuves des vérifications de faisabilité
 data/                       # données locales non versionnées
 scripts/                    # scripts utilitaires / orchestration futurs
@@ -83,6 +84,7 @@ src/
 tests/
 ├── unit/
 ├── integration/
+├── contract/               # tests des contrats d'échange (ex. format Streaming)
 ├── e2e/
 └── fixtures/
 ```
@@ -98,7 +100,7 @@ tests/
 - Modèle de données canonique et agrégats : `data-model.md`, `docs/04-data-plan-and-contracts.md`.
 - Contrats mapper/reducer, MongoDB, Redis, API : `contracts/`.
 - Quickstart futur : `quickstart.md` (non exécutable tant que le pipeline n'est pas implémenté).
-- Diagrammes : `diagrams/architecture.mmd`, `data-flow.mmd`, `mongodb-collections.mmd`, `sequence-cache.mmd`, `context.puml`.
+- Diagrammes Archify (validés le 2026-12-15, voir `diagrams/README.md`) : `diagrams/architecture.svg`, `diagrams/dataflow.svg`, `diagrams/mongodb-collections.svg`, `diagrams/cache-aside-sequence.svg` ; sources et HTML interactifs dans `.archify/`.
 
 ## Phase 2 — Tasks
 

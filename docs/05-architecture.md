@@ -24,7 +24,16 @@
 9. Dashboard web : consommation de l'API.
 10. Prévision : construction des séries, baseline, modèle candidat, évaluation, publication dans MongoDB.
 
-Voir `diagrams/architecture.mmd` et `diagrams/data-flow.mmd`.
+Diagrammes Archify (proposés, validés automatiquement) :
+
+- Architecture logique : [SVG](../diagrams/architecture.svg) · [HTML interactif](../.archify/architecture-system-20261215-185313/architecture.html) · [source JSON](../.archify/architecture-system-20261215-185313/candidate.json)
+- Flux de données : [SVG](../diagrams/dataflow.svg) · [HTML interactif](../.archify/dataflow-pipeline-20261215-185313/dataflow.html) · [source JSON](../.archify/dataflow-pipeline-20261215-185313/candidate.json)
+
+![Architecture logique cible](../diagrams/architecture.svg)
+
+![Flux de données du pipeline](../diagrams/dataflow.svg)
+
+Voir aussi [`diagrams/README.md`](../diagrams/README.md) pour les reçus de validation et les limites.
 
 ## 3. Responsabilités des composants
 

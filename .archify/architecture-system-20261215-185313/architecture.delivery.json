@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8333f3e8-fe5e-44c5-a859-e353b398a3c1",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/.archify/architecture-system-20261215-185313/candidate.json",
+  "output": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/.archify/architecture-system-20261215-185313/architecture.html",
+  "specification": {
+    "sha256": "f27074b578e8913cd23520aabf460e6a2a5c3af47504593c6948f94b36bda3c9",
+    "bytes": 39766
+  },
+  "artifact": {
+    "sha256": "d1065f8e85efa4d35a2763b9c9f19ed0596392d3d37b4ef7999b593f2a68163f",
+    "bytes": 958674
+  }
+}

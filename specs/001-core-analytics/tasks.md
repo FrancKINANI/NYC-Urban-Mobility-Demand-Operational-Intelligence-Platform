@@ -108,6 +108,7 @@
 - [ ] **T084** Préparer la démonstration/soutenance avec limites et travaux futurs.
 - [ ] **T085** Mettre à jour les ADRs (Proposed → Accepted) et le registre des décisions ouvertes.
 - [ ] **T086** Vérifier qu'aucun secret n'est versionné et que MongoDB/Redis ne sont pas exposés.
+- [ ] **T087** Vérifier la traçabilité de bout en bout source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`, `dataset_version`) sur un échantillon documenté (FR-020).
 
 **Checkpoint Phase 7 :** tous les critères de validation satisfaits ; documentation cohérente ; démo reproductible.
 

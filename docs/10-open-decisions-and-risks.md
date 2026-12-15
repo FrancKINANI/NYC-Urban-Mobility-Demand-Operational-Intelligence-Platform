@@ -48,16 +48,17 @@ Aucune décision listée ici n'est acquise. Les propositions sont indicatives et
 | 2026-12-15 | Taxi Zone Lookup CSV | 265 lignes, IDs 1..265 contigus, 4 colonnes ; cas 1/264/265 identifiés |
 | 2026-12-15 | Qualité sur 3 fichiers complets (2022-01, 2024-01, 2025-01) | Anomalies mesurées (durées nulles/négatives, timestamps hors mois, distances nulles, vitesses > 100 mph, nulls passenger_count) |
 | 2026-12-15 | Environnement hôte | Python 3.14.10 ; Hadoop/HDFS/Java/mongosh/redis-cli absents du PATH ; Docker CLI/daemon répond ; 130 GB libres |
-| 2026-12-15 | Spec Kit | CLI 1.1.0 ; `specify init --here --non-interactive --integration opencode` exécuté ; commandes `/speckit.*` générées |
-| 2026-12-15 | Dépôt distant | API GitHub : dépôt vide ; aucun push effectué |
+| 2026-12-15 | Spec Kit | CLI 1.1.0 ; `specify init --here --non-interactive --integration opencode` exécuté ; scripts `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh` exécutés sur `001-core-analytics` ; analyse `speckit.analyze` consignée dans `specs/001-core-analytics/analysis.md` |
+| 2026-12-15 | Archify | Archify 3.3.5 ; 4 diagrammes finalisés (`finalize`, portes `validate`/`deliver`/`check`/`browser-check` pass) : architecture, dataflow, ERD MongoDB, séquence cache-aside ; exports SVG dans `diagrams/` |
+| 2026-12-15 | Dépôt distant | Dépôt GitHub initialisé, commit initial poussé sur `origin/main` ; visibilité des ADR vérifiée via API GitHub puis complétée par des liens directs dans le README |
 
 ## 4. Ce qui n'a pas été fait
 
 - Aucun code de pipeline (ingestion, qualité, mappers, reducers, API, dashboard, modèle) n'a été écrit ou exécuté.
 - Aucun job Hadoop, HDFS, MongoDB ou Redis n'a été lancé ou vérifié en exécution.
 - Aucun profilage complet des 48 fichiers n'a été réalisé (seulement métadonnées + 3 fichiers complets).
-- Aucune exécution interactive des commandes Spec Kit `/speckit.*` n'a eu lieu ; les artefacts ont été rédigés à partir des templates.
-- Aucun commit/push vers GitHub n'a été effectué.
+- Le workflow Spec Kit autonome complet (`specify workflow run speckit`) n'a pas été lancé (son étape `implement` écrirait du code pipeline hors périmètre).
+- Aucune revue visuelle perceptuelle des diagrammes Archify n'a été demandée (`visualReview: "not-requested"`).
 
 ## 5. Prochaines actions de décision
 

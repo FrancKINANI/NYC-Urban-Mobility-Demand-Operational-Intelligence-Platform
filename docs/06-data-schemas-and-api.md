@@ -2,6 +2,14 @@
 
 Ce document définit les schémas cibles **proposés**. Les index, la TTL Redis et les framework API restent à valider (D-08, D-10, D-09).
 
+Schémas Archify associés :
+- Modèle documentaire MongoDB : [SVG](../diagrams/mongodb-collections.svg) · [HTML interactif](../.archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html) · [source JSON](../.archify/erd-mongodb-collections-20261215-185313/candidate.json)
+- Séquence cache-aside Redis : [SVG](../diagrams/cache-aside-sequence.svg) · [HTML interactif](../.archify/sequence-cache-aside-20261215-185313/cache-sequence.html) · [source JSON](../.archify/sequence-cache-aside-20261215-185313/candidate.json)
+
+![Modèle documentaire MongoDB](../diagrams/mongodb-collections.svg)
+
+![Séquence cache-aside Redis](../diagrams/cache-aside-sequence.svg)
+
 ## 1. Modèle MongoDB
 
 ### 1.1 Principes
