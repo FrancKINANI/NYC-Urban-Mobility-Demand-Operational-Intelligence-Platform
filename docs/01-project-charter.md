@@ -8,7 +8,7 @@
 - **Ville :** New York City
 - **Source primaire :** NYC Taxi & Limousine Commission (TLC), Yellow Taxi Trip Records
 - **Source officielle :** https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
-- **Statut :** cadrage et conception — pipeline non implémenté ; période, environnement et seuils à valider
+- **Statut :** cadrage et conception — pipeline non implémenté ; Docker retenu (D-02), période et seuils à valider
 
 ## 2. Contexte
 
@@ -53,7 +53,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Ingestion des fichiers TLC en Parquet.
 - Profilage, nettoyage, validation et enrichissement par Taxi Zone Lookup.
 - Features temporelles et de trajet.
-- Traitement Hadoop Streaming avec **trois responsabilités logiques de mapping** et réduction/agrégation ; mode d'exécution à confirmer avec le professeur (D-03).
+- Traitements Hadoop MapReduce/Streaming conçus à partir de l'analyse des transformations, clés et dépendances (D-03), sans nombre prédéfini de mappers, de jobs ou de reducers ; conversion explicite Parquet → format d'échange texte (D-13).
 - Persistance des agrégats dans MongoDB.
 - Cache Redis de requêtes analytiques répétées.
 - Dashboard : Overview, Demand, Performance, Forecast.
@@ -81,7 +81,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Les données brutes et traitées sont traçables (`run_id`, `dataset_version`, fichiers source).
 - Les règles de qualité sont explicites, mesurées et les rejets conservés avec motif.
 - Les traitements sont reproductibles et idempotents autant que possible.
-- Les trois mappers ont des responsabilités non redondantes et des contrats d'entrée/sortie documentés.
+- Les traitements Hadoop retenus ont des responsabilités documentées, des contrats d'entrée/sortie testés et une architecture justifiée (analyse D-03, sans nombre prédéfini).
 - Les agrégats sont réconciliés avec des calculs de référence sur échantillon.
 - Les requêtes MongoDB répondent aux besoins du dashboard.
 - Redis démontre un bénéfice mesuré sur des requêtes répétées, avec TTL/invalidation documentés.
@@ -94,7 +94,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Les fichiers TLC peuvent contenir des erreurs, valeurs manquantes, timestamps hors période et changements de schéma. C'est déjà vérifié pour les schémas : 3 variantes sur 2022–2025 (voir `03-data-feasibility-report.md`).
 - Les données de trajets ne représentent que les trajets enregistrés et ne mesurent pas la demande non satisfaite.
 - Les performances locales d'un pseudo-cluster ne démontrent pas à elles seules un passage à l'échelle en production.
-- Le matériel et le nombre de nœuds disponibles restent à confirmer ; Hadoop/HDFS n'étaient pas installés sur la machine inspectée.
+- L'environnement Docker est retenu : images `tp-hadoop:3.5.0` (Hadoop 3.5.0) et `mongo:8.0`/`tp04-mongodb:8.0` présentes, aucune image Redis ; aucun conteneur projet n'a encore été démarré ni testé. Le matériel et le nombre de nœuds restent à confirmer.
 - Le calendrier exact et les livrables du professeur restent à confirmer.
 
 ## 11. Parties prenantes et validation
@@ -102,7 +102,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 | Rôle | Responsabilité | Décisions à valider |
 |---|---|---|
 | Étudiant / porteur projet | Conception, implémentation, démonstration | Choix techniques, seuils, documentation |
-| Professeur / encadrant | Barème, exigences Hadoop | Nombre de mappers, mode d'exécution, livrables |
+| Professeur / encadrant | Barème, exigences Hadoop | Contrainte éventuelle sur jobs/mappers/reducers (sans nombre inventé), livrables |
 | Jury | Évaluation | Cohérence architecture, qualité, honnêteté des résultats |
 
 Voir `10-open-decisions-and-risks.md` pour la liste exhaustive des décisions ouvertes.

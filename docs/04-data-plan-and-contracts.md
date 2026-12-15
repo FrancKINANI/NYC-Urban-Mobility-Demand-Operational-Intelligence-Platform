@@ -1,29 +1,52 @@
 # Data Plan, schéma canonique et contrats de données
 
-## 1. Source et période
+**Statut :** les règles et formats marqués `TBD` restent ouverts (D-05, D-06, D-13, D-14). Les chiffres proviennent des mesures datées du 2026-12-15 (`docs/03-data-feasibility-report.md`, `reports/evidence/`).
 
-- **Source primaire :** NYC TLC Yellow Taxi Trip Records, Parquet mensuel.
-- **Période proposée :** 2022-01 → 2025-12 (48 fichiers, vérifiés disponibles). Période finale `TBD` (D-01).
-- **Référentiel :** Taxi Zone Lookup CSV (265 zones, IDs 1..265).
+## 1. Source, périmètre et niveau de preuve
+
+- **Source primaire :** NYC TLC Yellow Taxi Trip Records, fichiers mensuels **Parquet**.
+- **Période candidate :** 2022-01 → 2025-12 (48 fichiers, 167 858 646 lignes, 2,77 GB compressés). Période finale `TBD` (D-01).
+- **Référentiel :** Taxi Zone Lookup CSV (265 lignes, IDs 1..265 contigus).
 - **Principe :** les fichiers bruts sont immuables ; toute transformation produit une nouvelle couche avec version de run.
 
-## 2. Schéma canonique proposé
+Distinction du niveau de preuve :
+- **Disponibilité des fichiers** : 48/48 URL vérifiées HTTP 200 (mesure 2026-12-15).
+- **Inspection des métadonnées** : footers Parquet des 48 fichiers (lignes, tailles, 3 variantes) — mesure réelle.
+- **Inspection d'échantillons** : 3 fichiers complets (2022-01, 2024-01, 2025-01) — comptages qualité réels sur ces seuls fichiers.
+- **Profilage complet** : **non réalisé** sur les 48 fichiers (doublons, nulls financiers, distributions complètes, zones 264/265).
+- **Règles de qualité validées** : **aucune** — les règles ci-dessous sont candidates.
 
-Le schéma canonique harmonise les 3 variantes observées (voir `03-data-feasibility-report.md`). Les types cibles sont une proposition à confirmer lors de l'implémentation.
+Ne pas généraliser les observations des 3 échantillons aux 48 fichiers.
+
+## 2. Définitions des couches d'enregistrement
+
+| Terme | Définition | Où elle vit |
+|---|---|---|
+| **Enregistrement brut** | Ligne telle que publiée par TLC, sans modification. | HDFS `raw/` (Parquet immuable) |
+| **Enregistrement harmonisé** | Ligne convertie vers le schéma canonique (noms, types, champs absents, provenance), **avant** décision de validité ; peut contenir des anomalies. | HDFS `staging/` |
+| **Enregistrement valide** | Enregistrement harmonisé satisfaisant toutes les règles bloquantes (`is_valid=true`) ; il peut porter des flags non bloquants. Seul cet ensemble entre dans les agrégats. | HDFS `clean/` et flux d'échange |
+| **Enregistrement rejeté / en quarantaine** | Enregistrement harmonisé échouant à au moins une règle bloquante (`is_valid=false`), conservé avec motif et provenance ; jamais agrégé. | HDFS `quarantine/` |
+| **Feature calculée** | Champ dérivé déterministe (ex. `duration_minutes`, `estimated_speed_mph`, `pickup_hour`), calculé après harmonisation et documenté comme dérivé. | `clean/` / échange |
+
+Une ligne ne peut être classée que dans **une seule** catégorie finale : valide ou rejetée (les flags non bloquants s'ajoutent aux lignes valides).
+
+## 3. Schéma canonique proposé
+
+Harmonisation des 3 variantes observées. Les types cibles sont une proposition à confirmer lors de l'implémentation.
 
 | Champ source | Nom canonique | Type cible proposé | Requis MVP | Note d'harmonisation |
 |---|---|---|---|---|
 | `VendorID` | `vendor_id` | int32 nullable | Non | cast int32 |
 | `tpep_pickup_datetime` | `pickup_datetime` | timestamp[us] | Oui | interprété comme heure locale NYC (D-06) |
 | `tpep_dropoff_datetime` | `dropoff_datetime` | timestamp[us] | Oui | idem |
-| `passenger_count` | `passenger_count` | int32 nullable | Non | nulls fréquents, ne pas bloquer |
-| `trip_distance` | `trip_distance_mi` | double nullable | Oui pour performance | conserver la valeur brute et les flags |
+| `passenger_count` | `passenger_count` | int32 nullable | Non | nulls fréquents (mesurés sur 3 échantillons), ne pas bloquer |
+| `trip_distance` | `trip_distance_mi` | double nullable | Oui pour performance | conserver valeur brute + flags |
 | `RatecodeID` | `ratecode_id` | int32 nullable | Non | cast int32 |
 | `store_and_fwd_flag` | `store_and_fwd_flag` | string nullable | Non | normaliser `string`/`large_string` |
-| `PULocationID` | `pickup_location_id` | int32 | Oui | vérifier dans 1..265 ; zones 264/265 à statuer |
+| `PULocationID` | `pickup_location_id` | int32 | Oui | vérifier 1..265 ; zones 264/265 selon D-05 |
 | `DOLocationID` | `dropoff_location_id` | int32 | Oui | idem |
 | `payment_type` | `payment_type` | int32 nullable | Non | hors KPI cœur |
-| `fare_amount` | `fare_amount` | double nullable | Non | hors KPI Demand-Performance ; conservé pour traçabilité |
+| `fare_amount` | `fare_amount` | double nullable | Non | hors KPI, conservé pour traçabilité |
 | `extra` | `extra` | double nullable | Non | idem |
 | `mta_tax` | `mta_tax` | double nullable | Non | idem |
 | `tip_amount` | `tip_amount` | double nullable | Non | idem |
@@ -31,27 +54,29 @@ Le schéma canonique harmonise les 3 variantes observées (voir `03-data-feasibi
 | `improvement_surcharge` | `improvement_surcharge` | double nullable | Non | idem |
 | `total_amount` | `total_amount` | double nullable | Non | idem |
 | `congestion_surcharge` | `congestion_surcharge` | double nullable | Non | idem |
-| `airport_fee` / `Airport_fee` | `airport_fee` | double nullable | Non | supprimer la casse `Airport_fee` ; absent/null selon millésime ? à vérifier |
-| `cbd_congestion_fee` (2025+) | `cbd_congestion_fee` | double nullable | Non | présent seulement 2025 ; null pour les autres années |
+| `airport_fee` / `Airport_fee` | `airport_fee` | double nullable | Non | supprimer la casse `Airport_fee` ; présence/valeur à vérifier par millésime lors du profilage |
+| `cbd_congestion_fee` (2025+) | `cbd_congestion_fee` | double nullable | Non | présent 2025 ; null pour les autres années ; hors KPI cœur |
 
-### Champs techniques proposés (ajoutés par le pipeline)
+### Champs techniques
 
 | Champ | Rôle |
 |---|---|
+| `schema_version` | version du schéma canonique appliquée |
 | `source_file` | chemin/URL logique du fichier d'origine |
-| `source_row_number` | position de la ligne dans le fichier source (à partir de 0 ou 1, documenté) |
+| `source_row_number` | position dans le fichier source (base 0 ou 1 à documenter) |
 | `run_id` | identifiant du run d'ingestion/traitement |
+| `dataset_version` | version du jeu de données |
 | `trip_id` | identifiant technique déterministe si nécessaire (stratégie D-14) |
-| `pickup_date`, `pickup_hour`, `pickup_dow`, `pickup_month` | features temporelles dérivées (heure locale) |
+| `pickup_date`, `pickup_hour`, `pickup_dow`, `pickup_month` | features temporelles dérivées (heure locale, D-06) |
 | `duration_minutes` | `(dropoff_datetime - pickup_datetime)` en minutes |
-| `estimated_speed_mph` | `trip_distance_mi / (duration_minutes / 60)` si durée > 0 |
-| `quality_flags` | liste de codes de flags (voir §4) |
-| `is_valid` | booléen de validité bloquante (règles D-05) |
-| `quarantine_reasons` | motifs de rejet si la ligne est mise en quarantaine |
+| `estimated_speed_mph` | `trip_distance_mi / (duration_minutes / 60)` si durée > 0 et distance définie |
+| `quality_flags` | liste de codes de flags non bloquants |
+| `is_valid` | booléen de validité bloquante |
+| `quarantine_reasons` | motifs de rejet en quarantaine |
 
-## 3. Règles de qualité proposées
+## 4. Qualité, flags et quarantaine
 
-Les règles ci-dessous sont **proposées** ; les seuils numériques seront fixés après profilage complet et documentés dans la configuration du run (D-05).
+Les règles suivantes sont **candidates** ; aucun seuil n'est validé avant profilage complet (D-05). Les observations réelles sur les 3 échantillons incluent : durées négatives/nulles, durées > 6 h et > 24 h, distances nulles, vitesses > 60/100 mph, timestamps hors mois du fichier, dates anciennes (2002/2008), `passenger_count` null, `pickup_datetime`/`dropoff_datetime`/distance/LocationID sans nulls dans ces 3 fichiers.
 
 ### Règles bloquantes candidates
 
@@ -60,7 +85,7 @@ Les règles ci-dessous sont **proposées** ; les seuils numériques seront fixé
 | `MISSING_PICKUP_TIMESTAMP` | pickup absent | quarantaine |
 | `MISSING_DROPOFF_TIMESTAMP` | dropoff absent | quarantaine |
 | `DROPOFF_BEFORE_PICKUP` | dropoff < pickup | quarantaine |
-| `ZERO_DURATION` | dropoff == pickup | quarantaine ou flag bloquant selon décision D-05 |
+| `ZERO_DURATION` | dropoff == pickup | quarantaine ou flag bloquant selon D-05 |
 | `MISSING_PICKUP_LOCATION` / `MISSING_DROPOFF_LOCATION` | LocationID absent | quarantaine |
 | `LOCATION_NOT_IN_LOOKUP` | LocationID hors 1..265 | quarantaine |
 | `NEGATIVE_DISTANCE` | distance < 0 | quarantaine |
@@ -69,7 +94,7 @@ Les règles ci-dessous sont **proposées** ; les seuils numériques seront fixé
 
 | Code | Condition | Action proposée |
 |---|---|---|
-| `TIMESTAMP_OUTSIDE_TARGET_PERIOD` | timestamp hors période analysée | exclure du run ou quarantaine dédiée selon stratégie D-05 |
+| `TIMESTAMP_OUTSIDE_TARGET_PERIOD` | timestamp hors période analysée | exclure du run ou quarantaine dédiée selon D-05 |
 | `ZERO_DISTANCE` | distance == 0 | flag ; exclu du calcul de vitesse |
 | `EXTREME_DURATION` | durée > seuil (ex. > 6 h ou > 24 h) | flag puis analyse de distribution |
 | `EXTREME_DISTANCE` | distance > seuil (ex. > 100 mi) | flag |
@@ -79,107 +104,72 @@ Les règles ci-dessous sont **proposées** ; les seuils numériques seront fixé
 | `NULL_FINANCIAL_FIELD` | montant null | flag non bloquant, hors KPI cœur |
 | `DUPLICATE_CANDIDATE` | doublon potentiel (stratégie à définir) | flag après analyse |
 
-**Règle d'or :** aucune ligne n'est supprimée silencieusement. Chaque ligne rejetée est écrite en quarantaine avec son fichier source, sa position et ses motifs.
+**Règle d'or :** aucune ligne n'est supprimée silencieusement. Chaque ligne rejetée est écrite en quarantaine avec fichier source, position, motifs et `run_id`. Les valeurs atypiques (ex. durée longue, vitesse élevée) doivent être distinguées des **erreurs certaines** (dropoff < pickup, timestamps manquants, identifiant hors référentiel) : un flag n'est pas une preuve d'erreur.
 
-## 4. Articulation validité / flags
+## 5. Traçabilité et conditions de réconciliation
 
-- **`is_valid = true`** : la ligne satisfait les règles bloquantes et entre dans les agrégats. Elle peut porter des flags non bloquants.
-- **`is_valid = false`** : la ligne est en quarantaine et n'entre pas dans les agrégats ; elle est comptée dans `rejected_rows`.
-- Les agrégats distinguent : `raw_rows`, `valid_rows`, `flagged_rows`, `rejected_rows`.
-- Les KPI de performance (durée, distance, vitesse) précisent sur quels sous-ensembles ils sont calculés.
+Règle : `raw_rows = valid_rows + rejected_rows`.
 
-## 5. Couches HDFS et contrats d'E/S
+Cette égalité est **vérifiable** si et seulement si :
+1. le périmètre de fichiers (et donc `dataset_version`) est identique pour les trois comptages ;
+2. chaque ligne brute produit **exactement une** ligne harmonisée, classée soit valide (`is_valid=true`), soit rejetée avec au moins un motif (pas de disparition, pas de duplication) ;
+3. les lignes hors période cible (dont le traitement dépend de D-05) sont soit rejetées avec un motif dédié, soit comptées dans un compteur séparé explicite, et non ignorées silencieusement ;
+4. les comptages sont effectués après toute étape susceptible de filtrer/dupliquer (filtrage période, déduplication éventuelle) et documentés par fichier et par run ;
+5. les erreurs de lecture (fichier corrompu, schéma non reconnu) échouent explicitement ou sont comptées, pas masquées.
 
-| Couche | Chemin proposé | Contenu | Format proposé | Notes |
-|---|---|---|---|---|
-| Raw | `/data/nyc_mobility/raw/yellow_taxi/year=YYYY/month=MM/` | Fichiers TLC originaux | Parquet | Immuable, un fichier par mois |
-| Reference | `/data/nyc_mobility/reference/taxi_zone_lookup/` | Lookup CSV | CSV | Versionné par date de téléchargement |
-| Staging | `/data/nyc_mobility/staging/yellow_taxi/` | Schéma harmonisé, types normalisés | Parquet | Pas de suppression de lignes |
-| Clean | `/data/nyc_mobility/clean/yellow_taxi/` | Lignes validées + features + flags | Parquet | Uniquement `is_valid=true` ou partition valide/flag explicite |
-| Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs | Parquet/JSONL (D-13) | Traçabilité obligatoire |
-| Exchange | `/data/nyc_mobility/features/exchange/` | Enregistrements texte pour Hadoop Streaming | JSON Lines ou TSV (D-13) | Contrat explicite documenté |
-| Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/` | Sorties réduire : demand, performance, OD | JSONL/TSV puis conversion | Clé/valeur documentée |
-| Runs | `/data/nyc_mobility/runs/{run_id}/` | Manifest, paramètres, métriques | JSON | Observabilité |
+`flagged_rows` est un sous-ensemble de `valid_rows` ; il ne doit pas être ajouté à `valid_rows` dans l'égalité. Les agrégats publiés doivent être réconciliés séparément (`sum(count) = valid_rows` lorsque toutes les lignes valides sont agrégées).
 
-### Partitionnement proposé
+## 6. Parquet → Hadoop Streaming
 
-- `year=YYYY/month=MM/` pour les couches raw/staging/clean, aligné sur les fichiers source.
-- Les agrégats peuvent être partitionnés par `dataset_version` et éventuellement par mois ; la stratégie finale dépend du volume mesuré.
-- Ne pas figer le format d'échange Hadoop Streaming avant benchmark (D-13) ; JSON Lines facilite l'évolution du schéma, TSV réduit le volume.
+Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. Une **étape de conversion explicite** (Python/pyarrow) est donc nécessaire entre `clean/` et `features/exchange/`. Le format d'échange est ouvert (D-13) : JSON Lines, TSV ou hybride `clé\tvaleur_json`. Aucun format n'est imposé avant benchmark. Comparaison détaillée dans `docs/13-processing-and-parquet-analysis.md`. Les mappers ne lisent pas directement les fichiers Parquet.
 
-## 6. Contrats de sortie des agrégats
+## 7. Couches HDFS et contrats d'E/S
 
-### 6.1 `demand_hourly_zone`
+| Couche | Chemin proposé | Contenu | Format |
+|---|---|---|---|
+| Raw | `/data/nyc_mobility/raw/yellow_taxi/year=YYYY/month=MM/` | Fichiers TLC originaux | Parquet immuable |
+| Reference | `/data/nyc_mobility/reference/taxi_zone_lookup/` | Lookup CSV | CSV versionné |
+| Staging | `/data/nyc_mobility/staging/yellow_taxi/` | Schéma harmonisé | Parquet |
+| Clean | `/data/nyc_mobility/clean/yellow_taxi/` | Lignes valides + features + flags | Parquet |
+| Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs | Parquet/JSONL (D-13) |
+| Exchange | `/data/nyc_mobility/features/exchange/` | Enregistrements texte Streaming | D-13 |
+| Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/` | Agrégats produits | JSONL/TSV puis publication |
+| Runs | `/data/nyc_mobility/runs/{run_id}/` | Manifest, paramètres, métriques | JSON |
 
-| Champ | Type | Description |
-|---|---|---|
-| `hour_start` | timestamp / string ISO | début de l'heure (fuseau documenté) |
-| `pickup_location_id` | int32 | zone de départ |
-| `pickup_count` | int64 | nombre de trajets valides |
-| `run_id`, `dataset_version` | string | traçabilité |
+Partitionnement proposé : `year=YYYY/month=MM/` pour raw/staging/clean ; agrégats par `dataset_version` et éventuellement mois selon volume mesuré.
 
-### 6.2 `performance_hourly_zone`
+## 8. Contrats de sortie des agrégats
 
-| Champ | Type | Description |
-|---|---|---|
-| `hour_start` | timestamp / string ISO | début de l'heure |
-| `pickup_location_id` | int32 | zone de départ |
-| `trip_count` | int64 | nombre de trajets valides contribuant |
-| `sum_duration_min` | double | somme des durées |
-| `mean_duration_min` | double | moyenne des durées |
-| `median_duration_min` | double nullable | médiane exacte si calculée (D-07) |
-| `sum_distance_mi` | double | somme des distances |
-| `mean_distance_mi` | double | moyenne des distances |
-| `speed_valid_count` | int64 | trajets avec vitesse calculable |
-| `sum_speed_mph` | double | somme des vitesses |
-| `mean_speed_mph` | double | moyenne des vitesses |
-| `flagged_count` | int64 | trajets valides mais flaggés |
-| `run_id`, `dataset_version` | string | traçabilité |
+### 8.1 `demand_hourly_zone`
 
-> Les moyennes d'une période plus longue se recalculent à partir des sommes et comptages (`sum / count`), pas en moyennant des moyennes. La médiane exacte sur plusieurs heures ne se déduit pas des seules sommes (D-07).
+`hour_start` (ISO, fuseau documenté), `pickup_location_id` (int32), `pickup_count` (int64), `run_id`, `dataset_version`.
 
-### 6.3 `od_flows`
+### 8.2 `performance_hourly_zone`
 
-| Champ | Type | Description |
-|---|---|---|
-| `period_start` | timestamp / string ISO | début de période |
-| `period_grain` | string | `day` proposé par défaut (D-07) |
-| `pickup_location_id` | int32 | origine |
-| `dropoff_location_id` | int32 | destination |
-| `trip_count` | int64 | nombre de trajets |
-| `run_id`, `dataset_version` | string | traçabilité |
+`hour_start`, `pickup_location_id`, `trip_count` (int64), `sum_duration_min` (double), `mean_duration_min` (double), `median_duration_min` (double nullable — exact seulement), `sum_distance_mi`, `mean_distance_mi`, `speed_valid_count` (int64), `sum_speed_mph`, `mean_speed_mph`, `flagged_count` (int64), `run_id`, `dataset_version`.
 
-### 6.4 `forecast_hourly_zone`
+> Les moyennes d'une période plus longue se recalculent à partir des sommes et comptages (`sum / count`), jamais en moyennant des moyennes. La médiane exacte multi-heures ne se déduit pas des seules sommes (D-07) ; `median_duration_min` reste `null` si non calculée exactement.
 
-| Champ | Type | Description |
-|---|---|---|
-| `target_hour` | timestamp / string ISO | heure cible prévue |
-| `pickup_location_id` | int32 | zone |
-| `predicted_pickups` | double | volume prévu de pickups observés |
-| `model_version` | string | version du modèle |
-| `run_id`, `dataset_version` | string | traçabilité |
+### 8.3 `od_flows`
 
-## 7. Profilage complet à produire avant le développement
+`period_start`, `period_grain` (`day` proposé, D-07), `pickup_location_id`, `dropoff_location_id`, `trip_count`, `run_id`, `dataset_version`.
 
-Pour chaque fichier et pour le corpus :
-- taille compressée, non compressée, nombre de lignes, groupes de lignes ;
-- schéma exact et comparaison aux variantes A/B/C ;
-- nulls par colonne ;
-- min/max des timestamps, timestamps hors mois/période ;
-- cardinalité et validité des LocationID ;
-- doublons exacts et quasi-doublons (méthode documentée) ;
-- distribution des durées, distances, vitesses (quantiles, seuils candidats) ;
-- comptage des zones 264/265 ;
-- rapport daté, versionné, avec code/commande de production.
+### 8.4 `forecast_hourly_zone`
 
-## 8. Versionnement et idempotence
+`target_hour`, `pickup_location_id`, `predicted_pickups` (double >= 0), `model_version`, `run_id`, `dataset_version`.
 
-- `dataset_version` : identifie un ensemble figé de fichiers source et du référentiel (ex. hash des tailles/URLs ou date de snapshot).
-- `run_id` : identifie une exécution ; un même run ne doit pas modifier une version publiée.
-- Les écritures HDFS sont faites dans un répertoire temporaire puis renommées, ou avec une convention d'écrasement contrôlée.
-- Les publications MongoDB sont faites par upsert idempotent avec contrainte logique sur `(dataset_version, clé de grain)`.
+## 9. Profilage complet à produire avant le développement
+
+Pour chaque fichier et pour le corpus : tailles/répartition des lignes ; schéma exact comparé aux variantes A/B/C ; nulls par colonne ; min/max temporels et timestamps hors mois/période ; cardinalité et validité des LocationID (dont 264/265) ; doublons exacts et quasi-doublons (méthode documentée) ; distributions durées/distances/vitesses (quantiles, seuils candidats) ; rapport daté, versionné, avec commande reproductible. Ce profilage servira à figer D-05, D-06 et D-14.
+
+## 10. Versionnement et idempotence
+
+- `dataset_version` : ensemble figé de fichiers source et référentiel (hash/tailles/URLs ou date de snapshot).
+- `run_id` : identifie une exécution ; un même run ne modifie pas une version publiée.
+- Écritures HDFS dans un répertoire temporaire puis renommage, ou écrasement contrôlé.
+- Publications MongoDB par upsert idempotent sur la clé logique `(dataset_version, clé de grain)`.
 - Un nouveau `dataset_version` invalide ou contourne les clés Redis par versionnement de clé.
 
-## 9. Questions ouvertes liées
+## 11. Questions ouvertes liées
 
-Voir `10-open-decisions-and-risks.md` : D-01 période, D-05 seuils, D-06 fuseau/DST, D-07 grain performance/médiane, D-13 format d'échange, D-14 `trip_id`.
+Voir `10-open-decisions-and-risks.md` : D-01 période, D-05 seuils, D-06 fuseau/DST, D-07 grain/médiane, D-13 format d'échange, D-14 `trip_id`/doublons.

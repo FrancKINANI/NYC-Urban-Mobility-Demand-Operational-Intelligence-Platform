@@ -1,24 +1,26 @@
 # ADR-008 — Prévision de la demande observée
 
 - **Status:** Proposed
-- **Date:** 2026-12-15
-- **Décision liée :** D-11
+- **Date:** 2026-12-15 (révisé le 2026-12-15)
+- **Décision liée :** D-11 (modèle, horizon, zones)
 
 ## Contexte
 
-Le projet a une ambition descriptive et prédictive. Le temps, la qualité des données et le risque de leakage imposent un périmètre maîtrisé. La cible doit rester cohérente avec ADR-002 : on prévoit des pickups observés, pas une demande latente.
+Le projet a une ambition descriptive et prédictive. Le temps, la qualité des données et le risque de leakage imposent un périmètre maîtrisé. La cible doit rester cohérente avec ADR-002 : on prévoit des pickups observés, pas une demande latente. Aucune série n'a encore été construite ni examinée à ce stade.
 
 ## Décision proposée
 
 - **Cible :** nombre de pickups observés par zone `z` et heure `t` :
   `y(z,t) = count(trajets valides où PULocationID=z et pickup_hour=t)`.
 - **Baseline d'abord :** même heure la veille (`t-24h`) et/ou moyenne historique par zone × heure × jour de semaine ; choisir et documenter la baseline avant tout modèle.
-- **Modèle candidat :** à sélectionner après analyse des séries et évaluation de la baseline (régression, arbre boosting ou série temporelle). Aucun modèle n'est figé ici.
-- **Validation :** split chronologique strict train/validation/test ; aucune séparation aléatoire ; features calculées uniquement avec le passé.
+- **Analyse préalable des séries :** examiner les séries (saisonnalité horaire/hebdomadaire, trous, zones à faible volume) avant de choisir une famille de modèle. **Ne choisir aucun modèle avant cet examen.**
+- **Modèle candidat :** à sélectionner après évaluation de la baseline (régression, arbre boosting ou série temporelle). Aucun modèle n'est figé ici.
+- **Validation :** split chronologique strict train/validation/test ; aucune séparation aléatoire ; features calculées uniquement avec le passé (lags, moyennes mobiles passées uniquement) ; aucun leakage.
 - **Métriques :** MAE et RMSE globales et par zone ; MAPE évitée ou complétée lorsque les volumes peuvent être nuls.
-- **Publication :** `forecast_hourly_zone` avec `model_version`, `run_id`, `dataset_version`.
+- **Zones à faible volume :** comportement documenté (exclusion, regroupement ou avertissement) ; métriques non définies non inventées.
+- **Publication :** `forecast_hourly_zone` avec `model_version`, `run_id`, `dataset_version`, période d'entraînement dans les métadonnées du run.
 
-L'horizon de prévision, la couverture minimale des zones et le modèle candidat restent ouverts (D-11).
+L'horizon de prévision, la couverture minimale des zones et le modèle candidat restent ouverts (D-11). La prévision reste une fonctionnalité **secondaire**, après validation du pipeline principal.
 
 ## Justification
 
@@ -31,7 +33,7 @@ L'horizon de prévision, la couverture minimale des zones et le modèle candidat
 
 - Nécessité d'un historique suffisant par zone ; les zones à faible volume seront bruitées.
 - Les prévisions ne prétendent pas prévoir la demande totale ou la disponibilité des taxis.
-- Le pipeline de prévision dépend des agrégats de demande validés.
+- Le pipeline de prévision dépend des agrégats de demande validés et de la politique temporelle D-06.
 - Les résultats doivent être présentés avec leurs limites et par zone.
 
 ## Alternatives

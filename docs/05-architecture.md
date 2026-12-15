@@ -1,5 +1,7 @@
 # Architecture cible
 
+**Statut :** conception proposée ; environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Aucun composant n'est implémenté ni vérifié en exécution.
+
 ## 1. Principes
 
 - Pipeline batch reproductible et versionné.
@@ -8,113 +10,120 @@
 - Traitements idempotents autant que possible.
 - Agrégats pré-calculés pour les lectures dashboard.
 - **MongoDB** est la persistance analytique de service ; **HDFS** reste le stockage distribué du pipeline.
-- **Redis** est un cache dérivable, jamais la source de vérité.
+- **Redis** est un cache dérivable optionnel, jamais la source de vérité ; il n'est pas indispensable à toutes les requêtes.
 - Chaque technologie a une responsabilité démontrée ; les mesures de performance sont comparées sur le même workload.
+- Une seule architecture de référence entre README, ADR, specs, contrats, diagrammes et roadmap.
 
 ## 2. Vue logique
 
-1. Ingestion des fichiers TLC Parquet + Taxi Zone Lookup.
-2. Dépôt dans HDFS `raw/`.
-3. Profilage, harmonisation des schémas et validation qualité.
-4. Production des couches `staging/`, `clean/`, `quarantine/` et de l'échange pour Streaming.
-5. Traitements **Hadoop Streaming** : trois responsabilités logiques de mapping (Demand, Performance, OD) et réduction/agrégation.
-6. Publication des agrégats vers MongoDB.
-7. API backend : validation des paramètres, accès MongoDB/Redis.
-8. Redis : cache-aside pour requêtes analytiques fréquentes et répétées.
-9. Dashboard web : consommation de l'API.
-10. Prévision : construction des séries, baseline, modèle candidat, évaluation, publication dans MongoDB.
+1. Ingestion des fichiers TLC Parquet + Taxi Zone Lookup dans HDFS `raw/` / `reference/`.
+2. Profilage, harmonisation des schémas et validation qualité → `staging/`, `clean/`, `quarantine/`.
+3. Conversion explicite **Parquet → format d'échange texte** pour Hadoop Streaming (`features/exchange/`) — le Parquet n'est pas lu directement ligne par ligne par Streaming (D-13 ouvert).
+4. Traitements **Hadoop MapReduce / Streaming** : conception issue de l'analyse des transformations, clés et dépendances (D-03 ouvert). Architecture candidate : agrégats Demande + Performance sur clé commune `(heure, zone de départ)`, et flux OD sur clé `(période, origine, destination)` ; variante en job composite à clés préfixées si une contrainte pédagogique l'exige. Aucun nombre de mappers/reducers/jobs n'est figé a priori.
+5. Publication des agrégats vers MongoDB (upsert idempotent, versionné).
+6. API backend : validation des paramètres, agrégations légères, lecture MongoDB et cache Redis optionnel.
+7. Dashboard web : consommation exclusive de l'API ; framework **ouvert** (D-09), l'utilisateur souhaitant apprendre le frontend.
+8. Prévision : fonctionnalité secondaire après validation du pipeline ; construction des séries, baseline naïve, split chronologique, modèle candidat éventuel (D-11), publication dans MongoDB.
 
-Diagrammes Archify (proposés, validés automatiquement) :
+Diagrammes :
 
-- Architecture logique : [SVG](../diagrams/architecture.svg) · HTML interactif local dans `.archify/` (ignoré par Git) · source JSON locale dans `.archify/`
-- Flux de données : [SVG](../diagrams/dataflow.svg) · HTML interactif local dans `.archify/` (ignoré par Git) · source JSON locale dans `.archify/`
+- Architecture logique : [SVG](../diagrams/architecture.svg)
+- Flux de données : [SVG](../diagrams/dataflow.svg)
+- Traitement Hadoop (candidat) : [SVG](../diagrams/hadoop-processing.svg)
+- Déploiement Docker (envisagé) : [SVG](../diagrams/docker-deployment.svg)
+- Modèle MongoDB : [SVG](../diagrams/mongodb-collections.svg)
+- Séquence cache-aside Redis : [SVG](../diagrams/cache-aside-sequence.svg)
 
-![Architecture logique cible](../diagrams/architecture.svg)
-
-![Flux de données du pipeline](../diagrams/dataflow.svg)
-
-Voir aussi [`diagrams/README.md`](../diagrams/README.md) pour les reçus de validation et les limites.
+Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et limites.
 
 ## 3. Responsabilités des composants
 
-### 3.1 HDFS
+### 3.1 Environnement Docker (D-02)
 
-- Stocke les fichiers bruts, intermédiaires, nettoyés, features, agrégats, quarantaine et métadonnées de run.
-- Organisation logique proposée dans `04-data-plan-and-contracts.md` :
-  `raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`.
-- Les blocks, la réplication et le nombre de nœuds dépendent du cluster et du volume mesuré ; aucune valeur n'est figée (D-02, D-04). Le dimensionnement indicatif est dans `03-data-feasibility-report.md`.
+- **Décision retenue : Docker** pour le développement et l'exécution ; détails dans [`12-docker-environment.md`](12-docker-environment.md) et ADR-009.
+- Images locales inspectées : `tp-hadoop:3.5.0` (Hadoop 3.5.0, JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, streaming jar), `apache/hadoop:3.5.0`, `mongo:8.0` / `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`.
+- **Aucune image Redis locale** ; disponibilité/rôle à confirmer (D-10).
+- Architecture envisagée : réseau bridge dédié, volumes nommés pour NameNode/DataNode HDFS et `/data/db` MongoDB, healthchecks à définir, configurations développement/démonstration séparées.
+- **Limite :** mono-nœud Docker = pas de tolérance aux pannes multi-nœuds ; aucun conteneur projet démarré/testé à ce jour.
+- Composants Hadoop réellement nécessaires : HDFS (NameNode/DataNode), YARN, MapReduce/Streaming ; pas de Hive/Spark/HBase.
 
-### 3.2 Hadoop MapReduce / Hadoop Streaming
+### 3.2 HDFS
 
-- Exécute des scripts mapper/reducer via `stdin`/`stdout` avec un format d'échange contractuel (JSON Lines ou TSV documenté — D-13).
-- Trois responsabilités logiques de mapping :
-  1. **Demand mapper** : émet des compteurs de pickups par zone et bucket horaire.
-  2. **Performance mapper** : émet les statistiques additives par zone et période (count, sum durée, sum distance, compteurs de flags, compteurs qualité) ; la vitesse et la moyenne sont dérivées après réduction.
-  3. **OD mapper** : émet des compteurs par couple origine-destination et période.
-- Réduction : agrège par clé selon un contrat déterministe ; les sorties sont réconciliées avec les comptages.
-- **Nuance d'exécution :** un job Hadoop Streaming classique configure un mapper et un reducer par job. Trois mappers logiques ne signifient pas trois machines physiques. Deux modes candidats :
-  - **Option A — jobs chaînés** : trois jobs Streaming, chacun avec son mapper et son reducer (trois scripts mapper distincts, trois invocations de réduction).
-  - **Option B — job composite unique** : un mapper enveloppe qui dispatche vers trois modules logiques et émet des clés préfixées (`D|`, `P|`, `O|`) ; un reducer unique dispatche selon le préfixe. Les trois modules restent testés séparément.
-  - Le choix dépend du barème exact du professeur (D-03) et est consigné dans ADR-004. Ne pas prétendre qu'un seul job héberge trois mappers sans orchestration explicite.
+- Stocke les couches `raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`.
+- Persistance Docker par volumes ; sauvegarde/reconstruction : `raw/` rejouable depuis TLC, couches dérivées reconstruisibles, volumes NameNode/DataNode à sauvegarder.
+- Block size, réplication et nombre de nœuds **non figés** (D-04) avant inventaire des ressources et mesures. La configuration de l'image (`RF=1`, 128 MiB) est un point de départ de développement.
 
-### 3.3 MongoDB
+### 3.3 Hadoop MapReduce / Hadoop Streaming
 
-- Collections d'agrégats conçues pour les requêtes du dashboard ; ne pas recopier toutes les lignes brutes si le besoin principal est analytique agrégé.
-- Collections proposées : `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone`.
-- Index définis à partir des requêtes réelles du dashboard ; proposition dans `06-data-schemas-and-api.md`.
-- Publication idempotente par upsert et versionnée par `run_id`/`dataset_version`.
+- Les entrées Streaming sont des lignes texte issues de la conversion Parquet ; le format d'échange est ouvert (D-13).
+- **Responsabilités analytiques retenues** (chacune testable indépendamment) :
+  1. **Demande observée** : compteurs de pickups par `(hour_start, pickup_location_id)`.
+  2. **Performance** : statistiques additives par `(hour_start, pickup_location_id)` (count, sommes durée/distance, compteurs vitesse valide et flags) ; moyennes dérivées après réduction ; vitesse calculée par trajet puis agrégée ; médiane non additive (D-07).
+  3. **Flux OD** : compteurs par `(period_grain, period_start, origine, destination)`.
+- **Orchestration non figée (D-03)** : l'analyse de `docs/13-processing-and-parquet-analysis.md` compare jobs indépendants, jobs chaînés, clés préfixées, map-only, combiner et skew. Distinguer fonction logique de mapping, classe mapper, tâche mapper, job, reducer logique et tâche reducer.
+- Un job Hadoop Streaming classique a **un** mapper et **un** reducer configurés, mais peut lancer plusieurs tâches mapper et reducer ; le nombre de jobs/scripts ne découle pas d'un nombre imposé de « mappers logiques ».
+- Réduction déterministe : sommes/comptages, pas de moyenne de moyennes, gestion division par zéro (`mean_speed_mph=null` si `speed_valid_count=0`), format numérique fixé ; attention à la non-associativité des flottants.
 
-### 3.4 Redis
+### 3.4 MongoDB
 
-- Pattern **cache-aside** sur endpoints analytiques coûteux et fréquemment consultés.
-- Clés versionnées par dataset et paramètres normalisés ; TTL configurable (valeur initiale `TBD`, D-10).
-- Invalidation à la publication d'un nouveau `dataset_version` (ou contournement naturel par nouvelle version de clé).
-- Fallback MongoDB si Redis est indisponible ; Redis ne doit jamais bloquer la lecture de la source de vérité.
-- Mesure obligatoire : hit/miss rate et latence sur un workload répétable.
+- Persistance analytique de service ; collections proposées : `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone`.
+- Index candidats validés par `explain` sur requêtes réelles (D-08).
+- Publication idempotente par upsert et versionnée par `run_id`/`dataset_version` ; un nouveau versionnement n'écrase pas silencieusement une version publiée.
+- Schémas et requêtes détaillés dans `06-data-schemas-and-api.md` et les contrats.
 
-### 3.5 API / Dashboard
+### 3.5 Redis (optionnel, sous conditions)
 
-- L'API valide et borne les filtres, réalise les agrégations légères et lit Redis puis MongoDB.
+- Pattern **cache-aside** réservé aux endpoints analytiques répétés et coûteux ; jamais source de vérité ; jamais indispensable à toutes les requêtes.
+- Clés versionnées par `dataset_version` et paramètres normalisés ; TTL configurable à définir après mesure (D-10).
+- Fallback MongoDB si Redis indisponible ; Redis ne doit pas faire échouer la requête.
+- Mesure obligatoire : hit/miss, latence cache vs MongoDB, taux d'erreur sur workload répétable.
+- Disponibilité d'une image Redis à confirmer ; si aucun bénéfice mesuré, le documenter honnêtement et reconsidérer le cache.
+
+### 3.6 API / Dashboard
+
+- L'API valide et borne les filtres, réalise les agrégations légères (à partir des sommes/comptages) et lit Redis puis MongoDB.
 - Le dashboard consomme l'API et n'accède pas directement aux bases.
 - Pages cibles : Overview, Demand Intelligence, Operational Performance, Forecast & Decision Support.
-- Framework API et dashboard : `TBD` (D-09). Le choix ne doit pas précéder la validation des contrats et du besoin.
+- **Framework API et dashboard : ouvert (D-09).** Ne pas imposer de framework de dashboard : l'utilisateur souhaite apprendre le développement frontend.
+- Les réponses portent les métadonnées de provenance (`dataset_version`, `run_id`, `timezone`, `data_period`, `cached`, `warnings`), la pagination et une gestion d'erreur structurée.
 
 ## 4. Flux de données
 
 ```text
-TLC Parquet + Zone Lookup
-        │
+TLC Parquet + Zone Lookup (locaux, non versionnés)
+        │  ingestion
         ▼
-   HDFS raw/ (immuable)
+   HDFS raw/ + reference/ (immuables, volumes Docker)
         │  profilage / harmonisation / qualité
-        ├──────────────► HDFS quarantine/ (rejets + motifs)
+        ├──────────────► HDFS quarantine/ (rejets + motifs + provenance)
         ▼
-   HDFS staging/ + clean/
-        │  features + échange texte
+   HDFS staging/ (harmonisé) → clean/ (valide + flags + features)
+        │  conversion explicite Parquet → échange texte (D-13)
         ▼
-   Hadoop Streaming (Demand / Performance / OD) → réduction
-        │
+   HDFS features/exchange/
+        │  Hadoop Streaming / MapReduce (architecture D-03)
+        │  clé (heure, zone) pour demande+performance ; clé OD séparée
         ▼
    HDFS aggregates/ + runs/{run_id}/manifest
         │
-        ├──────────────► MongoDB collections analytiques
+        ├──────────────► MongoDB collections analytiques (upsert versionné)
         │                       │
         │                       ▼
-        │                   API backend ◄──► Redis (cache-aside)
+        │                   API backend ◄──► Redis (cache-aside optionnel)
         │                       │
         │                       ▼
         │                   Dashboard web
         │
-        └──────────────► Séries horaires → baseline/modèle → MongoDB forecast
+        └──────────────► Séries horaires → baseline → modèle candidat → MongoDB forecast
 ```
 
 ## 5. Observabilité et reproductibilité
 
 Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_runs` :
-- `run_id`, `dataset_version`, version du code / commit ;
+- `run_id`, `dataset_version`, `schema_version`, version du code / commit ;
 - fichiers source et période ;
 - paramètres de qualité et hash de configuration ;
-- lignes lues / valides / flaggées / rejetées par fichier et total ;
+- lignes lues / harmonisées / valides / flaggées / rejetées par fichier et total, lignes d'échange ;
 - temps par étape et ressources si disponibles ;
 - sorties produites (chemins HDFS, comptages, collections MongoDB) ;
 - statut et erreurs.
@@ -122,21 +131,21 @@ Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_
 ## 6. Sécurité
 
 - Projet pédagogique local : pas de données personnelles directes attendues dans le périmètre analytique, mais respecter les conditions de réutilisation de la source.
-- Ne pas exposer MongoDB/Redis publiquement ; utiliser variables d'environnement et secrets hors Git (`.env` ignoré).
+- Ne pas exposer MongoDB/Redis publiquement ; ports UI Hadoop liés à loopback en développement ; utiliser variables d'environnement et secrets hors Git (`.env` ignoré).
 - Valider et borner tous les filtres API (dates, zones, pagination).
 - Les logs ne doivent pas contenir de secrets ni de données sensibles.
 
 ## 7. Alternatives et décisions non figées
 
-| Sujet | Candidats | Décision |
+| Sujet | Candidats | Décision / statut |
 |---|---|---|
-| Environnement | cluster école, Docker pseudo-distribué, local | D-02 |
-| Orchestration mappers | 3 jobs chaînés ou job composite | D-03 |
-| Format d'échange Streaming | JSON Lines, TSV | D-13 |
-| Block size / replication | 64/128/256 MiB, RF 2/3 | D-04 |
-| Persistance | MongoDB agrégats vs lignes brutes | ADR-006 proposé (agrégats) |
-| Cache | Redis cache-aside vs pas de cache | ADR-007 proposé (cache mesuré) |
-| API / UI | FastAPI/Flask, React/Streamlit/etc. | D-09 (non choisi) |
-| Prévision | baseline puis modèle candidat | ADR-008 proposé |
+| Environnement | Docker (retenu) ; cluster école ; local natif | **D-02 : Docker** — détails de déploiement à vérifier |
+| Architecture Hadoop | jobs indépendants, chaînés, composite à clés préfixées, map-only | D-03 ouvert, analyse dans `docs/13-processing-and-parquet-analysis.md` |
+| Format d'échange Streaming | JSON Lines, TSV, hybride | D-13 ouvert (benchmark) |
+| Block size / replication | 64/128/256 MiB, RF 1 (dev)/2/3 | D-04 ouvert après inventaire |
+| Persistance analytique | MongoDB agrégats vs lignes brutes | ADR-006 proposé (agrégats) |
+| Cache | Redis cache-aside ciblé vs pas de cache | ADR-007 proposé, Redis non disponible localement |
+| API / UI | FastAPI/Flask, React/Vue/Svelte/Streamlit/etc. | D-09 ouvert (apprentissage frontend) |
+| Prévision | baseline puis modèle candidat | ADR-008 proposé, D-11 ouvert |
 
 Aucune de ces options n'est présentée comme déjà implémentée ou validée.

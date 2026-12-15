@@ -11,9 +11,19 @@
 | **TLC** | New York City Taxi & Limousine Commission. |
 | **Parquet** | Format colonne compressé utilisé par TLC pour les fichiers mensuels. |
 | **HDFS** | Hadoop Distributed File System ; stockage distribué des couches du pipeline. |
-| **Hadoop Streaming** | Interface permettant d'exécuter des scripts mapper/reducer via stdin/stdout dans Hadoop. |
-| **Mapper logique** | Responsabilité de transformation clé/valeur (Demand, Performance, OD), indépendamment de son déploiement physique. |
-| **Reducer** | Étape d'agrégation par clé après shuffle/sort. |
+| **Hadoop Streaming** | Interface permettant d'exécuter des scripts mapper/reducer via stdin/stdout dans Hadoop. Standard, elle lit des lignes texte : elle ne lit pas directement des fichiers Parquet sans conversion préalable. |
+| **Fonction logique de mapping** | Transformation élémentaire « un enregistrement → paires clé/valeur » (Demande, Performance, OD), indépendante du nombre de jobs ou de classes mapper. |
+| **Classe `Mapper` Hadoop** | Implémentation (Java ou script déclaré comme mapper) qui matérialise une fonction de mapping dans un job. |
+| **Tâche mapper (map task)** | Exécution parallèle d'un mapper sur un split d'entrée ; un job peut lancer plusieurs tâches mapper. |
+| **Job MapReduce** | Exécution complète d'une phase map, d'un shuffle/sort et d'une phase reduce (un mapper et un reducer configurés par job Streaming, potentiellement plusieurs tâches de chaque). |
+| **Fonction logique de réduction /Reducer** | Agrégation associative par clé après shuffle/sort ; à distinguer de la tâche reducer et du nombre de tâches reducer. |
+| **Tâche reducer (reduce task)** | Exécution parallèle d'un reducer sur une partition de clés ; son nombre (`mapreduce.job.reduces`) est un paramètre d'exécution. |
+| **Format d'échange** | Représentation texte ligne par ligne produite depuis Parquet pour alimenter Hadoop Streaming (JSONL/TSV/hybride, D-13). |
+| **Enregistrement harmonisé** | Ligne convertie au schéma canonique avant décision de validité ; peut contenir des anomalies. |
+| **Enregistrement valide** | Enregistrement harmonisé satisfaisant les règles bloquantes (`is_valid=true`), seul agrégé. |
+| **Feature calculée** | Champ dérivé déterministe (durée, vitesse, heure), distinct des champs sources. |
+| **Docker** | Environnement d'exécution retenu (D-02) ; images locales Hadoop/MongoDB inspectées, aucune image Redis trouvée, stack non encore démarrée/vérifiée. |
+| **Healthcheck** | Contrôle de santé d'un service Docker utilisé pour l'ordre de démarrage et la disponibilité ; à définir pour la stack. |
 | **`run_id`** | Identifiant unique d'une exécution du pipeline. |
 | **`dataset_version`** | Identifiant d'un ensemble figé de données source et référentiel. |
 | **Quarantaine** | Stockage des lignes rejetées avec leur motif et traçabilité. |

@@ -2,7 +2,7 @@
 
 **Branch:** `001-core-analytics` | **Date:** 2026-12-15 | **Spec:** `spec.md`
 
-**Note:** Ce plan suit le template Spec Kit installé (`specify 1.1.0`). Les scripts Spec Kit du dépôt ont été exécutés le 2026-12-15 : `create-new-feature.sh` (enregistrement de `001-core-analytics`), `setup-plan.sh` et `setup-tasks.sh` (résolution des chemins de feature). Le workflow autonome `specify workflow run speckit` n'a pas été lancé (son étape `implement` produirait du code hors périmètre). La cohérence spec/plan/tasks a été revue selon `speckit.analyze` et consignée dans `analysis.md`.
+**Note:** Ce plan suit le template Spec Kit installé (`specify 1.1.0`). Les scripts Spec Kit du dépôt ont été exécutés le 2026-12-15 : `create-new-feature.sh` (enregistrement de `001-core-analytics`), `setup-plan.sh` et `setup-tasks.sh` (résolution des chemins de feature). Le workflow autonome `specify workflow run speckit` n'a pas été lancé (son étape `implement` produirait du code hors périmètre). La cohérence spec/plan/tasks a été revue selon `speckit.analyze` puis mise à jour lors de la finalisation documentaire du 2026-12-15 (`analysis.md`, `docs/reviews/documentation-finalization-2026-12-15.md`).
 
 ## Summary
 
@@ -13,12 +13,12 @@ Construire un pipeline batch Demand-Performance pour NYC TLC Yellow Taxi : inges
 - **Language/Version:** Python (version d'exécution à fixer ; Python 3.14.10 présent sur la machine d'inspection ; pyarrow testé via Python 3.12)
 - **Primary Dependencies:** pyarrow (lecture/écriture Parquet), drivers MongoDB/Redis, framework API `TBD` (D-09), bibliothèques de prévision `TBD` (D-11)
 - **Storage:** HDFS (raw/staging/clean/features/aggregates/quarantine), MongoDB (agrégats analytiques), Redis (cache)
-- **Processing:** Hadoop MapReduce via Hadoop Streaming ; orchestration des 3 mappers + reducer `TBD` (D-03)
-- **Testing:** pytest (proposé) + tests d'intégration Hadoop/MongoDB/Redis/API
-- **Target Platform:** cluster école ou Docker Compose, `TBD` (D-02)
+- **Processing:** Hadoop MapReduce via Hadoop Streaming après **conversion explicite Parquet → format d'échange texte** ; architecture des jobs, nombre de mappers/reducers/tâches `TBD` : dérivée de l'analyse (`docs/13-processing-and-parquet-analysis.md`, D-03), aucun nombre présupposé
+- **Testing:** pytest (proposé) + tests d'intégration Hadoop/MongoDB/Redis (si retenu)/API/Docker
+- **Target Platform:** Docker retenu (D-02) — `tp-hadoop:3.5.0` (Hadoop 3.5.0 pseudo-distribué), `mongo:8.0`/`tp04-mongodb:8.0` ; aucune image Redis locale trouvée ; stack non encore démarrée/vérifiée
 - **Project Type:** pipeline batch + service API + dashboard web
 - **Performance Goals:** temps de traitement mesurés sur l'environnement retenu ; latence API/cache mesurée ; aucun objectif chiffré inventé avant benchmark
-- **Constraints:** données 2022–2025 mesurées : 48 fichiers, 167 858 646 lignes, 2,77 GB compressés ; 3 variantes de schéma ; Hadoop/HDFS absents du PATH local ; Redis/MongoDB non vérifiés
+- **Constraints:** données 2022–2025 mesurées : 48 fichiers, 167 858 646 lignes, 2,77 GB compressés ; 3 variantes de schéma ; Docker CLI/daemon présents, images Hadoop/MongoDB inspectées, aucun conteneur projet testé ; Redis non disponible localement ; qualité mesurée sur 3 fichiers seulement (profilage complet à faire)
 - **Scale/Scope:** NYC Yellow Taxi uniquement ; période finale `TBD` (D-01)
 
 ## Constitution Check
@@ -31,7 +31,7 @@ Construire un pipeline batch Demand-Performance pour NYC TLC Yellow Taxi : inges
 | II. Traceability and Data Contracts | PASS (conception) | Contrats dans `docs/04-data-plan-and-contracts.md`, `docs/06-data-schemas-and-api.md`, `contracts/` ; à tester à l'implémentation |
 | III. Reproducibility | PASS (conception) | `run_id`, `dataset_version`, manifest ; à implémenter |
 | IV. Honest Interpretation | PASS | ADR-002 + avertissements API/UI prévus |
-| V. Technology Justification | PASS (conception) | Responsabilités HDFS/MapReduce/MongoDB/Redis documentées ; D-03/D-10 à valider |
+| V. Technology Justification | PASS (conception) | Responsabilités HDFS/MapReduce/MongoDB/Redis documentées ; Docker retenu ; D-03/D-10 à valider ; Redis optionnel |
 | VI. Testability and Verification | PASS (conception) | Stratégie de tests et critères V-01..V-12 |
 | VII. Incremental Delivery | PASS | Phases ordonnées ; extensions hors scope |
 | VIII. Security | PASS (conception) | Secrets hors Git, ports non exposés, filtres bornés |
@@ -50,6 +50,7 @@ specs/001-core-analytics/
 ├── data-model.md
 ├── quickstart.md
 ├── tasks.md
+├── analysis.md
 ├── checklists/
 │   └── requirements.md
 └── contracts/
@@ -63,27 +64,25 @@ specs/001-core-analytics/
 ### Repository layout (future code)
 
 ```text
-docs/                       # cadrage, faisabilité, architecture, ADRs
-diagrams/                   # exports SVG + index des diagrammes Archify
-.archify/                   # sources JSON, HTML interactifs et reçus de validation Archify
+docs/                       # cadrage, faisabilité, architecture, ADRs, registre, Docker, analyse Hadoop
+diagrams/                   # exports SVG + index des diagrammes
+.archify/                   # sources JSON, HTML interactifs et reçus de validation Archify (local, ignoré)
 reports/evidence/           # preuves des vérifications de faisabilité
 data/                       # données locales non versionnées
 scripts/                    # scripts utilitaires / orchestration futurs
 src/
 ├── ingestion/              # chargement HDFS, manifest
 ├── quality/                # harmonisation, règles, quarantaine
-├── features/               # features temporelles/trajet, échange Streaming
-├── hadoop/
-│   ├── mappers/            # demand, performance, od
-│   └── reducers/           # réduction/agrégation
+├── features/               # features temporelles/trajet, conversion Parquet → échange Streaming
+├── hadoop/                 # transformations logiques, job(s), reducer(s) selon D-03 (structure non figée)
 ├── mongodb/                # publication idempotente, requêtes
-├── cache/                  # cache-aside Redis
+├── cache/                  # cache-aside Redis optionnel
 ├── api/                    # endpoints, validation
-├── forecasting/            # séries, baseline, modèle, évaluation
-└── dashboard/              # UI (framework TBD)
+├── forecasting/            # séries, baseline, modèle candidat, évaluation
+└── dashboard/              # UI (framework ouvert, D-09)
 tests/
 ├── unit/
-├── integration/
+├── integration/            # dont tests environnement Docker
 ├── contract/               # tests des contrats d'échange (ex. format Streaming)
 ├── e2e/
 └── fixtures/
@@ -93,7 +92,7 @@ tests/
 
 - Faisabilité des données : **réalisée** (`docs/03-data-feasibility-report.md`).
 - Recherche technique et alternatives : `research.md`.
-- Décisions bloquantes à trancher : D-01 (période), D-02 (environnement), D-03 (orchestration 3 mappers/reducer), D-05/D-06 (qualité/temps).
+- Décisions bloquantes à trancher : D-01 (période), D-03 (architecture jobs/mappers/reducers après analyse et clarification), D-05/D-06 (qualité/temps), D-13 (format d'échange). D-02 (Docker) est retenue ; ses détails de déploiement restent à vérifier.
 
 ## Phase 1 — Design & Contracts
 
@@ -109,20 +108,21 @@ Voir `tasks.md`. Les phases d'implémentation sont détaillées dans `docs/07-im
 ## Decisions Pending
 
 - D-01 période finale.
-- D-02 cluster école vs Docker.
-- D-03 orchestration exacte des 3 mappers + reducer.
-- D-04 block size / replication / nœuds.
+- D-03 architecture des jobs/mappers/reducers (aucun nombre figé a priori ; analyse faite, décision ouverte).
+- D-04 block size / replication / nœuds (après inventaire des ressources Docker).
 - D-05 seuils qualité et zones 264/265.
 - D-06 fuseau/DST.
 - D-07 grain performance, médiane exacte, grain OD.
 - D-08 index/requêtes MongoDB.
-- D-09 framework API/dashboard.
-- D-10 TTL/invalidation Redis.
+- D-09 framework API/dashboard (ne pas verrouiller le frontend prématurément).
+- D-10 rôle/TTL/invalidation Redis (optionnel, image à confirmer).
 - D-11 modèle de prévision, horizon, zones.
-- D-13 format d'échange Streaming.
+- D-12 période de référence/seuil minimal.
+- D-13 format d'échange Parquet → Streaming.
 - D-14 `trip_id`/déduplication.
 - D-15 auth/accès.
 - D-16 extension 2026/autres taxis (hors scope).
+- **D-02 Docker : retenue** ; détails de déploiement à vérifier (`docs/12-docker-environment.md`).
 
 ## Complexity Tracking
 

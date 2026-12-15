@@ -35,4 +35,4 @@ Utiliser **NYC TLC Yellow Taxi Trip Records** comme source primaire, pour la seu
 
 ## Questions ouvertes
 
-D-01 (période finale), D-02 (environnement), D-16 (extension 2026 / autres taxis).
+D-01 (période finale), D-16 (extension 2026 / autres taxis). L'environnement est tranché séparément (D-02 : Docker, ADR-009).

@@ -4,7 +4,7 @@
 
 **Created:** 2026-12-15
 
-**Status:** Draft — pending data profiling and open decisions
+**Status:** Draft révisé le 2026-12-15 — en attente du profilage complet et des décisions ouvertes
 
 **Input:** Projet Big Data & NoSQL — exploiter NYC TLC Yellow Taxi pour analyser la demande observée et la performance des trajets, avec HDFS, Hadoop Streaming, MongoDB et Redis.
 
@@ -21,7 +21,7 @@ En tant qu'analyste mobilité, je veux ingérer les trajets Yellow Taxi, contrô
 **Acceptance Scenarios:**
 
 1. **Given** un fichier TLC conforme à l'une des 3 variantes de schéma, **When** l'ingestion et l'harmonisation s'exécutent, **Then** les colonnes canoniques sont produites avec les types attendus et `airport_fee` normalisé.
-2. **Given** un trajet valide avec `PULocationID=161` et pickup à `2025-01-01T08:15:00`, **When** le mapper Demand et le reducer s'exécutent, **Then** le compteur `(2025-01-01T08:00, 161)` est incrémenté de 1.
+2. **Given** un trajet valide avec `PULocationID=161` et pickup à `2025-01-01T08:15:00`, **When** le traitement de la demande observée (job/architecture retenus selon D-03) s'exécute, **Then** le compteur `(2025-01-01T08:00, 161)` est incrémenté de 1.
 3. **Given** une ligne avec dropoff antérieur au pickup, **When** le contrôle qualité s'exécute, **Then** la ligne est mise en quarantaine avec le motif correspondant et n'entre dans aucun agrégat.
 4. **Given** un run terminé, **When** je consulte les métadonnées, **Then** `run_id`, `dataset_version`, le nombre de lignes lues/valides/rejetées et la période des données sont disponibles.
 
@@ -33,7 +33,7 @@ En tant qu'analyste mobilité, je veux calculer des durées, distances et vitess
 
 **Why this priority:** Le second axe du périmètre Demand-Performance ; nécessaire pour interpréter les conditions de déplacement observées.
 
-**Independent Test:** Sur un jeu de fixtures, exécuter le mapper Performance et le reducer ; vérifier `trip_count`, `sum_duration_min`, `mean_duration_min`, `sum_distance_mi`, `mean_distance_mi`, `speed_valid_count`, `sum_speed_mph`, `mean_speed_mph`, `flagged_count` contre un calcul de référence.
+**Independent Test:** Sur un jeu de fixtures, exécuter le traitement de performance et la réduction ; vérifier `trip_count`, `sum_duration_min`, `mean_duration_min`, `sum_distance_mi`, `mean_distance_mi`, `speed_valid_count`, `sum_speed_mph`, `mean_speed_mph`, `flagged_count` contre un calcul de référence.
 
 **Acceptance Scenarios:**
 
@@ -81,6 +81,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 ### Edge Cases
 
 - Fichier d'un millésime avec colonne `Airport_fee` ou absence de `cbd_congestion_fee`.
+- Fichier Parquet source non converti : Hadoop Streaming attend un flux texte, d'où l'étape explicite de conversion Parquet → format d'échange (FR-021).
 - Ligne avec timestamp de pickup ou dropoff null / hors période cible (dates 2002/2008 observées).
 - Durée nulle ou négative, distance nulle ou négative, vitesse extrême.
 - LocationID absent du lookup ou égal à 264/265 (Unknown / Outside NYC).
@@ -103,8 +104,8 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **FR-006:** Le système doit calculer le volume de pickups observés par zone et heure (`demand_hourly_zone`).
 - **FR-007:** Le système doit calculer les métriques de durée, distance et vitesse estimée par zone et heure (`performance_hourly_zone`) à partir de sommes et comptages.
 - **FR-008:** Le système doit calculer les flux origine-destination par période (`od_flows`).
-- **FR-009:** Le système doit exécuter les traitements distribués via Hadoop Streaming avec trois responsabilités logiques de mapping (Demand, Performance, OD) et une étape de réduction, selon le mode d'orchestration validé (D-03).
-- **FR-010:** Les sorties des mappers/reducers doivent respecter des contrats de clé/valeur documentés et être déterministes.
+- **FR-009:** Le système doit exécuter les traitements distribués requis (demande observée par zone/heure, performance par zone/heure, flux OD) via Hadoop MapReduce/Streaming, selon une architecture de jobs et de transformations issue de l'analyse des clés, dépendances, volumes et contraintes (D-03), **sans nombre prédéfini de mappers, de jobs ou de reducers**.
+- **FR-010:** Les transformations logiques et les sorties du/des reducer(s) doivent respecter des contrats de clé/valeur documentés et être déterministes (tolérance numérique documentée si nécessaire).
 - **FR-011:** Le système doit publier les agrégats dans MongoDB de manière idempotente et versionnée (`run_id`, `dataset_version`).
 - **FR-012:** Le système doit exposer une API validant et bornant les filtres (dates, zones, borough, granularité, pagination) et retournant une enveloppe avec métadonnées et avertissements.
 - **FR-013:** Le système doit implémenter un cache-aside Redis versionné avec TTL configurable et fallback MongoDB.
@@ -114,7 +115,9 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **FR-017:** Le dashboard doit proposer Overview, Demand, Performance, Forecast avec filtres et métadonnées de run/période.
 - **FR-018:** L'API et le dashboard doivent afficher que les volumes représentent des courses enregistrées (demande observée), pas la demande non satisfaite.
 - **FR-019:** Les seuils de qualité, la période et les choix d'infrastructure non tranchés doivent être configurables et documentés, sans valeurs cachées.
-- **FR-020:** Le système doit conserver la traçabilité source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`).
+- **FR-020:** Le système doit conserver la traçabilité source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`, `dataset_version`, `schema_version`).
+- **FR-021:** Le système doit convertir les enregistrements valides depuis Parquet vers un format d'échange texte compatible Hadoop Streaming (D-13), avec un comptage `exchange_rows` réconcilié et des tests de contrat ; les mappers ne lisent pas directement les fichiers Parquet.
+- **FR-022:** Le système doit distinguer explicitement enregistrement brut, harmonisé, valide, rejeté/en quarantaine et feature calculée, et documenter les conditions de vérification de `raw_rows = valid_rows + rejected_rows`.
 
 ### Non-Functional Requirements
 
@@ -125,7 +128,8 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **NFR-005:** Les filtres API doivent être validés et bornés ; pas d'injection directe dans les requêtes.
 - **NFR-006:** Les traitements doivent rester dans les ressources disponibles du cluster/environnement retenu ; les limites sont documentées.
 - **NFR-007:** Les formats d'échange et sorties doivent être déterministes (ordre, format numérique).
-- **NFR-008:** La documentation doit distinguer faits vérifiés, hypothèses et décisions ouvertes.
+- **NFR-008:** La documentation doit distinguer faits vérifiés, hypothèses et décisions ouvertes ; aucun outil ou environnement n'est présenté comme opérationnel sans test réel.
+- **NFR-009:** L'architecture doit rester cohérente entre README, ADR, specs, contrats, diagrammes et registre des décisions ; Redis reste un cache optionnel non indispensable à toutes les requêtes.
 
 ### Key Entities
 
@@ -141,23 +145,24 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 ### Measurable Outcomes
 
 - **SC-001:** Les 48 fichiers (ou la période retenue) sont profilés ; le rapport inclut lignes, nulls, bornes et variantes de schéma.
-- **SC-002:** `raw_rows = valid_rows + rejected_rows` pour chaque run, sans perte silencieuse.
+- **SC-002:** `raw_rows = valid_rows + rejected_rows` est vérifié pour chaque run lorsque les conditions documentées sont réunies (même périmètre, classification unique de chaque ligne, politique explicite hors période, comptage de toute erreur de lecture).
 - **SC-003:** 100 % des lignes rejetées en quarantaine portent un motif et une référence source.
 - **SC-004:** Les agrégats Demand, Performance et OD sur fixtures correspondent exactement au calcul de référence.
 - **SC-005:** La ré-exécution d'une publication MongoDB ne crée aucun doublon.
 - **SC-006:** Deux appels API identiques dans le TTL démontrent un miss puis un hit Redis, avec latences mesurées.
 - **SC-007:** La prévision est comparée à la baseline sur un holdout chronologique avec MAE/RMSE globales et par zone.
 - **SC-008:** Le dashboard expose les 4 vues, les filtres, la période des données et l'avertissement « demande observée ».
-- **SC-009:** Les trois mappers logiques et le reducer ont des tests automatisés et des contrats respectés.
+- **SC-009:** Les transformations logiques retenues et la réduction ont des tests automatisés, des contrats respectés et une architecture de jobs décrite sans ambiguïté (sans nombre de mappers/reducers présupposé).
 - **SC-010:** Toute décision ouverte restante est listée avec impact et échéance ; aucune affirmation d'outil non exécuté.
 
 ## Assumptions & Dependencies
 
 - Les données TLC 2022–2025 sont disponibles (vérifié le 2026-12-15) ; la période finale reste à valider (D-01).
-- Un environnement Hadoop/HDFS exécutable sera disponible (cluster école ou Docker, D-02) ; aucun n'est supposé actif aujourd'hui.
-- Le barème exact concernant les 3 mappers + reducer sera clarifié (D-03).
-- MongoDB et Redis seront disponibles dans l'environnement retenu ; leur installation n'a pas été vérifiée.
+- L'environnement retenu est **Docker** (D-02) ; les images Hadoop et MongoDB sont présentes localement mais aucun conteneur n'a été démarré ni vérifié. L'environnement n'est pas supposé opérationnel aujourd'hui.
+- La contrainte éventuelle du professeur sur les jobs/mappers/reducers sera clarifiée (D-03) sans être inventée.
+- Redis n'est pas nécessaire à toutes les requêtes et aucune image Redis locale n'a été trouvée ; son rôle sera confirmé (D-10).
 - Les timestamps TLC sont traités comme heure locale NYC sous réserve de confirmation (D-06).
+- Les sources Parquet nécessitent une conversion explicite vers un format d'échange texte pour Hadoop Streaming (D-13).
 
 ## Out of Scope
 
@@ -168,4 +173,4 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 
 ## Open Questions
 
-Voir `docs/10-open-decisions-and-risks.md` : D-01 à D-16, notamment D-01 période, D-02 environnement, D-03 orchestration mappers, D-05 seuils qualité, D-06 fuseau/DST, D-07 médiane/grain, D-09 framework API/UI, D-10 TTL Redis, D-11 modèle/horizon.
+Voir `docs/10-open-decisions-and-risks.md` : D-01 à D-16, notamment D-01 période, D-03 architecture des jobs (D-02 Docker étant retenue), D-05 seuils qualité, D-06 fuseau/DST, D-07 médiane/grain, D-09 framework API/UI, D-10 rôle/TTL Redis, D-11 modèle/horizon, D-13 format d'échange, D-14 `trip_id`/déduplication.

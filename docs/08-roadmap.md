@@ -1,27 +1,28 @@
 # Roadmap indicative
 
-> Planning relatif à ajuster selon la date de remise, le barème et la disponibilité du cluster. Aucune date absolue n'est fixée. Les IDs de tâches renvoient à `specs/001-core-analytics/tasks.md`.
+> Planning relatif à ajuster selon la date de remise, le barème et les résultats du profilage. Aucune date absolue n'est fixée. Les IDs de tâches renvoient à `specs/001-core-analytics/tasks.md`.
 
 | Sprint | Focus | Livrables / tâches clés | Critère de sortie |
 |---|---|---|---|
-| **S0** | Cadrage + faisabilité | Charter, rapport de faisabilité, Spec Kit init, ADRs, décisions D-01/D-02/D-03 | Décisions bloquantes prises ou plan de validation daté |
-| **S1** | Ingestion + HDFS | Structure HDFS, chargement raw/reference, manifest de run, profilage complet | Ingestion rejouable et rapport de profilage complet |
-| **S2** | Qualité + features | Schéma canonique, règles qualité, quarantaine, features de base | Comptages réconciliés, rejets motivés |
-| **S3** | Hadoop Streaming | Contrats mapper/reducer, 3 mappers logiques, reducer, tests, intégration | Agrégats déterministes et réconciliés sur échantillon |
-| **S4** | MongoDB | Collections, index, publication idempotente, requêtes dashboard | Requêtes principales servies et testées |
-| **S5** | Redis + API | Endpoints, validation, cache-aside, benchmark | Hit/miss et latence mesurés, fallback vérifié |
-| **S6** | Forecasting | Séries horaires, baseline, modèle candidat, évaluation | MAE/RMSE vs baseline sur split temporel |
-| **S7** | Dashboard | Overview, Demand, Performance, Forecast, filtres, métadonnées | Parcours de démonstration complet |
-| **S8** | Hardening + soutenance | Tests E2E, benchmarks, rapport, démo, mise à jour ADRs | Tous les critères de validation satisfaits |
+| **S0** | Cadrage + faisabilité + décisions | Charter, rapport de faisabilité, Spec Kit init, ADRs, registre des décisions ; inventaire Docker ; analyse Parquet/jobs ; clarification D-03 et validation D-01 | Décisions bloquantes prises ou plan de validation daté ; **D-02 Docker retenu** |
+| **S1** | Docker + ingestion + HDFS | Compose dev (tp-hadoop, MongoDB), test réel de démarrage/persistance, structure HDFS, chargement raw/reference, manifest de run, profilage complet | Stack Docker opérationnelle avec preuves + ingestion rejouable + rapport de profilage complet |
+| **S2** | Qualité + features + conversion Parquet | Schéma canonique, définitions harmonisé/valide/rejeté/feature, règles qualité, quarantaine, features, **conversion Parquet → échange texte** (D-13) | Comptages réconciliés (`raw_rows = valid_rows + rejected_rows`), rejets motivés, flux d'échange compté et testé |
+| **S3** | Hadoop MapReduce/Streaming | Conception finale des jobs (D-03), transformations logiques Demande/Performance/OD, reducer(s) et orchestration retenue, tests, intégration | Agrégats déterministes et réconciliés sur échantillon ; architecture exécutée décrite sans ambiguïté |
+| **S4** | MongoDB | Collections, index (`explain`), publication idempotente versionnée, requêtes dashboard | Requêtes principales servies et testées, re-run sans doublon |
+| **S5** | API + Redis (optionnel) | Endpoints, validation, enveloppe/métadonnées ; confirmation Redis et cache-aside ciblé si retenu ; benchmark | Validation API testée ; cache miss/hit et fallback vérifiés si Redis retenu, sinon décision honnête documentée |
+| **S6** | Forecasting | Séries horaires, examen des séries, baseline naïve, split chronologique, modèle candidat, évaluation | MAE/RMSE vs baseline sur split temporel, absence de leakage |
+| **S7** | Dashboard | Overview, Demand, Performance, Forecast, filtres, métadonnées (framework D-09 ouvert) | Parcours de démonstration complet |
+| **S8** | Hardening + soutenance | Tests E2E, benchmarks, rapport, démo, mise à jour ADRs et registre des décisions | Tous les critères de validation satisfaits, preuves réelles |
 
 ## Priorisation MoSCoW
 
 ### Must-have
 - Data feasibility et profilage complet de la période retenue.
-- HDFS et pipeline d'ingestion/qualité.
-- Hadoop Streaming avec trois responsabilités de mapping documentées et un reducer.
+- Environnement Docker testé avec persistance HDFS/MongoDB.
+- HDFS et pipeline d'ingestion/qualité ; conversion Parquet → échange Streaming.
+- Hadoop MapReduce/Streaming avec architecture justifiée par l'analyse (D-03, sans nombre de jobs/mappers/reducers présupposé).
 - MongoDB avec collections, index, publication idempotente.
-- Redis avec preuve d'utilisation et mesure.
+- Redis avec preuve d'utilisation et mesure **si retenu/démontré** ; l'API ne doit pas en dépendre.
 - Dashboard demande/performance.
 - Qualité, tests et réconciliation.
 
@@ -42,17 +43,18 @@
 ## Règles de priorisation
 
 1. Ne pas démarrer les extensions avant que le pipeline Demand-Performance de bout en bout soit stable.
-2. Ne pas ajouter une technologie non justifiée.
+2. Ne pas ajouter une technologie non justifiée ; Redis n'est pas indispensable à toutes les requêtes.
 3. Un sprint ne se termine pas sur une affirmation non vérifiée : les critères de sortie doivent être démontrés par une commande ou une observation.
-4. Les décisions ouvertes bloquantes doivent être résolues avant le sprint concerné : D-03/D-05 avant S2–S3, D-08 avant S4, D-10 avant S5, D-11 avant S6.
+4. Les décisions ouvertes bloquantes doivent être résolues avant le sprint concerné : D-13 et D-03 avant S3, D-05/D-06 avant S2, D-08 avant S4, D-10 avant S5, D-11 avant S6.
+5. Ne pas présenter Docker/Hadoop/HDFS/MongoDB/Redis comme opérationnels sans test réel.
 
 ## Jalons de validation
 
 | Jalon | Moment | Preuve attendue |
 |---|---|---|
-| J0 — Faisabilité | Fin S0 | Rapport de faisabilité + décisions D-01/D-02/D-03 |
-| J1 — Données propres | Fin S2 | Rapport de profilage + réconciliation raw/clean/quarantine |
+| J0 — Faisabilité et environnement | Fin S0/S1 | Rapport de faisabilité + décisions + preuves de démarrage Docker/persistance |
+| J1 — Données propres | Fin S2 | Rapport de profilage + réconciliation raw/clean/quarantine + conversion Parquet testée |
 | J2 — Agrégats distribués | Fin S3 | Sorties Hadoop comparées à un calcul de référence |
-| J3 — Service analytique | Fin S5 | Requêtes MongoDB + cache Redis mesuré |
+| J3 — Service analytique | Fin S5 | Requêtes MongoDB + API testée + cache Redis mesuré si retenu |
 | J4 — Prédiction | Fin S6 | MAE/RMSE baseline vs modèle sur holdout temporel |
 | J5 — Démo | Fin S8 | Scénario complet + documentation finale |

@@ -1,49 +1,54 @@
-# ADR-004 — Organisation des traitements Hadoop Streaming
+# ADR-004 — Conception des traitements Hadoop MapReduce / Streaming
 
 - **Status:** Proposed
-- **Date:** 2026-12-15
-- **Décisions liées :** D-03, D-13
+- **Date:** 2026-12-15 (révisé le 2026-12-15)
+- **Décisions liées :** D-03 (architecture des jobs), D-07 (grain/médiane), D-13 (format d'échange)
 
 ## Contexte
 
-Le barème demande trois mappers et un reducer. Un job Hadoop Streaming classique configure un mapper et un reducer par job ; plusieurs mappers logiques nécessitent une orchestration explicite. Les trois mappers ne sont pas trois machines physiques. Le mode d'exécution exact dépend du barème du professeur, non confirmé à ce jour.
+Le projet doit produire des agrégats de demande observée, de performance des trajets et de flux origine-destination via Hadoop. La documentation initiale proposait « trois mappers et un reducer » comme architecture de fait. Cette formulation confondait responsabilités analytiques et objets d'exécution Hadoop et n'était pas justifiée par l'analyse des données.
+
+De plus, les sources sont au format **Parquet** : Hadoop Streaming standard lit des lignes texte, pas des colonnes Parquet. Le traitement nécessite donc une étape de conversion explicite préalable.
+
+Le barème exact du professeur n'est pas connu à ce jour ; aucune contrainte pédagogique ne doit être inventée.
 
 ## Décision proposée
 
-Concevoir **trois responsabilités logiques de mapping** aux contrats distincts :
-
-1. **Demand mapper** : émet des compteurs de pickups par `(bucket horaire, zone de départ)`.
-2. **Performance mapper** : émet des statistiques additives par `(bucket horaire, zone de départ)` : `trip_count`, `sum_duration_min`, `sum_distance_mi`, compteurs de vitesse valide, compteurs de flags/qualité.
-3. **OD mapper** : émet des compteurs par `(période, origine, destination)`.
-
-Le reducer agrège par clé de manière déterministe ; les moyennes sont dérivées à partir des sommes et comptages. La médiane exacte n'est pas approximée silencieusement : elle est optionnelle/différée (D-07).
-
-Deux modes d'orchestration candidats :
-- **Option A — jobs chaînés :** trois jobs Hadoop Streaming, chacun avec son mapper et son reducer (trois scripts mapper, trois invocations reducer).
-- **Option B — job composite unique :** un mapper enveloppe dispatche vers trois modules logiques et émet des clés préfixées (`D|`, `P|`, `O|`), et un reducer unique dispatche selon le préfixe. Les trois modules restent testés séparément.
-
-Le choix entre A et B est **ouvert** (D-03) jusqu'à validation avec le professeur. Le format d'échange (JSON Lines ou TSV) reste également ouvert (D-13).
+1. **Ne fixer aucun nombre de mappers, de reducers ou de jobs a priori.** La conception découle des transformations nécessaires, des clés de regroupement, des dépendances entre agrégations, de la cardinalité, du volume, des contraintes Hadoop/Docker et des exigences pédagogiques confirmées.
+2. **Distinguer strictement** fonction logique de mapping, classe `Mapper`, tâche mapper, job MapReduce, fonction logique de réduction et tâche reducer (voir `docs/13-processing-and-parquet-analysis.md`).
+3. **Convertir Parquet vers un format ligne par ligne** avant Hadoop Streaming (voir ADR-005 et `docs/13-processing-and-parquet-analysis.md`). Le format d'échange reste ouvert (D-13) ; un InputFormat Java Parquet n'est pas retenu sans besoin démontré.
+4. **Retenir comme architecture candidate, non définitive :**
+   - **Hors Hadoop** : profilage, harmonisation, qualité/quarantaine, features, conversion Parquet→échange ;
+   - **Job candidat A** : agrégats Demande + Performance sur la clé commune `(hour_start, pickup_location_id)`, opérations additives, combiner possible ; moyennes dérivées après réduction ; médiane exacte omise ou traitée séparément (D-07) ;
+   - **Job candidat B** : flux OD sur la clé `(period_grain, period_start, origin_id, dest_id)` (grain journalier proposé, D-07) ;
+   - **Variante composite** : un job unique à clés préfixées (`D|`, `P|`, `O|`) si une contrainte pédagogique l'exige, sans changer les contrats logiques.
+5. **Évaluer avant de figer D-03** : jobs indépendants, jobs chaînés, sorties intermédiaires, clés préfixées, combiners, map-only, partitionnement et skew. Ne retenir aucune option uniquement parce qu'elle semble plus simple sur le papier.
+6. **Ne pas imposer de nombre de tâches reducer** ; `mapreduce.job.reduces` est un paramètre d'exécution à choisir après mesure du volume et de la cardinalité.
+7. **Médiane** : ne jamais publier une médiane approximative non déclarée ; l'omettre explicitement ou l'obtenir par une méthode exacte dédiée.
+8. **Déterminisme numérique** : les sommes de flottants n'étant pas strictement associatives, documenter une tolérance de réconciliation ou une représentation déterministe avant de promettre un déterminisme à l'octet.
 
 ## Justification
 
-- Responsabilités analytiques non redondantes et testables indépendamment.
-- Les sorties ont des clés et valeurs documentées et réconciliables.
-- L'option A est plus simple conceptuellement et conforme à Hadoop Streaming standard ; l'option B répond littéralement à « un seul reducer » si le barème l'exige.
-- Séparer les préoccupations permet de changer d'orchestration sans réécrire la logique de mapping.
+- Le nombre de jobs doit refléter les clés et dépendances : Demande et Performance partagent la même clé et des opérations additives ; OD a une clé beaucoup plus cardinale et différente.
+- Les jobs chaînés ne se justifient que pour une dépendance réelle (médiane exacte par exemple) ; les chaîner artificiellement ajoute des I/O.
+- Le format Parquet impose une conversion explicite sous peine de mapper Python inopérant sur des lignes JSON.
+- Le maintien de D-03 ouvert permet d'intégrer une contrainte du professeur ou une contrainte de volume sans réécrire la logique métier.
 
 ## Conséquences
 
-- Trois contrats de mapper doivent être testés sur fixtures.
-- Les comptages des sorties doivent être réconciliés avec les entrées valides.
-- Le script reducer doit gérer le tri par clé et un format déterministe.
-- La documentation et le rapport final doivent décrire le mode réellement exécuté, sans ambiguïté.
+- Les contrats de transformation logique (Demand, Performance, OD) sont documentés et testables indépendamment du nombre de jobs (voir `specs/001-core-analytics/contracts/mapper-reducer-contracts.md`).
+- Le mode d'orchestration réellement exécuté devra être décrit sans ambiguïté dans le rapport final.
+- La conversion Parquet→échange doit produire des comptages vérifiables et respecter la quarantaine.
+- La réconciliation doit distinguer les agrégats dont la portée diffère (ex. OD excluant certaines lignes valides).
+- Un éventuel InputFormat Parquet Java ou un autre moteur nécessite une nouvelle ADR.
 
 ## Alternatives
 
-- Un seul mapper monolithique : simple mais ne satisfait pas l'exigence de trois responsabilités de mapping.
-- Trois jobs indépendants sans reducer commun : ne satisfait pas la réduction demandée.
-- Traitement local pandas : rejeté pour la démonstration Hadoop.
+- **Trois jobs indépendants** : valide mais relit le flux trois fois ; à comparer par mesure.
+- **Un seul mapper monolithique** : rejeté comme conception par défaut ; un mapper enveloppe reste une seule classe physique et doit être justifié par une contrainte réelle.
+- **Traitement local pandas** : rejeté pour la démonstration Hadoop.
+- **Lecture directe Parquet par le mapper** : rejetée (non conforme au contrat Streaming standard).
 
 ## Questions ouvertes
 
-D-03 (mode d'exécution exact / barème), D-07 (médiane/grain), D-13 (format d'échange).
+D-03 (architecture finale après profilage/barème), D-07 (grain OD/médiane), D-13 (format d'échange), D-02/D-04 (ressources Docker/HDFS).

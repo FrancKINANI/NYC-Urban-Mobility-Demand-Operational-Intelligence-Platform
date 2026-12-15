@@ -1,16 +1,18 @@
 # ADR-006 — MongoDB pour les agrégats analytiques
 
 - **Status:** Proposed
-- **Date:** 2026-12-15
-- **Décisions liées :** D-07, D-08
+- **Date:** 2026-12-15 (révisé le 2026-12-15)
+- **Décisions liées :** D-07 (grain/médiane), D-08 (index/requêtes), D-09 (API/UI)
 
 ## Contexte
 
-Le dashboard doit filtrer et consulter des agrégats par période, zone, borough et dimensions opérationnelles. Les données brutes représentent 167,86 M de lignes sur 2022–2025 ; les recopier intégralement dans MongoDB n'est pas nécessaire pour le besoin analytique.
+Le dashboard doit filtrer et consulter des agrégats par période, zone, borough et dimensions opérationnelles. Les données brutes représentent 167,86 M de lignes sur 2022–2025 ; les recopier intégralement dans MongoDB n'est pas nécessaire pour le besoin analytique. L'environnement retenu est Docker avec une image MongoDB 8.0 locale (`mongo:8.0` / `tp04-mongodb:8.0`), non encore démarrée pour le projet.
 
 ## Décision proposée
 
-Utiliser MongoDB comme **persistance analytique de service** pour les agrégats, pas comme copie de toutes les lignes brutes. Collections proposées :
+Utiliser MongoDB comme **persistance analytique de service** pour les agrégats, pas comme copie de toutes les lignes brutes.
+
+### Collections proposées
 
 - `pipeline_runs`
 - `zones`
@@ -19,29 +21,46 @@ Utiliser MongoDB comme **persistance analytique de service** pour les agrégats,
 - `od_flows`
 - `forecast_hourly_zone`
 
-> Correction de cohérence : le brouillon initial utilisait `performance_hourly_zone` dans le texte et `performance_period_zone` dans le diagramme/ADR. Le nom canonique proposé est **`performance_hourly_zone`** (grain horaire, aligné sur la demande). Une agrégation quotidienne/mensuelle pourra être ajoutée plus tard sous un autre nom si nécessaire, sans casser ce contrat.
+Le nom canonique **`performance_hourly_zone`** est retenu (et non `performance_period_zone` utilisé dans un brouillon initial). Une agrégation quotidienne/mensuelle pourra être ajoutée plus tard sous un autre nom si nécessaire, sans casser ce contrat.
 
-Chaque document analytique porte `run_id` et `dataset_version`. La publication est idempotente par upsert sur une clé logique. Les index candidats sont dans `docs/06-data-schemas-and-api.md` ; ils seront validés par `explain` sur les requêtes réelles (D-08).
+### Schémas, clés logiques et idempotence
+
+- Chaque document analytique porte `run_id` et `dataset_version`.
+- Clé logique d'idempotence :
+  - `demand_hourly_zone` : `(dataset_version, hour_start, pickup_location_id)` ;
+  - `performance_hourly_zone` : `(dataset_version, hour_start, pickup_location_id)` ;
+  - `od_flows` : `(dataset_version, period_grain, period_start, pickup_location_id, dropoff_location_id)` ;
+  - `forecast_hourly_zone` : `(dataset_version, model_version, target_hour, pickup_location_id)` ;
+  - `zones` : `location_id` ; `pipeline_runs` : `run_id`.
+- Publication **idempotente par upsert** sur la clé logique ; ré-exécuter le même run/version ne crée pas de doublon.
+- **Versionnement des résultats** : `dataset_version` identifie le jeu de données ; `run_id` identifie l'exécution ; un nouveau `dataset_version` ou `model_version` coexiste ou remplace selon une politique explicite (ne pas écraser silencieusement une version publiée). Le dashboard expose la version active.
+- Les index candidats sont listés dans `docs/06-data-schemas-and-api.md` ; ils seront validés par `explain` sur les requêtes réelles (D-08).
+- Les requêtes nécessaires au dashboard sont : overview période/filtre borough, séries horaires/jour par zone et borough, performance par zone/période, top flux OD, prévisions par zone/modèle, dernier run réussi et métadonnées de run.
+
+### Médiane et rollups
+
+- Les sommes et comptages permettent de recalculer des moyennes sur des périodes plus longues via `sum / count` (jamais moyenne de moyennes).
+- La médiane multi-heures n'est pas dérivable de sommes : elle reste nulle/absente explicitement ou précalculée par une méthode exacte (D-07).
 
 ## Justification
 
 - Documents adaptés aux vues analytiques et aux filtres du dashboard.
 - Publication versionnée et reproductible.
 - Évite de stocker et d'indexer 167 M de lignes brutes dans MongoDB.
-- Les sommes et comptages permettent de recalculer des moyennes sur des périodes plus longues ; la médiane exacte est traitée séparément (D-07).
+- MongoDB 8.0 est disponible localement en image Docker, sous réserve de test de démarrage.
 
 ## Conséquences
 
 - Les agrégats doivent être exacts et réconciliés avec la source.
-- La médiane multi-heures ne peut pas être dérivée de sommes ; elle est optionnelle/différée ou précalculée à un autre grain.
-- Les index ajoutent du coût d'écriture mais sont nécessaires aux lectures.
+- Les index ajoutent du coût d'écriture mais sont nécessaires aux lectures ; à mesurer.
 - Le schéma documentaire doit rester stable pendant un `dataset_version`.
+- MongoDB ne doit pas être exposé publiquement ; pas d'authentification décidée à ce stade (D-15).
 
 ## Alternatives
 
 - Stocker toutes les lignes brutes dans MongoDB : volume et coût inutiles pour le besoin.
-- Base relationnelle pour les agrégats : possible mais le cours impose MongoDB et le modèle documentaire convient aux agrégats.
+- Base relationnelle pour les agrégats : possible techniquement, mais le cours impose MongoDB et le modèle documentaire convient aux agrégats ; PostgreSQL local n'est pas retenu pour ce rôle.
 
 ## Questions ouvertes
 
-D-07 (grain performance/médiane/OD), D-08 (index et requêtes).
+D-07 (grain performance/médiane/OD), D-08 (index et requêtes), D-15 (auth/exposition).

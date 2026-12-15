@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" role="img" lang="fr" aria-labelledby="hp-title hp-desc" width="1120" height="820">
+  <title id="hp-title">Traitements Hadoop MapReduce / Streaming — architecture candidate</title>
+  <desc id="hp-desc">Schéma de l'architecture candidate : conversion Parquet vers format d'échange texte, job candidat Demande et Performance sur clé heure-zone, job candidat OD sur clé période-origine-destination, options combiner et job composite par clés préfixées. Décision D-03 ouverte, aucun nombre de mappers ou de reducers figé.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#b45309"/>
+    </marker>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 20px system-ui, -apple-system, Segoe UI, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 12px system-ui, -apple-system, Segoe UI, sans-serif; fill: #475569; }
+      .box-title { font: 700 13px system-ui, -apple-system, Segoe UI, sans-serif; fill: #0f172a; }
+      .box-text { font: 400 11px system-ui, -apple-system, Segoe UI, sans-serif; fill: #334155; }
+      .box-small { font: 400 10px system-ui, -apple-system, Segoe UI, sans-serif; fill: #64748b; }
+      .label { font: 600 10.5px system-ui, -apple-system, Segoe UI, sans-serif; fill: #475569; }
+      .note { font: 500 11px system-ui, -apple-system, Segoe UI, sans-serif; fill: #92400e; }
+      .box { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.4; rx: 10; }
+      .box-blue { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.4; rx: 10; }
+      .box-green { fill: #ecfdf5; stroke: #10b981; stroke-width: 1.4; rx: 10; }
+      .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; stroke-dasharray: 6 4; rx: 10; }
+      .box-purple { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.4; rx: 10; }
+      .line { stroke: #475569; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+      .line-amber { stroke: #b45309; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrow-amber); }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1120" height="820"/>
+  <text x="28" y="42" class="title">Traitements Hadoop MapReduce / Streaming — architecture candidate</text>
+  <text x="28" y="64" class="subtitle">Analyse issue de docs/13-processing-and-parquet-analysis.md · D-03 ouverte : aucun nombre de mappers, de jobs ou de tâches reducer n'est figé · schéma non exécuté</text>
+
+  <!-- Source Parquet -->
+  <rect class="box" x="28" y="100" width="230" height="96"/>
+  <text x="44" y="126" class="box-title">HDFS clean/ (Parquet)</text>
+  <text x="44" y="147" class="box-text">Trajets valides + features</text>
+  <text x="44" y="163" class="box-text">is_valid = true uniquement</text>
+  <text x="44" y="179" class="box-small">Les rejets restent en quarantine/</text>
+
+  <!-- Conversion -->
+  <rect class="box-blue" x="320" y="100" width="240" height="96"/>
+  <text x="336" y="126" class="box-title">Conversion explicite (Python)</text>
+  <text x="336" y="147" class="box-text">Parquet → format d'échange texte</text>
+  <text x="336" y="163" class="box-text">D-13 ouvert : JSONL / TSV / hybride</text>
+  <text x="336" y="179" class="box-small">comptage exchange_rows · pas de lecture Parquet par Streaming</text>
+
+  <!-- Exchange -->
+  <rect class="box-green" x="620" y="100" width="220" height="96"/>
+  <text x="636" y="126" class="box-title">HDFS features/exchange/</text>
+  <text x="636" y="147" class="box-text">Flux texte ligne par ligne</text>
+  <text x="636" y="163" class="box-text">lu par Hadoop Streaming</text>
+  <text x="636" y="179" class="box-small">stdin du mapper</text>
+
+  <path class="line" d="M258,148 L314,148"/>
+  <path class="line" d="M560,148 L614,148"/>
+
+  <!-- Job A -->
+  <rect class="box-purple" x="28" y="250" width="470" height="232"/>
+  <text x="46" y="278" class="box-title">Job candidat A — Demande + Performance</text>
+  <text x="46" y="300" class="box-text">Même clé de regroupement : (hour_start, pickup_location_id)</text>
+  <text x="46" y="322" class="box-text">Demande : émet pickup_count = 1 par trajet valide</text>
+  <text x="46" y="342" class="box-text">Performance : trip_count, sum_duration_min, sum_distance_mi,</text>
+  <text x="46" y="358" class="box-text">speed_valid_count, sum_speed_mph, flagged_count (additifs)</text>
+  <text x="46" y="382" class="box-text">Réduction : sommes + comptages, puis moyennes = sum / count</text>
+  <text x="46" y="402" class="box-text">Combiner possible (opérations associatives/commutatives)</text>
+  <text x="46" y="424" class="box-small">Médiane : non additive → omise explicitement (null) ou job exact séparé (D-07)</text>
+  <text x="46" y="444" class="box-small">Flottants non associatifs → tolérance numérique documentée</text>
+  <text x="46" y="464" class="box-small">Nombre de tâches reducer = paramètre d'exécution</text>
+
+  <!-- Job B -->
+  <rect class="box-purple" x="540" y="250" width="320" height="232"/>
+  <text x="558" y="278" class="box-title">Job candidat B — Flux OD</text>
+  <text x="558" y="300" class="box-text">Clé : (period_grain, period_start,</text>
+  <text x="558" y="316" class="box-text">pickup_location_id, dropoff_location_id)</text>
+  <text x="558" y="340" class="box-text">Compteur trip_count = 1 par trajet valide</text>
+  <text x="558" y="364" class="box-text">Grain journalier proposé (D-07)</text>
+  <text x="558" y="388" class="box-text">Cardinalité élevée → séparation naturelle,</text>
+  <text x="558" y="404" class="box-text">surveillance du skew et du partitionnement</text>
+  <text x="558" y="428" class="box-small">Ne pas partager un partitionnement contraint</text>
+  <text x="558" y="444" class="box-small">par les clés horaires sans mesure</text>
+
+  <!-- Optional composite -->
+  <rect class="box-amber" x="900" y="250" width="192" height="232"/>
+  <text x="916" y="278" class="box-title">Option composite</text>
+  <text x="916" y="300" class="box-text">Si le professeur impose</text>
+  <text x="916" y="316" class="box-text">un seul job / reducer :</text>
+  <text x="916" y="340" class="box-text">clés préfixées D| P| O|</text>
+  <text x="916" y="362" class="box-text">un reducer dispatche</text>
+  <text x="916" y="384" class="box-text">selon le préfixe</text>
+  <text x="916" y="410" class="box-small">Sans changer les contrats</text>
+  <text x="916" y="426" class="box-small">logiques ; à évaluer vs</text>
+  <text x="916" y="442" class="box-small">skew / goulot d'étranglement</text>
+
+  <!-- arrows to jobs -->
+  <path class="line" d="M730,196 C730,224 300,210 263,246"/>
+  <path class="line" d="M730,196 C730,220 700,224 700,246"/>
+  <path class="line-amber" d="M840,148 C1000,148 996,210 996,246"/>
+
+  <text x="300" y="226" class="label">flux texte unique, relu par chaque job (ou mutualisé si composite)</text>
+
+  <!-- Outputs -->
+  <rect class="box" x="28" y="540" width="470" height="84"/>
+  <text x="46" y="566" class="box-title">HDFS aggregates/ → MongoDB</text>
+  <text x="46" y="586" class="box-text">demand_hourly_zone · performance_hourly_zone</text>
+  <text x="46" y="604" class="box-small">run_id · dataset_version · publication idempotente par upsert</text>
+
+  <rect class="box" x="540" y="540" width="320" height="84"/>
+  <text x="558" y="566" class="box-title">HDFS aggregates/ → MongoDB</text>
+  <text x="558" y="586" class="box-text">od_flows</text>
+  <text x="558" y="604" class="box-small">run_id · dataset_version</text>
+
+  <path class="line" d="M263,482 L263,536"/>
+  <path class="line" d="M700,482 L700,536"/>
+  <path class="line-amber" d="M996,482 C996,700 900,704 760,704"/>
+
+  <!-- Bottom notes -->
+  <rect class="box-amber" x="28" y="660" width="832" height="128"/>
+  <text x="46" y="686" class="box-title">Ce qui reste ouvert avant de figer D-03</text>
+  <text x="46" y="708" class="box-text">1. Exigence exacte du professeur (ne pas inventer de contrainte). 2. Profilage complet : volumes, cardinalité des clés, skew.</text>
+  <text x="46" y="728" class="box-text">3. Benchmark du format d'échange (D-13) et des ressources Docker (D-04). 4. Choix des tâches reducer et du partitionnement après mesure.</text>
+  <text x="46" y="748" class="box-text">5. Distinction : fonction logique de mapping ≠ classe Mapper ≠ tâche mapper ≠ job ; fonction de réduction ≠ tâche reducer.</text>
+  <text x="46" y="770" class="note">Aucune exécution Hadoop n'a été réalisée à ce jour : ce schéma décrit une conception candidate, pas un pipeline validé.</text>
+</svg>

@@ -1,67 +1,89 @@
-# Décisions ouvertes, risques et journal des vérifications
+# Registre des décisions, risques et journal des vérifications
 
-## 1. Décisions ouvertes
+**Dernière mise à jour :** 2026-12-15
 
-Aucune décision listée ici n'est acquise. Les propositions sont indicatives et doivent être validées avant les phases concernées.
+Ce document est le **registre central des décisions** du projet. Chaque décision porte un identifiant unique, son contexte, les options, son impact, ses dépendances, son statut, le responsable de validation et la condition permettant de la trancher. Aucun identifiant n'est dupliqué.
 
-| ID | Question | Options / proposition actuelle | Impact | À trancher avant | Statut |
-|---|---|---|---|---|---|
-| **D-01** | Période finale retenue | 2022–2025 complet (48 fichiers, 167,86 M lignes) ou sous-période (ex. 2024–2025) selon temps/cluster/barème | Volume, durée des jobs, MongoDB, prévision | Phase 1 | Ouvert |
-| **D-02** | Environnement d'exécution Hadoop | Cluster école vs Docker pseudo-distribué vs local. Hadoop/HDFS absents du PATH de la machine inspectée ; Docker présent | Déploiement, tests, captures | Phase 1 | Ouvert |
-| **D-03** | Exigence exacte « 3 mappers + 1 reducer » | 3 jobs chaînés (3 mappers, 3 invocations reducer) vs job composite avec dispatcher (3 modules logiques, 1 reducer) | Conception Hadoop, barème | Phase 2 | Ouvert — à valider avec le professeur |
-| **D-04** | Block size, replication factor, nombre de nœuds | 64/128/256 MiB, RF 2/3, selon cluster | Stockage HDFS, tolérance aux pannes | Phase 1 (après inventaire) | Ouvert |
-| **D-05** | Seuils qualité et traitement des cas limites | Flags/quarantaine ; seuils durée/vitesse/distance ; politique 264/265 ; timestamps hors période | Comptages, KPI, quarantaine | Avant Phase 2 | Ouvert |
-| **D-06** | Fuseau horaire et DST | Interpréter les timestamps comme heure locale NYC ; conserver l'heure locale pour l'analyse horaire et éventuellement une colonne UTC ; politique DST à documenter | Agrégats horaires, prévision, dashboards | Avant Phase 2 features | Ouvert |
-| **D-07** | Grain performance / médiane / OD | Performance horaire par zone avec sommes/counts ; médiane exacte optionnelle ou différée ; OD journalier proposé | Taille MongoDB, complexité reducer, exactitude | Avant Phase 2–3 | Ouvert |
-| **D-08** | Schémas et index MongoDB | Collections proposées dans `06` ; index à valider avec `explain` et requêtes réelles | Performance API, stockage | Phase 3 | Ouvert |
-| **D-09** | Framework API et dashboard | Candidats FastAPI/Flask, React/Streamlit/etc. ; aucun choix arrêté | Développement, démo | Phase 4 | Ouvert |
-| **D-10** | TTL Redis, invalidation, workload de benchmark | Clés versionnées, TTL configurable (valeur de départ à définir), suppression/expiration à la publication | Latence, fraîcheur, coût | Phase 4 | Ouvert |
-| **D-11** | Modèle de prévision, horizon, couverture des zones | Baseline naïve d'abord ; modèle candidat après analyse ; horizon ex. 24 h/168 h à décider ; zones à faible volume | Complexité, qualité des prévisions | Phase 5 | Ouvert |
-| **D-12** | Période de référence du Period-over-Period et seuil minimal de volume | Comparer période précédente / même période année précédente ; seuil minimal à définir | Interprétation des variations | Phase 4/6 | Ouvert |
-| **D-13** | Format d'échange Hadoop Streaming | JSON Lines (schéma extensible) vs TSV (volume moindre) ; clé/valeur séparées par tabulation | Performance, lisibilité, tests | Phase 2 | Ouvert |
-| **D-14** | `trip_id` et déduplication | Hash déterministe des champs ou `source_file + source_row_number` ; politique doublons | Traçabilité, idempotence | Phase 1 | Ouvert |
-| **D-15** | Authentification / accès API et dashboard | Projet local pédagogique sans auth vs auth simple ; ports non exposés | Sécurité, temps de développement | Phase 4 | Ouvert |
-| **D-16** | Extension 2026 ou autres taxis | Hors périmètre initial ; 2026 disponible sur la page TLC ; Green/FHV hors scope | Volume, périmètre | Après MVP | Explicitement hors scope |
+Règles :
+- Une décision `Ouvert` n'est pas acquise et ne doit pas être présentée comme tranchée dans le code ou la documentation.
+- Une décision `Décidé` a été explicitement retenue par le porteur du projet ; les détails non vérifiés restent listés.
+- Une décision `Proposed` dans une ADR n'est `Accepted` qu'après validation explicite.
+- **D-02 est la seule décision de cadrage entièrement tranchée à ce jour (Docker).**
 
-## 2. Risques
+## 1. Décisions de cadrage et périmètre
+
+| ID | Sujet | Contexte | Options | Impact | Dépendances | Statut | Responsable de validation | Condition pour trancher |
+|---|---|---|---|---|---|---|---|---|
+| **D-01** | Période finale retenue | 2022–2025 (48 fichiers) vérifiée disponible mais volume/temps à évaluer | 2022–2025 complet ; sous-période (ex. 2024–2025) ; autre | Volume HDFS, durée des jobs, taille MongoDB, historique prévision | Profilage complet ; barème ; ressources Docker | Ouvert | Étudiant + professeur | Décision après profilage et estimation du temps d'exécution sur l'environnement retenu |
+| **D-02** | Environnement d'exécution | Docker CLI/daemon présents ; images Hadoop et MongoDB inspectées ; aucune installation native Hadoop | Cluster école vs Docker vs local | Déploiement, tests, captures, dimensionnement | Inventaire images (fait) ; ressources machine | **Décidé : Docker** — détails de déploiement à valider | Étudiant (validé pour le choix Docker) | Choix Docker retenu ; les détails (volumes, healthchecks, ports, compose) sont dans `12-docker-environment.md` et à vérifier par démarrage réel |
+| **D-03** | Architecture MapReduce (jobs, mappers, reducers) | Trois familles d'agrégats (demande, performance, OD) partagent des entrées mais ont des clés différentes ; aucune exigence pédagogique chiffrée confirmée | Jobs indépendants ; jobs chaînés ; job composite à clés préfixées ; map-only pour transformations | Nombre de jobs, scripts mapper, tâches reducer, complexité, performance | Profilage (volumes/cardinalité) ; benchmark format (D-13) ; contrainte professeur ; ressources Docker | Ouvert (analyse dans `13-processing-and-parquet-analysis.md`, ADR-004) | Étudiant + professeur | Analyse des données et des dépendances réalisée ; trancher après clarification du professeur et profilage, sans nombre présupposé |
+| **D-04** | Dimensionnement HDFS (block size, réplication, nœuds) | Image `tp-hadoop:3.5.0` configurée en RF=1, block 128 MiB, mono-nœud ; volume brut mesuré 2,77 GB compressés | Conserver la config image en dev ; ajuster block/réplication ; cluster multi-nœuds si disponible | Stockage, tolérance aux pannes, nombre de blocs | Inventaire ressources ; volume couches dérivées ; D-01 ; D-02 | Ouvert | Étudiant | Après démarrage Docker, inventaire CPU/RAM/disque et mesure des couches dérivées ; ne pas figer avant |
+| **D-05** | Règles et seuils de qualité | Anomalies mesurées sur 3 fichiers : durées nulles/négatives, distances nulles, vitesses extrêmes, dates hors mois, `passenger_count` null ; zones 264/265 non quantifiées | Seuils de rejet/flag ; politique 264/265 ; timestamps hors période ; doublons | `valid_rows`/`rejected_rows`, quarantaine, KPI | Profilage complet des 48 fichiers | Ouvert | Étudiant (validation professeur si barème) | Après profilage complet et analyse des distributions ; les seuils doivent être mesurés/justifiés, pas inventés |
+| **D-06** | Fuseau horaire et DST | Timestamps TLC `timestamp[us]` sans fuseau explicite ; hypothèse heure locale NYC à confirmer | Heure locale NYC conservée ; conversion UTC + dérivation locale | Buckets horaires, agrégats, prévision, affichage | Documentation TLC/user guide ; profilage des heures ambiguës | Ouvert | Étudiant | Confirmer dans le guide TLC et documenter la politique DST avant les features Phase 1 |
+
+## 2. Décisions de conception des traitements et données
+
+| ID | Sujet | Contexte | Options | Impact | Dépendances | Statut | Responsable de validation | Condition pour trancher |
+|---|---|---|---|---|---|---|---|---|
+| **D-07** | Grain analytique, médiane et OD | Demande/performance horaire par zone ; médiane non additive ; grain OD proposé journalier | Performance horaire avec sommes/counts ; médiane exacte en job séparé ou omise ; OD jour ou heure | Taille MongoDB, complexité reducer, exactitude | D-03 ; profilage ; besoins dashboard | Ouvert | Étudiant | Après analyse des séries/volumes et décision D-03 ; toute médiane publiée doit être exacte ou explicitement nulle |
+| **D-08** | Schémas, clés et index MongoDB | Collections proposées (`pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone`) ; index candidats listés | Index candidats ; ajustements après requêtes réelles | Performance API, stockage, idempotence | D-07 ; contrats API ; implémentation Phase 3 | Ouvert | Étudiant | Validation par `explain` sur les requêtes réelles du dashboard |
+| **D-09** | Framework API et dashboard | Contrats API définis mais aucun framework choisi ; l'utilisateur souhaite apprendre le développement frontend | FastAPI/Flask/etc. ; React/Vue/Svelte/Streamlit/etc. ; autre | Développement, démo, apprentissage | Contrats API validés ; besoins UI | Ouvert | Étudiant | Choix après validation des contrats et du besoin d'apprentissage ; ne pas verrouiller un framework de dashboard prématurément |
+| **D-10** | Politique Redis (rôle, TTL, invalidation, benchmark) | Redis demandé par le cours mais aucune image locale trouvée ; toutes les requêtes n'ont pas besoin de cache | Redis cache-aside sur endpoints répétés/coûteux ; Redis omis/sans persistance ; image à installer | Latence, fraîcheur, infrastructure, démo | Environnement Docker ; benchmark workload | Ouvert | Étudiant | Démontrer un bénéfice mesuré ou documenter honnêtement l'absence de bénéfice ; confirmer disponibilité image Redis |
+| **D-11** | Modèle et horizon de prévision | Baseline naïve obligatoire ; séries horaires par zone à examiner | Baseline (t-24h / moyenne zone×heure×jour) puis modèle candidat ; horizon 24 h/168 h/etc. ; couverture zones | Qualité des prévisions, complexité | Agrégats de demande validés ; D-06 | Ouvert | Étudiant | Après examen des séries et évaluation de la baseline ; ne choisir aucun modèle avant |
+| **D-12** | Période de référence et seuil minimal de variation | Period-over-Period indéfini si référence nulle/très faible | Comparaison période précédente ou même période année précédente ; seuil minimal | Interprétation dashboard | D-01 ; données | Ouvert | Étudiant | Après profilage et choix des vues ; afficher le volume absolu en complément |
+| **D-13** | Format d'échange Parquet → Hadoop Streaming | Parquet non lisible ligne par ligne par Streaming ; conversion préalable analysée | JSON Lines ; TSV ; hybride `clé\tvaleur_json` ; InputFormat Java rejeté sauf besoin | Performance, volume, lisibilité, tests | Benchmark échantillon ; D-03 ; conversion Phase 1 | Ouvert | Étudiant | Benchmark sur échantillon (taille, temps, parsing) après profilage ; aucun format imposé avant analyse |
+| **D-14** | Identification et déduplication | TLC n'expose pas de clé unique garantie ; doublons non mesurés | `source_file + source_row_number` ; hash déterministe des champs ; autre | Traçabilité, idempotence, quarantaine | Profilage des doublons | Ouvert | Étudiant | Après mesure des doublons ; méthode documentée et testée |
+| **D-15** | Authentification / accès API et dashboard | Projet pédagogique local | Sans auth avec ports loopback ; auth simple ; autre | Sécurité, temps de développement | D-02 Docker ; D-09 | Ouvert | Étudiant | Décider au moment de l'API (Phase 4) selon exposition réelle |
+| **D-16** | Extension 2026 ou autres types de taxi | 2026 listé par TLC ; Green/FHV/HVFHV hors périmètre | Inclure 2026/autres ; rester sur 2022–2025 Yellow | Volume, périmètre | MVP Demand-Performance terminé | **Hors périmètre initial** (explicitement) | Étudiant + professeur | Réévaluer uniquement après MVP validé |
+
+**Contrôle des identifiants :** D-01 à D-16 sont uniques ; aucun doublon. Les anciennes formulations « 3 mappers + 1 reducer » ne sont plus une décision mais une contrainte éventuelle de barème à clarifier dans D-03.
+
+## 3. Risques
 
 | Risque | Probabilité | Impact | Mitigation |
 |---|---|---|---|
-| Changements de schéma TLC | Élevée (déjà observé : 3 variantes) | Élevé | Schéma canonique + tests de schéma + manifest de version |
+| Changements de schéma TLC | Élevée (déjà observé : 3 variantes) | Élevé | Schéma canonique versionné + tests de schéma + manifest de version |
 | Anomalies de qualité (dates hors période, durées nulles, vitesses extrêmes) | Élevée (observé sur 3 échantillons) | Moyen/Élevé | Règles explicites, flags, quarantaine, profilage complet |
 | Confusion demande observée / demande non satisfaite | Moyenne | Élevé (interprétation) | Nommage KPI, avertissements API/dashboard, charter/ADR-002 |
-| Environnement Hadoop indisponible ou cluster trop petit | Moyenne | Élevé | Décider D-02 tôt, tester un échantillon, prévoir Docker/local avec limites documentées |
-| Barème mapper/reducer ambigu | Moyenne | Moyen | Clarifier D-03 avant Phase 2 |
+| Environnement Docker non testé ou ressources insuffisantes | Moyenne/Élevée | Élevé | Démarrer et tester la stack tôt ; volumes persistants ; documenter limites mono-nœud |
+| Parquet mal pris en charge ou conversion coûteuse | Moyenne | Élevé | Conversion explicite, benchmark, format d'échange borné par D-13 |
+| Barème mapper/reducer ambigu | Moyenne | Moyen | Clarifier D-03 avant Phase 2 ; architecture candidate documentée |
 | Taille MongoDB / lenteur des requêtes | Moyenne | Moyen | Grain agrégé, index, sous-période si nécessaire, cache Redis mesuré |
 | Médiane exacte coûteuse en MapReduce | Moyenne | Moyen | Optionnelle/différée (D-07), ne pas approximer silencieusement |
+| Flottants non associatifs → écarts de réconciliation | Faible/Moyenne | Moyen | Tolérance de réconciliation ou représentation déterministe documentée |
 | Fuite de données futures dans la prévision | Moyenne | Élevé | Split chronologique, tests anti-leakage, revue des features |
-| Absence de bénéfice Redis | Faible/Moyenne | Faible/Moyen | Mesurer honnêtement, documenter le résultat, ne pas sur-vendre |
+| Absence de bénéfice Redis ou image Redis indisponible | Moyenne | Faible/Moyen | Mesurer honnêtement, documenter, ne pas présenter Redis comme indispensable |
 | Dérive documentation / implémentation | Moyenne | Moyen | Docs comme source de vérité, mise à jour dans le même changement |
-| Secrets ou ports exposés | Faible | Élevé | `.env` ignoré, secrets hors Git, pas d'exposition publique |
+| Secrets ou ports exposés | Faible | Élevé | `.env` ignoré, secrets hors Git, ports liés à loopback, pas d'exposition publique |
 
-## 3. Journal des vérifications effectuées
+## 4. Journal des vérifications effectuées
 
 | Date | Vérification | Résultat observé |
 |---|---|---|
 | 2026-12-15 | Disponibilité 48 fichiers Yellow Taxi 2022–2025 (HTTP HEAD) | 48/48 HTTP 200 |
 | 2026-12-15 | Métadonnées Parquet (lecture Range des footers) | 167 858 646 lignes ; 2 773 818 293 octets compressés ; 4 494 265 491 octets non compressés ; 3 variantes de schéma |
 | 2026-12-15 | Taxi Zone Lookup CSV | 265 lignes, IDs 1..265 contigus, 4 colonnes ; cas 1/264/265 identifiés |
-| 2026-12-15 | Qualité sur 3 fichiers complets (2022-01, 2024-01, 2025-01) | Anomalies mesurées (durées nulles/négatives, timestamps hors mois, distances nulles, vitesses > 100 mph, nulls passenger_count) |
-| 2026-12-15 | Environnement hôte | Python 3.14.10 ; Hadoop/HDFS/Java/mongosh/redis-cli absents du PATH ; Docker CLI/daemon répond ; 130 GB libres |
+| 2026-12-15 | Qualité sur 3 fichiers complets (2022-01, 2024-01, 2025-01) | Anomalies mesurées (durées nulles/négatives, timestamps hors mois, distances nulles, vitesses > 100 mph, nulls `passenger_count`) |
+| 2026-12-15 | Environnement hôte | Python 3.14.10 ; Hadoop/HDFS/Java/mongosh/redis-cli absents du PATH ; Docker CLI/daemon 29.10.1 répond ; 130 GB libres |
+| 2026-12-15 | Images Docker locales | `tp-hadoop:3.5.0` (Hadoop 3.5.0, JDK 17, pseudo-distribué : HDFS localhost:9000, RF=1, block 128 MiB, YARN local, streaming jar présent), `apache/hadoop:3.5.0`, `mongo:8.0` et `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04` ; **aucune image Redis** ; aucun conteneur projet démarré |
 | 2026-12-15 | Spec Kit | CLI 1.1.0 ; `specify init --here --non-interactive --integration opencode` exécuté ; scripts `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh` exécutés sur `001-core-analytics` ; analyse `speckit.analyze` consignée dans `specs/001-core-analytics/analysis.md` |
-| 2026-12-15 | Archify | Archify 3.3.5 ; 4 diagrammes finalisés (`finalize`, portes `validate`/`deliver`/`check`/`browser-check` pass) : architecture, dataflow, ERD MongoDB, séquence cache-aside ; exports SVG dans `diagrams/` |
+| 2026-12-15 | Archify | Archify 3.3.5 ; 4 diagrammes initialement finalisés (`finalize`, portes `validate`/`deliver`/`check`/`browser-check`) ; exports SVG dans `diagrams/` ; deux diagrammes supplémentaires (Hadoop, Docker) ajoutés en SVG éditable direct lors de la finalisation documentaire |
 | 2026-12-15 | Dépôt distant | Dépôt GitHub initialisé, commit initial poussé sur `origin/main` ; visibilité des ADR vérifiée via API GitHub puis complétée par des liens directs dans le README |
+| 2026-12-15 | Finalisation documentaire | Revue complète du dépôt ; incohérences corrigées et rapport dans `docs/reviews/documentation-finalization-2026-12-15.md` ; aucun commit/push effectué |
 
-## 4. Ce qui n'a pas été fait
+## 5. Ce qui n'a pas été fait
 
 - Aucun code de pipeline (ingestion, qualité, mappers, reducers, API, dashboard, modèle) n'a été écrit ou exécuté.
 - Aucun job Hadoop, HDFS, MongoDB ou Redis n'a été lancé ou vérifié en exécution.
+- Aucun conteneur Docker de la stack projet n'a été démarré ; l'environnement Docker est documenté mais **non opérationnel vérifié**.
 - Aucun profilage complet des 48 fichiers n'a été réalisé (seulement métadonnées + 3 fichiers complets).
-- Le workflow Spec Kit autonome complet (`specify workflow run speckit`) n'a pas été lancé (son étape `implement` écrirait du code pipeline hors périmètre).
+- Aucun benchmark de format d'échange Parquet→Streaming n'a été exécuté.
+- Le workflow Spec Kit autonome complet (`specify workflow run speckit`) n'a pas été lancé.
 - Aucune revue visuelle perceptuelle des diagrammes Archify n'a été demandée (`visualReview: "not-requested"`).
 
-## 5. Prochaines actions de décision
+## 6. Prochaines actions de décision
 
-1. Valider D-01, D-02, D-03 avec l'enseignant et l'environnement disponible.
-2. Lancer le profilage complet sur la période retenue et figer D-05/D-06.
-3. Confirmer les choix de schéma/index MongoDB et le format d'échange Streaming avant d'implémenter.
+1. Démarrer et vérifier la stack Docker (Hadoop/HDFS/YARN, MongoDB, éventuellement Redis) avec preuves réelles ; compléter D-04.
+2. Clarifier auprès du professeur la contrainte exacte sur les jobs/mappers/reducers (D-03) sans en inventer.
+3. Profiler complètement la période candidate et figer D-05/D-06/D-14 ; benchmarker le format d'échange (D-13).
+4. Trancher ensuite D-01 (période), D-07 (grain/médiane), D-08 (index), puis D-09/D-10 avant API/cache.

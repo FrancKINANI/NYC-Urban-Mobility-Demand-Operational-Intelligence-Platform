@@ -1,19 +1,18 @@
 # Analyse de cohérence — `001-core-analytics`
 
 **Date :** 2026-12-15
-**Méthode :** passe `speckit.analyze` appliquée aux artefacts `spec.md`, `plan.md`, `tasks.md` et `.specify/memory/constitution.md`, après exécution de `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks`.
-**Portée :** lecture seule sur les artefacts analysés ; les deux remédiations proposées ont été appliquées ensuite explicitement (voir « Remédiations appliquées »).
+**Méthode :** passe `speckit.analyze` initiale sur `spec.md`, `plan.md`, `tasks.md` et `.specify/memory/constitution.md` (après exécution de `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks`), puis **revue manuelle de cohérence** lors de la finalisation documentaire afin d'intégrer les décisions D-02 (Docker), D-03 (architecture des jobs non figée), la conversion Parquet → Streaming et les nouveaux documents. La commande `speckit.analyze` n'a pas été relancée comme session interactive séparée ; ne pas prétendre le contraire.
 
 ## Résumé
 
-| Sévérité | Nombre |
-|---|---:|
-| CRITICAL | 0 |
-| HIGH | 0 |
-| MEDIUM | 1 |
-| LOW | 2 |
+| Sévérité | Nombre | Remarque |
+|---|---:|---|
+| CRITICAL | 0 | — |
+| HIGH | 0 | — |
+| MEDIUM | 1 | couvert après remédiation (voir ci-dessous) |
+| LOW | 2 | couverts |
 
-Aucun conflit avec les principes de la constitution. Les points ouverts (D-01 à D-16) sont des décisions de cadrage explicitement tracées, pas des dérives de spécification.
+Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve avant hypothèse, Redis optionnel).
 
 ## Couverture des exigences fonctionnelles
 
@@ -27,51 +26,53 @@ Aucun conflit avec les principes de la constitution. Les points ouverts (D-01 à
 | FR-006 | T031, T034 | Couvert |
 | FR-007 | T032, T034 | Couvert |
 | FR-008 | T033, T034 | Couvert |
-| FR-009 | T034, T036 (D-03) | Couvert, dépend de D-03 |
+| FR-009 | T034, T039 (D-03) | Couvert, dépend de D-03 ; aucun nombre figé |
 | FR-010 | T030, T035, T037 | Couvert |
 | FR-011 | T041 | Couvert |
 | FR-012 | T050, T051 | Couvert |
-| FR-013 | T052, T053 | Couvert |
+| FR-013 | T052, T053 | Couvert (Redis optionnel) |
 | FR-014 | T055 | Couvert |
 | FR-015 | T060–T063 | Couvert |
 | FR-016 | T064 | Couvert |
 | FR-017 | T070–T074 | Couvert |
 | FR-018 | T071, T075 | Couvert |
 | FR-019 | T012, T050, T052, T062 | Couvert (décisions explicites) |
-| FR-020 | T023, T028, T043, T087 (ajoutée) | **Couvert après remédiation** |
+| FR-020 | T023, T028, T043, T087 | Couvert (traçabilité de bout en bout) |
+| FR-021 | T016–T018, T030, T036 | Couvert (conversion Parquet → échange explicite, D-13) |
+| FR-022 | T025, T026, T029, T081 | Couvert (couches et conditions de réconciliation) |
 
 ## Couverture des critères de succès
 
 | Critère | Tâches principales | Statut |
 |---|---|---|
 | SC-001 | T011, T024 | Couvert |
-| SC-002 | T026, T037 ; checkpoint Phase 1 | Couvert |
+| SC-002 | T026, T037, T081 | Couvert (conditions de vérification documentées) |
 | SC-003 | T026 | Couvert |
 | SC-004 | T037 | Couvert |
 | SC-005 | T043 | Couvert |
-| SC-006 | T054, T055 | Couvert |
+| SC-006 | T054, T055 | Couvert si Redis retenu ; sinon décision D-10 documentée |
 | SC-007 | T063 | Couvert |
 | SC-008 | T070–T076 | Couvert |
-| SC-009 | T035, T036 | Couvert |
-| SC-010 | T008–T013, T085, T087 | Couvert |
+| SC-009 | T035, T036, T039 | Couvert (transformation/réduction, architecture décrite) |
+| SC-010 | T008–T015, T085, T088 | Couvert |
 
-## Constats
+## Constats et remédiations
 
-### MEDIUM-001 — Traçabilité de bout en bout FR-020 sans tâche dédiée
-FR-020 exige la traçabilité source → clean → agrégats → MongoDB. Les tâches T023, T028 et T043 couvrent des fragments (manifest, identifiant/déduplication, cohérence des agrégats) mais aucune tâche ne validait la chaîne complète sur un échantillon.
-**Remédiation appliquée :** ajout de **T087** en Phase 7.
+### MEDIUM-001 — Traçabilité de bout en bout FR-020
+Initialement sans tâche dédiée. **Remédiation :** T087 en Phase 7, complétée par `schema_version` et `dataset_version`.
 
 ### LOW-001 — `tests/contract/` absent de l'arborescence du plan
-T030 référence `tests/contract/`, absent du bloc « Repository layout » de `plan.md`.
-**Remédiation appliquée :** ajout de `tests/contract/` à l'arborescence de `plan.md`.
+**Remédiation :** ajouté dans `plan.md`.
 
-### LOW-002 — Traçabilité implicite exigence → tâche
-`tasks.md` ne cite pas les identifiants `FR-###` / `SC-###` ; la correspondance est sémantique. Le tableau ci-dessus la rend explicite sans renommer les tâches.
+### LOW-002 — Traçabilité explicite exigence → tâche
+**Remédiation :** ce tableau.
 
-## Vérifications de non-duplication / ambiguïté
-
-- Pas de FR/SC dupliqués.
-- Les termes vagues (« rapide », « scalable ») sont remplacés par des mesures à produire sur l'environnement retenu (latence, débit, temps/ressources) sans chiffre inventé.
-- Aucun marqueur `[NEEDS CLARIFICATION]` dans la spec ; les inconnues sont des décisions nommées D-01 à D-16.
-- Les chemins référencés par les tâches (`src/`, `tests/`, `reports/`, `docs/`, `specs/`) existent ou sont des placeholders documentés.
-- La limite « demande observée ≠ demande non satisfaite » est cohérente dans la spec, l'ADR-002, le plan et les critères SC-008/SC-010.
+### Constats de la finalisation documentaire (2026-12-15)
+- **Architecture « 3 mappers + reducer »** remplacée par une conception issue de l'analyse (`docs/13-processing-and-parquet-analysis.md`, ADR-004), sans nombre de mappers/reducers/jobs imposé.
+- **Parquet vs Streaming** clarifié : FR-021 et T030/T036 ajoutés ; l'ancienne hypothèse implicite de lignes JSON lues directement depuis Parquet est supprimée.
+- **Docker (D-02)** répercuté : constitution (Environnement), plan (Technical Context), quickstart, tasks (T016/T017), `docs/12-docker-environment.md`, ADR-009 (Accepted pour le choix Docker).
+- **Redis** requalifié en cache optionnel non indispensable (FR-013, NFR-009, contrat Redis, ADR-007, T052–T055).
+- **Services et collection** : `performance_hourly_zone` reste le nom canonique unique ; vérifié dans docs, ADR, contrats, diagrammes et data-model.
+- **D-01 à D-16** : aucun identifiant dupliqué ; registre structuré dans `docs/10-open-decisions-and-risks.md`.
+- Aucun marqueur `[NEEDS CLARIFICATION]` dans la spec ; les inconnues sont des décisions nommées.
+- Les tâches d'implémentation restent non cochées ; seules les tâches documentaires réellement réalisées sont cochées.

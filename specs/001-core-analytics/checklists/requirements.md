@@ -14,12 +14,14 @@
 ## Requirement Completeness
 
 - [x] No [NEEDS CLARIFICATION] markers remain in the spec body; open decisions are tracked explicitly in `docs/10-open-decisions-and-risks.md`.
-- [x] Requirements are testable and unambiguous (FR-001..FR-020, NFR-001..NFR-008).
+- [x] Requirements are testable and unambiguous (FR-001..FR-022, NFR-001..NFR-009).
 - [x] Success criteria are measurable (SC-001..SC-010).
 - [x] Success criteria are technology-agnostic where appropriate (les technologies imposées par le cours restent dans les contraintes).
 - [x] All acceptance scenarios are defined (US1–US4).
 - [x] Edge cases are identified (variantes de schéma, timestamps hors période, durées nulles, zones 264/265, cache, prévision).
 - [x] Scope is clearly bounded (in/out of scope, hors demande non satisfaite).
+- [x] Parquet → Streaming nécessite une conversion explicite (FR-021) ; aucun nombre de mappers/reducers n'est présupposé (FR-009).
+- [x] Le rôle non indispensable de Redis et l'ouverture du framework dashboard sont explicites.
 - [x] Dependencies and assumptions identified.
 
 ## Feature Readiness
@@ -32,8 +34,9 @@
 ## Open Items (blocking before implementation)
 
 - [ ] D-01 période finale validée.
-- [ ] D-02 environnement d'exécution validé.
-- [ ] D-03 orchestration 3 mappers + reducer validée avec le professeur.
+- [x] D-02 : Docker retenu (détails de déploiement à vérifier par exécution réelle).
+- [ ] D-03 architecture des jobs/mappers/reducers validée avec le professeur et le profilage (aucun nombre figé).
+- [ ] D-13 format d'échange Parquet → Streaming choisi après benchmark.
 - [ ] D-05/D-06 seuils qualité et politique temporelle validés.
 - [ ] D-07/D-08 grain performance/médiane et index MongoDB validés.
 - [ ] D-09/D-10 framework API/UI et TTL Redis décidés.
@@ -43,4 +46,4 @@
 ## Notes
 
 - La faisabilité des données est vérifiée sur métadonnées + 3 fichiers complets ; le profilage complet reste une tâche ouverte.
-- Les scripts Spec Kit (`create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh`) ont été exécutés le 2026-12-15 ; l'analyse `speckit.analyze` est consignée dans `analysis.md`. Le workflow autonome complet `specify workflow run speckit` n'a pas été lancé (étape `implement` hors périmètre).
+- Les scripts Spec Kit (`create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh`) ont été exécutés le 2026-12-15 ; l'analyse `speckit.analyze` est consignée dans `analysis.md`, complétée par la revue manuelle de finalisation documentaire. Le workflow autonome complet `specify workflow run speckit` n'a pas été lancé (étape `implement` hors périmètre).

@@ -9,63 +9,68 @@ Construire une plateforme analytique batch qui exploite les historiques **NYC TL
 1. caractériser la **demande observée** (courses enregistrées) par zone et par période ;
 2. mesurer les caractéristiques et performances des trajets enregistrés ;
 3. prévoir le volume horaire de départs par zone ;
-4. exposer des agrégats analytiques via **MongoDB** et **Redis** dans un dashboard.
+4. exposer des agrégats analytiques via **MongoDB** et un cache **Redis** optionnel dans un dashboard.
 
 > **Limite structurante :** la plateforme mesure les trajets observés/enregistrés. Elle ne mesure pas la demande réelle non satisfaite (personnes n'ayant pas trouvé de taxi) et ne dispose pas de la position des taxis disponibles ou inoccupés. Elle fournit une aide à la décision, pas une optimisation automatique de flotte.
 
 ## État actuel
 
-Ce dépôt contient une **base de cadrage, de conception et de spécification**. Le pipeline n'est pas encore implémenté (aucun code de pipeline écrit).
+Ce dépôt contient une **base de cadrage, de conception et de spécification finalisée le 2026-12-15**. Le pipeline n'est pas encore implémenté (aucun code de pipeline écrit).
 
-- Faisabilité des données TLC : **vérifiée le 2026-12-15** (48/48 fichiers Yellow Taxi 2022–2025 disponibles, 167 858 646 lignes, 2,77 GB compressés — voir `docs/03-data-feasibility-report.md`).
-- **Spec Kit CLI `1.1.0`** : initialisé dans ce dépôt avec l'intégration `opencode` (`.specify/`, `.opencode/commands/speckit.*`). Les scripts `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh` ont été exécutés sur `001-core-analytics` ; l'analyse croisée `speckit.analyze` est consignée dans `specs/001-core-analytics/analysis.md`. Le workflow complet `specify workflow run speckit` n'a pas été lancé (son étape `implement` écrirait du code pipeline, hors périmètre actuel).
-- **Archify `3.3.5`** : les diagrammes et schémas sont générés, finalisés (`finalize` + `browser-check` Chromium) et exportés en SVG. Voir [`diagrams/README.md`](diagrams/README.md). Les sources JSON, HTML interactifs et reçus Archify restent **locaux dans `.archify/`** (dossier ignoré par Git).
-- Hadoop, HDFS, `mongosh`, `redis-cli` : **non disponibles sur le PATH de la machine inspectée** au 2026-12-15. L'environnement d'exécution (cluster école ou Docker) reste à décider (D-02). Docker CLI/daemon répondait présent (`docker info` exit 0), sans déploiement effectué.
-- Les seuils de qualité, le dimensionnement HDFS, l'orchestration exacte des mappers et le choix du modèle de prévision restent `TBD` / `Proposed` (voir `docs/10-open-decisions-and-risks.md`).
+- **Données TLC** : faisabilité **vérifiée le 2026-12-15** sur métadonnées (48/48 fichiers Yellow Taxi 2022–2025, 167 858 646 lignes, 2,77 GB compressés, 3 variantes de schéma) et sur 3 fichiers complets seulement ; le **profilage complet des 48 fichiers n'est pas fait** (voir `docs/03-data-feasibility-report.md`).
+- **Environnement — D-02 retenue : Docker.** Images locales réellement inspectées le 2026-12-15 : `tp-hadoop:3.5.0` (Apache Hadoop 3.5.0, JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, jar Streaming présent), `apache/hadoop:3.5.0`, `mongo:8.0` et `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`. **Aucune image Redis locale trouvée.** Aucun conteneur de la stack projet n'a été démarré ni testé : l'environnement est **documenté, pas opérationnel vérifié**. Détails : `docs/12-docker-environment.md`.
+- **Conception MapReduce — D-03 ouverte.** Aucun nombre fixe de mappers, de reducers ou de jobs n'est imposé. L'analyse des transformations, clés et dépendances (Parquet → conversion → agrégats Demande/Performance/OD) est dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. Les sources étant Parquet, une **conversion explicite vers un format d'échange texte** est nécessaire avant Hadoop Streaming (D-13 ouvert).
+- **Qualité, période, fuseau/DST, dimensionnement HDFS, format d'échange, modèles, index, API/dashboard, Redis** : décisions ouvertes ou `Proposed` dans le registre central `docs/10-open-decisions-and-risks.md`.
+- **Spec Kit CLI `1.1.0`** : initialisé dans ce dépôt avec l'intégration `opencode` (`.specify/`, `.opencode/commands/speckit.*`, ignorés par Git). Les scripts `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh` ont été exécutés sur `001-core-analytics` ; l'analyse croisée est dans `specs/001-core-analytics/analysis.md`. Le workflow complet `specify workflow run speckit` n'a pas été lancé (son étape `implement` écrirait du code pipeline).
+- **Archify `3.3.5`** : quatre diagrammes initialement générés/validés le 2026-12-15 (sources locales dans `.archify/`, ignorées par Git) et exportés en SVG ; deux diagrammes complémentaires (Hadoop, Docker) ajoutés en SVG éditable lors de la finalisation documentaire. Voir [`diagrams/README.md`](diagrams/README.md).
+- **Rapport de finalisation** : [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md).
 
 ## Décisions d'architecture (ADR)
 
-Les ADR sont dans le dossier [`docs/adr/`](docs/adr/README.md) (statut **Proposed**). Accès direct :
+Les ADR sont dans [`docs/adr/`](docs/adr/README.md). **ADR-009 est Accepted pour le seul choix Docker** ; les autres restent `Proposed`.
 
 | ADR | Sujet | Fichier |
 |---|---|---|
 | ADR-001 | Source, périmètre et période | [`docs/adr/ADR-001-data-source-and-scope.md`](docs/adr/ADR-001-data-source-and-scope.md) |
 | ADR-002 | Demande observée vs demande non satisfaite | [`docs/adr/ADR-002-observed-demand-vs-unmet-demand.md`](docs/adr/ADR-002-observed-demand-vs-unmet-demand.md) |
-| ADR-003 | Organisation HDFS et réplication | [`docs/adr/ADR-003-hdfs-layout-and-replication.md`](docs/adr/ADR-003-hdfs-layout-and-replication.md) |
-| ADR-004 | Hadoop Streaming (3 mappers + reducer) | [`docs/adr/ADR-004-mapreduce-job-design.md`](docs/adr/ADR-004-mapreduce-job-design.md) |
-| ADR-005 | Schéma canonique et évolution | [`docs/adr/ADR-005-canonical-schema-and-schema-evolution.md`](docs/adr/ADR-005-canonical-schema-and-schema-evolution.md) |
+| ADR-003 | Organisation HDFS, persistance Docker et réplication | [`docs/adr/ADR-003-hdfs-layout-and-replication.md`](docs/adr/ADR-003-hdfs-layout-and-replication.md) |
+| ADR-004 | Conception des traitements Hadoop MapReduce / Streaming | [`docs/adr/ADR-004-mapreduce-job-design.md`](docs/adr/ADR-004-mapreduce-job-design.md) |
+| ADR-005 | Schéma canonique, évolution et traçabilité | [`docs/adr/ADR-005-canonical-schema-and-schema-evolution.md`](docs/adr/ADR-005-canonical-schema-and-schema-evolution.md) |
 | ADR-006 | MongoDB pour les agrégats analytiques | [`docs/adr/ADR-006-mongodb-analytical-store.md`](docs/adr/ADR-006-mongodb-analytical-store.md) |
-| ADR-007 | Redis comme cache de lecture | [`docs/adr/ADR-007-redis-cache.md`](docs/adr/ADR-007-redis-cache.md) |
+| ADR-007 | Redis comme cache de lecture (sous conditions) | [`docs/adr/ADR-007-redis-cache.md`](docs/adr/ADR-007-redis-cache.md) |
 | ADR-008 | Prévision de la demande observée | [`docs/adr/ADR-008-forecasting-scope.md`](docs/adr/ADR-008-forecasting-scope.md) |
-| ADR-009 | Environnement d'exécution et orchestration | [`docs/adr/ADR-009-execution-environment-and-orchestration.md`](docs/adr/ADR-009-execution-environment-and-orchestration.md) |
+| ADR-009 | Environnement d'exécution Docker et orchestration | [`docs/adr/ADR-009-execution-environment-and-orchestration.md`](docs/adr/ADR-009-execution-environment-and-orchestration.md) |
 
-> Sur GitHub, les fichiers Markdown d'un sous-dossier ne s'affichent pas sur la page d'accueil : ils sont accessibles via les liens ci-dessus ou via [`docs/adr/README.md`](docs/adr/README.md).
+## Diagrammes et schémas
 
-## Diagrammes et schémas (Archify)
-
-| Diagramme | Aperçu SVG | HTML interactif (local) | Source Archify (locale) |
-|---|---|---|---|
-| Architecture logique cible | [`architecture.svg`](diagrams/architecture.svg) | `.archify/architecture-system-20261215-185313/architecture.html` | `.archify/architecture-system-20261215-185313/candidate.json` |
-| Flux de données | [`dataflow.svg`](diagrams/dataflow.svg) | `.archify/dataflow-pipeline-20261215-185313/dataflow.html` | `.archify/dataflow-pipeline-20261215-185313/candidate.json` |
-| Modèle MongoDB | [`mongodb-collections.svg`](diagrams/mongodb-collections.svg) | `.archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html` | `.archify/erd-mongodb-collections-20261215-185313/candidate.json` |
-| Séquence cache-aside Redis | [`cache-aside-sequence.svg`](diagrams/cache-aside-sequence.svg) | `.archify/sequence-cache-aside-20261215-185313/cache-sequence.html` | `.archify/sequence-cache-aside-20261215-185313/candidate.json` |
+| Diagramme | SVG | Source / notes |
+|---|---|---|
+| Architecture logique cible | [`architecture.svg`](diagrams/architecture.svg) | Archify local (`.archify/`, ignoré par Git) |
+| Flux de données | [`dataflow.svg`](diagrams/dataflow.svg) | Archify local |
+| Traitement Hadoop (architecture candidate) | [`hadoop-processing.svg`](diagrams/hadoop-processing.svg) | SVG éditable direct |
+| Modèle MongoDB | [`mongodb-collections.svg`](diagrams/mongodb-collections.svg) | Archify local |
+| Séquence cache-aside Redis | [`cache-aside-sequence.svg`](diagrams/cache-aside-sequence.svg) | Archify local |
+| Déploiement Docker (envisagé) | [`docker-deployment.svg`](diagrams/docker-deployment.svg) | SVG éditable direct |
 
 Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/README.md).
 
 ## Démarrage documentaire
 
+0. **Livrable de présentation** : [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) et [`docs/cahier-des-charges.pdf`](docs/cahier-des-charges.pdf) — cahier des charges consolidé à livrer au professeur.
 1. [`docs/README.md`](docs/README.md) — carte de la documentation.
 2. [`docs/01-project-charter.md`](docs/01-project-charter.md) — contexte, périmètre, objectifs, limites.
 3. [`docs/02-problem-and-metrics.md`](docs/02-problem-and-metrics.md) — questions analytiques, catalogue KPI, demande observée vs non satisfaite.
-4. [`docs/03-data-feasibility-report.md`](docs/03-data-feasibility-report.md) — vérifications réelles sur les données TLC.
-5. [`docs/04-data-plan-and-contracts.md`](docs/04-data-plan-and-contracts.md) — schéma canonique, qualité, couches HDFS.
+4. [`docs/03-data-feasibility-report.md`](docs/03-data-feasibility-report.md) — vérifications réelles sur les données TLC et limites.
+5. [`docs/04-data-plan-and-contracts.md`](docs/04-data-plan-and-contracts.md) — schéma canonique, couches, qualité, traçabilité, échange.
 6. [`docs/05-architecture.md`](docs/05-architecture.md) et [`docs/06-data-schemas-and-api.md`](docs/06-data-schemas-and-api.md) — architecture, schémas MongoDB/Redis, API.
-7. [`docs/07-implementation-plan.md`](docs/07-implementation-plan.md) et [`docs/08-roadmap.md`](docs/08-roadmap.md) — plan d'implémentation et roadmap.
-8. [`docs/09-testing-and-validation-criteria.md`](docs/09-testing-and-validation-criteria.md) — stratégie de tests et critères de validation.
-9. [`docs/10-open-decisions-and-risks.md`](docs/10-open-decisions-and-risks.md) — décisions ouvertes et risques.
-10. [`docs/adr/README.md`](docs/adr/README.md) — décisions d'architecture (statut `Proposed`).
-11. [`specs/001-core-analytics/`](specs/001-core-analytics/spec.md) — spécification, plan, data model, contrats, tâches et analyse de cohérence.
-12. [`diagrams/README.md`](diagrams/README.md) — diagrammes Archify et exports SVG.
+7. [`docs/12-docker-environment.md`](docs/12-docker-environment.md) et [`docs/13-processing-and-parquet-analysis.md`](docs/13-processing-and-parquet-analysis.md) — Docker et conception Parquet/jobs Hadoop.
+8. [`docs/07-implementation-plan.md`](docs/07-implementation-plan.md) et [`docs/08-roadmap.md`](docs/08-roadmap.md) — plan d'implémentation et roadmap.
+9. [`docs/09-testing-and-validation-criteria.md`](docs/09-testing-and-validation-criteria.md) — stratégie de tests et critères de validation.
+10. [`docs/10-open-decisions-and-risks.md`](docs/10-open-decisions-and-risks.md) — registre central des décisions, risques et journal.
+11. [`docs/adr/README.md`](docs/adr/README.md) — décisions d'architecture.
+12. [`specs/001-core-analytics/`](specs/001-core-analytics/spec.md) — spécification, plan, data model, contrats, tâches et analyse de cohérence.
+13. [`diagrams/README.md`](diagrams/README.md) — diagrammes et exports SVG.
+14. [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md) — rapport de revue documentaire.
 
 ## Structure
 
@@ -77,35 +82,36 @@ Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/READ
 ├── .opencode/                # commandes /speckit.* locales (ignoré par Git)
 ├── .archify/                 # artefacts Archify locaux (ignoré par Git)
 ├── docs/                     # cadrage, faisabilité, architecture, plan, roadmap
-│   └── adr/                  # ADR-001 à ADR-009 (Proposed)
+│   ├── adr/                  # ADR-001 à ADR-009
+│   └── reviews/              # rapports de revue documentaire
 ├── specs/                    # spécifications Spec Kit
 │   └── 001-core-analytics/
-├── diagrams/                 # exports SVG + index des diagrammes Archify
+├── diagrams/                 # exports SVG + index des diagrammes
 ├── reports/                  # preuves de vérification (métadonnées, échantillons)
-├── data/                     # emplacement local des données (non versionnées)
+├── data/                     # données locales non versionnées (raw/, reference/)
 ├── src/                      # code à implémenter (placeholder)
 ├── tests/                    # tests à implémenter (placeholder)
 └── scripts/                  # scripts utilitaires à ajouter (placeholder)
 ```
 
-## Technologies cibles (proposition, non figée)
+## Technologies cibles (proposition, non figée pour partie)
 
-- **HDFS** : stockage distribué des couches brutes, nettoyées, features et agrégats.
-- **Hadoop Streaming** : scripts mapper/reducer Python (trois responsabilités logiques de mapping + réduction ; orchestration à confirmer).
+- **Exécution** : Docker (D-02 retenu) — `tp-hadoop:3.5.0` + MongoDB 8.0 ; Redis à confirmer.
+- **HDFS** : stockage distribué des couches brutes, nettoyées, features et agrégats ; persistance par volumes Docker.
+- **Hadoop MapReduce / Streaming** : traitement des agrégats ; architecture des jobs issue de l'analyse (D-03 ouverte), pas de nombre de mappers/reducers fixé.
 - **MongoDB** : persistance documentaire des agrégats analytiques.
-- **Redis** : cache-aside de lectures répétées, jamais source de vérité.
-- **Python** : ingestion, profilage, qualité, features, prévision.
-- **Dashboard web** : framework à choisir (`TBD`).
-- **Exécution** : cluster fourni par l'école ou Docker Compose (`TBD`).
+- **Redis** : cache-aside ciblé et optionnel, jamais source de vérité ; image locale non trouvée à ce jour.
+- **Python** : ingestion, profilage, qualité, conversion Parquet→échange, features, prévision.
+- **Dashboard web** : framework à choisir (`TBD`), l'apprentissage du frontend étant un objectif de l'utilisateur.
 
 ## Règle de conception
 
-Chaque technologie doit répondre à un besoin démontré. Ne pas ajouter une base, un cache ou un job distribué uniquement pour cocher une case. Ne pas présenter comme exécuté un outil qui ne l'a pas réellement été.
+Chaque technologie doit répondre à un besoin démontré. Ne pas ajouter une base, un cache ou un job distribué uniquement pour cocher une case. Ne pas présenter comme exécuté ou opérationnel un outil qui ne l'a pas réellement été.
 
 ## Dépôt distant
 
 Dépôt GitHub : [`FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform`](https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform)
 
 - Branche `main`, remote `origin` configuré.
-- Les documents de cadrage, les ADR (`docs/adr/`), les spécifications et les diagrammes Archify sont poussés sur `origin/main` (voir `git log origin/main`).
+- Les documents de cadrage, les ADR (`docs/adr/`), les spécifications et les diagrammes sont poussés sur `origin/main`.
 - Accès direct aux ADR sur GitHub : [`docs/adr/`](https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform/tree/main/docs/adr)

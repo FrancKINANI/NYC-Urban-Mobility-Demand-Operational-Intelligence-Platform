@@ -1,7 +1,17 @@
 # Data Model — Core NYC Mobility Analytics
 
-**Date:** 2026-12-15  
-**Statut :** proposition à valider avec les décisions D-05, D-06, D-07, D-14.
+**Date:** 2026-12-15 (révisé lors de la finalisation documentaire)  
+**Statut :** proposition à valider avec les décisions D-05, D-06, D-07, D-13, D-14.
+
+## 0. Couches d'enregistrement et provenance
+
+- **Brut** : ligne Parquet d'origine dans `raw/`, immuable.
+- **Harmonisé** : ligne convertie au schéma canonique dans `staging/`, sans décision de validité.
+- **Valide** : harmonisé satisfaisant les règles bloquantes (`is_valid=true`), seul agrégé.
+- **Rejeté/quarantaine** : `is_valid=false`, au moins un motif, jamais agrégé.
+- **Feature calculée** : champ dérivé déterministe (durée, vitesse, heure), documenté comme tel.
+- Chaque enregistrement conserve `source_file`, `source_row_number`, `run_id`, `schema_version` ; les agrégats conservent `run_id` et `dataset_version`.
+- Les mappers Hadoop reçoivent des enregistrements **valides sérialisés en texte** (format d'échange D-13), jamais des Parquet lus directement.
 
 ## 1. Entité Trip canonique
 
@@ -13,6 +23,8 @@ Champs issus des fichiers TLC après harmonisation :
 | `source_file` | string | fichier TLC d'origine |
 | `source_row_number` | int64 | position dans le fichier source |
 | `run_id` | string | run d'ingestion |
+| `schema_version` | string | version du schéma canonique |
+| `dataset_version` | string | version du dataset figé |
 | `pickup_datetime` | timestamp[us] | requis ; heure locale NYC sous réserve D-06 |
 | `dropoff_datetime` | timestamp[us] | requis |
 | `pickup_location_id` | int32 | requis ; 1..265 |
@@ -68,6 +80,7 @@ erDiagram
 ### 3.2 `PerformanceAggregate`
 - Clé : `(hour_start, pickup_location_id)`
 - Champs : `trip_count`, `sum_duration_min`, `mean_duration_min`, `median_duration_min` (nullable, exact seulement), `sum_distance_mi`, `mean_distance_mi`, `speed_valid_count`, `sum_speed_mph`, `mean_speed_mph`, `flagged_count`, `run_id`, `dataset_version`.
+- Le nombre de jobs/mappers/reducers produisant ces agrégats n'est pas figé dans le modèle (D-03) ; ces champs sont des contrats de sortie logiques.
 - Invariants :
   - `mean_duration_min = sum_duration_min / trip_count` (si `trip_count > 0`) ;
   - `mean_distance_mi = sum_distance_mi / trip_count` ;
@@ -95,6 +108,8 @@ Les schémas documentaires détaillés et les index candidats sont dans `docs/06
 ## 5. Règles de validation du modèle
 
 - Toute ligne `is_valid=false` n'entre dans aucun agrégat et possède au moins un motif de quarantaine.
+- `raw_rows = valid_rows + rejected_rows` est vérifié sous les conditions documentées (même périmètre, classification unique, politique explicite hors période, comptage de toute erreur de lecture) ; `flagged_rows` est inclus dans `valid_rows`.
+- `median_duration_min` reste `null` si la médiane exacte n'est pas calculée (jamais d'approximation silencieuse) ; les moyennes se dérivent de sommes et comptages (`sum/count`).
 - Toute agrégation doit pouvoir être recalculée depuis les trajets valides (réconciliation sur échantillon).
 - Les champs `run_id` et `dataset_version` sont obligatoires dans chaque document analytique.
 - Les identifiants de zone doivent exister dans le référentiel ; 264/265 sont classés explicitement.

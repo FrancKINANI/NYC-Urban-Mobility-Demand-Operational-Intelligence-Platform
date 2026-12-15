@@ -3,7 +3,7 @@
 ## 1. Principes
 
 - Aucun résultat n'est déclaré sans preuve d'exécution (commande + sortie observée).
-- Les tests de données, mappers/reducers, MongoDB, Redis, API et prévision sont séparés.
+- Les tests de données, conversion Parquet, mappers/reducers, MongoDB, Redis, API, prévision et environnement Docker sont séparés.
 - Les seuils de qualité sont configurables et versionnés avec le run.
 - Les benchmarks documentent matériel, dataset, paramètres, répétitions et méthodologie.
 
@@ -14,11 +14,19 @@
 - Contraintes durée/distance : valeurs négatives, nulles, extrêmes flaggées/quarantinées selon règles.
 - Intégrité référentielle : LocationID dans 1..265 ; zones 264/265 classées explicitement.
 - Détection des doublons (méthode documentée) et `trip_id` technique.
-- Réconciliation des comptages entre étapes : `raw_rows = valid_rows + rejected_rows`, et agrégats vs échantillon de référence.
+- Distinction explicite des couches : brut, harmonisé, valide, rejeté/quarantaine, feature calculée ; une ligne brute est classée exactement une fois.
+- Conversion Parquet → format d'échange : types, champs requis, échappement des séparateurs, déterminisme, comptage `exchange_rows`, absence de lignes invalides ou motif documenté.
+- Réconciliation des comptages entre étapes : `raw_rows = valid_rows + rejected_rows` et agrégats vs échantillon de référence.
 
-## 3. Tests Mapper / Reducer
+### Conditions de vérification de `raw_rows = valid_rows + rejected_rows`
 
-Pour chaque mapper logique :
+L'égalité n'est testable que si : même périmètre de fichiers/dataset_version ; chaque ligne brute produit exactement une ligne harmonisée classée valide **ou** rejetée avec motif ; les lignes hors période suivent une politique explicite (rejet motivé ou compteur séparé, jamais ignorées) ; les comptages sont réalisés après tout filtrage/déduplication et journalisés par fichier et par run ; une erreur de lecture échoue explicitement ou est comptée. `flagged_rows` est inclus dans `valid_rows` et ne s'y ajoute pas.
+
+## 3. Tests des transformations logiques, mappers et reducers
+
+Les responsabilités logiques (Demande, Performance, OD) sont testées indépendamment du nombre de classes mapper ou de jobs retenu (D-03).
+
+Pour chaque fonction logique de mapping :
 - entrée minimale valide ;
 - champs null/manquants ;
 - valeurs limites (durée nulle, distance nulle, vitesse extrême, zone 264/265) ;
@@ -29,9 +37,19 @@ Reducer :
 - somme de compteurs ;
 - agrégation des sommes/counts (moyenne dérivée correctement) ;
 - entrées triées par clé comme attendu ;
-- résultat stable/déterministe (formatage des nombres, ordre) ;
-- comportement sur groupe vide ou invalide ;
-- clés préfixées si le mode composite est retenu (D-03).
+- résultat stable (formatage des nombres, ordre) et tolérance documentée pour les sommes de flottants (non strictement associatives) ;
+- comportement sur groupe vide ou invalide (pas de division par zéro ; `mean_speed_mph=null` si `speed_valid_count=0`) ;
+- clés préfixées si le mode composite est retenu (D-03) ;
+- vérification que le nombre de tâches reducer est un paramètre d'exécution et ne change pas les agrégats au-delà de la tolérance documentée.
+
+## 3bis. Tests de l'environnement Docker
+
+- Démarrage de la stack (`tp-hadoop:3.5.0`, MongoDB, Redis si retenu) avec logs observés.
+- HDFS : NameNode hors safe mode, DataNode enregistré, `hdfs dfs -ls /` et écriture/lecture d'un fichier.
+- Persistance : recréation des conteneurs sans suppression des volumes → données HDFS et MongoDB conservées ; vérifier le non-reformatage du NameNode.
+- Healthchecks et ordre de démarrage ; MongoDB non exposé publiquement.
+- Test minimal de soumission d'un job Hadoop Streaming (si la Phase 2 n'est pas commencée, au moins `hadoop version` et accès au jar Streaming).
+- Ces tests doivent être réellement exécutés avant toute mention d'environnement « opérationnel ».
 
 ## 4. Tests MongoDB
 
@@ -81,10 +99,11 @@ Comparer :
 |---|---|---|---|
 | V-01 | Faisabilité des données documentée avec mesures réelles | `03-data-feasibility-report.md` + preuves JSON | **Fait** (2026-12-15) |
 | V-02 | Profilage complet de la période retenue | Rapport par fichier, nulls, distributions, doublons, zones | À faire |
+| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés | À faire |
 | V-03 | Schéma canonique et harmonisation validés | Tests de schéma sur les 3 variantes | À faire |
 | V-04 | Qualité : rejets motivés, aucune perte silencieuse | `raw_rows = valid_rows + rejected_rows` par run | À faire |
 | V-05 | Agrégats Hadoop déterministes et réconciliés | Tests fixtures + comparaison échantillon de référence | À faire |
-| V-06 | Trois responsabilités de mapping documentées et testées | Contrats + tests unitaires + contrat d'exécution D-03 | À faire |
+| V-06 | Traitements Hadoop retenus documentés et testés (sans nombre figé a priori) | Analyse D-03 + contrats + tests unitaires + architecture réellement exécutée décrite | À faire |
 | V-07 | Publication MongoDB idempotente et requêtes validées | Tests upsert + `explain` + requêtes dashboard | À faire |
 | V-08 | Cache Redis démontré avec mesures | Hit/miss, TTL, invalidation, fallback, latences | À faire |
 | V-09 | Prévision évaluée vs baseline sur split temporel | MAE/RMSE globaux et par zone, absence de leakage | À faire |

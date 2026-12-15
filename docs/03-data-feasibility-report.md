@@ -133,10 +133,10 @@ Notes :
 | `specify` | CLI Spec Kit **1.1.0** installée ; `specify init --here --non-interactive --integration opencode` exécuté sur le dépôt |
 | Java / Hadoop / HDFS | non trouvés sur le PATH |
 | `mongosh` / `redis-cli` | non trouvés sur le PATH |
-| Docker | CLI 29.10.1 présente ; `docker info` a répondu avec code 0 |
+| Docker | CLI/daemon 29.10.1 présents ; images locales inspectées : `tp-hadoop:3.5.0` (Hadoop 3.5.0, JDK 17, pseudo-distribué : `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar` présent), `apache/hadoop:3.5.0`, `mongo:8.0` et `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04` ; **aucune image Redis** ; aucun conteneur projet démarré |
 | Espace disque | 130 GB libres sur `/home` au moment de l'inspection |
 
-> Cela décrit la machine d'inspection, **pas** le cluster pédagogique. Le choix d'exécution (cluster école vs Docker pseudo-distribué) reste ouvert (D-02).
+> Cela décrit la machine d'inspection, **pas** un environnement opérationnel. **D-02 est retenue : Docker** ; l'architecture envisagée, les volumes, healthchecks et vérifications restantes sont dans `12-docker-environment.md`. Le cluster n'est pas déclaré opérationnel tant qu'un démarrage et des tests réels ne l'ont pas démontré.
 
 ## 8. Conclusion de faisabilité
 
@@ -144,12 +144,13 @@ Notes :
 1. Les 48 fichiers sont disponibles et représentent 167,86 M de lignes et 2,77 GB compressés, ce qui est compatible avec un projet pédagogique Hadoop dans un temps raisonnable si la période est confirmée.
 2. Les **3 variantes de schéma** imposent une harmonisation canonique (notamment `Airport_fee`/`airport_fee`, types entiers, `cbd_congestion_fee`).
 3. Les anomalies de qualité sont réelles et doivent être traitées par flags/quarantaine, pas ignorées.
-4. La faisabilité opérationnelle dépend de l'accès à un environnement Hadoop/HDFS et du temps disponible ; l'installation Hadoop n'est pas présente sur la machine inspectée.
+4. La faisabilité opérationnelle dépend du déploiement et du test réel de la stack Docker (Hadoop/HDFS/YARN, MongoDB, Redis éventuel) ; les images Hadoop et MongoDB sont présentes localement, mais aucun conteneur n'a été démarré ni vérifié. La configuration `tp-hadoop` est mono-nœud (RF=1), ses limites doivent être explicites.
 5. La donnée ne permet **pas** de mesurer la demande non satisfaite ni la disponibilité des taxis ; le périmètre doit rester celui de la demande observée.
 
 ## 9. Prochaine vérification requise
 
 Avant de figer les seuils et le dimensionnement :
 - profiler les 48 fichiers (schéma, nulls, bornes temporelles, zones, doublons, distributions) ;
-- confirmer l'environnement d'exécution et les ressources ;
-- valider la période retenue et le barème exact avec l'enseignant.
+- déployer et tester réellement la stack Docker (HDFS/YARN, MongoDB, Redis si retenu) et inventorier les ressources ;
+- benchmarker la conversion Parquet → format d'échange Hadoop Streaming (D-13) ;
+- valider la période retenue et le barème exact avec l'enseignant (sans inventer de contrainte).

@@ -15,9 +15,11 @@ Voir les schémas détaillés, exemples JSON et index candidats dans `docs/06-da
 
 ## Règles
 
-- Chaque document analytique porte `run_id` et `dataset_version`.
-- Publication par upsert idempotent ; un re-run du même run/version ne crée pas de doublon.
+- Chaque document analytique porte `run_id` et `dataset_version` ; les enregistrements source peuvent porter `schema_version`.
+- Publication par upsert idempotent sur la clé logique ; un re-run du même run/version ne crée pas de doublon.
+- **Versionnement des résultats** : un nouveau `dataset_version` ou `model_version` ne doit pas écraser silencieusement une version publiée ; la version active est identifiable et exposée par l'API/dashboard.
 - `median_duration_min` est nullable et ne doit être renseignée que si une méthode exacte est implémentée (D-07).
 - Les index candidats sont à valider par `explain` (D-08).
 - `predicted_pickups >= 0` ; les prévisions portent `model_version`.
 - Les types/noms de champs doivent rester cohérents avec `data-model.md` et l'API.
+- Requêtes attendues (à couvrir par les index et `explain`) : overview par période/borough, séries demande/performance par zone et période, top flux OD, prévisions par zone/modèle, métadonnées du dernier run réussi.

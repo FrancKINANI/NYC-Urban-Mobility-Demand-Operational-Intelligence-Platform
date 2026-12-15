@@ -1,6 +1,6 @@
 # Contrat API
 
-**Statut :** proposé ; framework à choisir (D-09). Détails et exemples dans `docs/06-data-schemas-and-api.md`.
+**Statut :** proposé ; framework API et dashboard à choisir (D-09, ne pas verrouiller le frontend prématurément). Détails et exemples dans `docs/06-data-schemas-and-api.md`.
 
 ## Endpoints
 
@@ -12,7 +12,7 @@
 | GET | `/api/v1/analytics/overview` | `from`, `to`, `borough` | Oui |
 | GET | `/api/v1/analytics/demand` | `from`, `to`, `zone_id`, `borough`, `granularity` | Oui |
 | GET | `/api/v1/analytics/performance` | `from`, `to`, `zone_id`, `borough`, `granularity` | Oui |
-| GET | `/api/v1/analytics/od-flows` | `from`, `to`, `origin_zone_id`, `dest_zone_id`, `limit` | Oui |
+| GET | `/api/v1/analytics/od-flows` | `from`, `to`, `origin_zone_id`, `dest_zone_id`, `limit`, `page` | Oui |
 | GET | `/api/v1/analytics/forecast` | `from`, `to`, `zone_id`, `model_version` | Oui |
 
 ## Enveloppe de réponse
@@ -40,7 +40,7 @@
 - `from`, `to` : dates ISO valides, `from <= to`, plage maximale bornée (valeur `TBD`).
 - `zone_id`, `origin_zone_id`, `dest_zone_id` : entier 1..265 existant dans le référentiel.
 - `granularity` : liste blanche (`hour`, `day`) ; sinon 400.
-- `limit` : entier borné (ex. 1..1000) ; sinon 400.
+- `limit` : entier borné (valeur exacte à fixer au moment du choix API ; ex. 1..1000) ; `page` entier >= 1 ; sinon 400.
 - `borough` : valeur normalisée issue du référentiel ; sinon 400.
 - Erreurs : JSON `{ "error": { "code": "...", "message": "...", "details": {} } }` avec HTTP 400/404/503.
 
@@ -48,6 +48,8 @@
 
 - Ne jamais exposer une réponse sans avertissement « demande observée ».
 - Les agrégations de moyennes sur plusieurs heures utilisent sommes/counts, pas moyenne de moyennes.
-- `meta.cached` reflète réellement l'origine de la réponse (Redis ou MongoDB).
+- `meta.cached` reflète réellement l'origine de la réponse (Redis ou MongoDB) ; sans Redis ou en cas d'échec Redis, la réponse provient de MongoDB avec `cached=false`.
+- `meta` porte aussi la provenance : `dataset_version`, `run_id`, `timezone`, `data_period`, `warnings`.
 - Les réponses doivent être déterministes pour les mêmes filtres et la même version de données.
+- La pagination est bornée ; les erreurs sont structurées (400/404/503).
 - Aucun accès direct du dashboard à MongoDB/Redis : tout passe par l'API.

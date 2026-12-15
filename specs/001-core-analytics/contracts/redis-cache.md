@@ -1,6 +1,6 @@
 # Contrat Redis — Cache-aside
 
-**Statut :** proposé ; TTL et politique d'invalidation à figer (D-10).
+**Statut :** proposé ; TTL, politique d'invalidation et disponibilité de Redis à confirmer (D-10). Redis est un cache optionnel ciblé, jamais la source de vérité et jamais indispensable à toutes les requêtes. Aucune image Redis locale n'a été trouvée le 2026-12-15.
 
 ## Pattern de clé
 
@@ -43,6 +43,8 @@ nyc-mob:yellow_2022_2025_v001:forecast:model=model_v1:zone=161:from=2025-02-01:t
 5. **Fallback :** si Redis est indisponible, lire MongoDB et répondre `cached=false` ; journaliser l'incident sans faire échouer la requête.
 6. **Sécurité :** pas d'exposition publique ; credentials via variables d'environnement.
 7. **Observabilité :** exposer/mesurer `cache_hit`, `cache_miss`, latence, erreurs Redis.
+8. **Périmètre :** le cache ne s'applique qu'aux endpoints répétés/coûteux ; les endpoints simples lisent directement MongoDB. L'API et le dashboard restent fonctionnels sans Redis.
+9. **Honnêteté :** si Redis est indisponible ou n'apporte aucun bénéfice mesuré, le consigner et reconsidérer le cache, sans simuler de gain.
 
 ## Tests
 

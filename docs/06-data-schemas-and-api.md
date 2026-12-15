@@ -1,6 +1,6 @@
 # Schémas de données, clés Redis et contrat API
 
-Ce document définit les schémas cibles **proposés**. Les index, la TTL Redis et les framework API restent à valider (D-08, D-10, D-09).
+Ce document définit les schémas cibles **proposés**. Les index, la TTL Redis et les frameworks API/dashboard restent à valider (D-08, D-10, D-09). Redis est un cache optionnel : le fonctionnement des requêtes ne doit pas en dépendre.
 
 Schémas Archify associés :
 - Modèle documentaire MongoDB : [SVG](../diagrams/mongodb-collections.svg) · HTML interactif local dans `.archify/` (ignoré par Git) · source JSON locale dans `.archify/`
@@ -176,6 +176,8 @@ Valeur JSON contenant la réponse API et des métadonnées :
 - **Isolation :** les paramètres sont normalisés (tri, format de dates, minuscules) avant construction de la clé.
 - **Fallback :** si Redis est indisponible, l'API lit MongoDB et retourne `cached: false` ; ne pas faire échouer la requête.
 - **Métriques :** exposer/mesurer `cache_hit`, `cache_miss`, latence cache vs MongoDB, taux d'erreur Redis.
+- **Non-indispensabilité :** les endpoints simples ou peu sollicités lisent directement MongoDB ; le dashboard reste fonctionnel sans Redis.
+- **Disponibilité :** aucune image Redis locale n'a été trouvée le 2026-12-15 ; l'usage et l'environnement Redis restent à confirmer (D-10).
 - **Sécurité :** Redis non exposé publiquement ; mot de passe via variables d'environnement si déployé.
 
 ## 3. Contrat API proposé
