@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant U as Dashboard
+    participant API as Backend API
+    participant R as Redis
+    participant M as MongoDB
+    U->>API: GET /api/v1/analytics/demand?zone=161&from=...&to=...
+    API->>API: Validate & normalize params
+    API->>R: GET versioned cache key
+    alt Cache hit
+        R-->>API: Cached payload
+        API-->>U: 200 JSON (meta.cached=true)
+    else Cache miss / Redis unavailable
+        API->>M: Query aggregate collection (run_id/dataset_version)
+        M-->>API: Aggregated result
+        API->>R: SET key with TTL (if Redis available)
+        API-->>U: 200 JSON (meta.cached=false)
+    end
+    Note over API,R: New dataset_version → new keys / invalidation

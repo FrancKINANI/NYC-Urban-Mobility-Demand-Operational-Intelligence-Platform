@@ -1,0 +1,101 @@
+# Data Model — Core NYC Mobility Analytics
+
+**Date:** 2026-12-15  
+**Statut :** proposition à valider avec les décisions D-05, D-06, D-07, D-14.
+
+## 1. Entité Trip canonique
+
+Champs issus des fichiers TLC après harmonisation :
+
+| Champ | Type | Contrainte / note |
+|---|---|---|
+| `trip_id` | string | identifiant technique déterministe (stratégie D-14) |
+| `source_file` | string | fichier TLC d'origine |
+| `source_row_number` | int64 | position dans le fichier source |
+| `run_id` | string | run d'ingestion |
+| `pickup_datetime` | timestamp[us] | requis ; heure locale NYC sous réserve D-06 |
+| `dropoff_datetime` | timestamp[us] | requis |
+| `pickup_location_id` | int32 | requis ; 1..265 |
+| `dropoff_location_id` | int32 | requis ; 1..265 |
+| `trip_distance_mi` | double | requis pour performance ; >= 0 |
+| `duration_minutes` | double | dérivé : `(dropoff - pickup)` en minutes |
+| `estimated_speed_mph` | double nullable | dérivé si durée > 0 |
+| `pickup_hour` | timestamp | bucket horaire dérivé |
+| `pickup_date` | date | dérivé |
+| `pickup_dow` | int8 | 0..6 (convention à documenter) |
+| `pickup_month` | int8 | 1..12 |
+| `passenger_count` | int32 nullable | non requis |
+| `vendor_id` | int32 nullable | harmonisé |
+| `ratecode_id` | int32 nullable | harmonisé |
+| `store_and_fwd_flag` | string nullable | harmonisé |
+| `payment_type` | int32 nullable | hors KPI cœur |
+| `fare_amount` | double nullable | hors KPI cœur |
+| `extra` | double nullable | hors KPI cœur |
+| `mta_tax` | double nullable | hors KPI cœur |
+| `tip_amount` | double nullable | hors KPI cœur |
+| `tolls_amount` | double nullable | hors KPI cœur |
+| `improvement_surcharge` | double nullable | hors KPI cœur |
+| `total_amount` | double nullable | hors KPI cœur |
+| `congestion_surcharge` | double nullable | hors KPI cœur |
+| `airport_fee` | double nullable | `Airport_fee` harmonisé |
+| `cbd_congestion_fee` | double nullable | 2025+ ; null sinon ; hors KPI cœur |
+| `quality_flags` | list<string> | codes de flags (voir docs/04) |
+| `is_valid` | bool | règles bloquantes |
+
+## 2. Relation Trip → Agrégats
+
+```mermaid
+erDiagram
+    TRIP_RECORD }o--|| ZONE : pickup_location_id
+    TRIP_RECORD }o--|| ZONE : dropoff_location_id
+    TRIP_RECORD }o--o{ DEMAND_HOURLY_ZONE : aggregates_to
+    TRIP_RECORD }o--o{ PERFORMANCE_HOURLY_ZONE : aggregates_to
+    TRIP_RECORD }o--o{ OD_FLOWS : aggregates_to
+    PIPELINE_RUN ||--o{ TRIP_RECORD : processes
+    PIPELINE_RUN ||--o{ DEMAND_HOURLY_ZONE : produces
+    PIPELINE_RUN ||--o{ PERFORMANCE_HOURLY_ZONE : produces
+    PIPELINE_RUN ||--o{ OD_FLOWS : produces
+    PIPELINE_RUN ||--o{ FORECAST_HOURLY_ZONE : produces
+```
+
+## 3. Agrégats
+
+### 3.1 `DemandAggregate`
+- Clé : `(hour_start, pickup_location_id)`
+- Champs : `pickup_count`, `run_id`, `dataset_version`
+- Source : trajets `is_valid=true`.
+
+### 3.2 `PerformanceAggregate`
+- Clé : `(hour_start, pickup_location_id)`
+- Champs : `trip_count`, `sum_duration_min`, `mean_duration_min`, `median_duration_min` (nullable, exact seulement), `sum_distance_mi`, `mean_distance_mi`, `speed_valid_count`, `sum_speed_mph`, `mean_speed_mph`, `flagged_count`, `run_id`, `dataset_version`.
+- Invariants :
+  - `mean_duration_min = sum_duration_min / trip_count` (si `trip_count > 0`) ;
+  - `mean_distance_mi = sum_distance_mi / trip_count` ;
+  - `mean_speed_mph = sum_speed_mph / speed_valid_count` (si `speed_valid_count > 0`) ;
+  - pas de moyenne de moyennes lors d'un rollup.
+
+### 3.3 `OdFlowAggregate`
+- Clé : `(period_start, period_grain, pickup_location_id, dropoff_location_id)`
+- Champs : `trip_count`, `run_id`, `dataset_version`.
+- `period_grain` proposé : `day` (D-07).
+
+### 3.4 `ForecastRecord`
+- Clé : `(model_version, target_hour, pickup_location_id)`
+- Champs : `predicted_pickups`, `run_id`, `dataset_version`, métadonnées d'entraînement dans le run.
+- Contrainte : `predicted_pickups >= 0` ; l'horizon et les zones couvertes sont documentés par le run.
+
+## 4. Entités de service (MongoDB / Redis)
+
+- `PipelineRun` : `run_id`, `dataset_version`, dates, statut, comptages, version code, config hash.
+- `Zone` : `location_id`, `borough`, `zone`, `service_zone`.
+- `CacheEntry` : clé Redis versionnée + valeur JSON (`cached_at`, `dataset_version`, `run_id`, `payload`), TTL configurable.
+
+Les schémas documentaires détaillés et les index candidats sont dans `docs/06-data-schemas-and-api.md` et `contracts/mongodb-collections.md`.
+
+## 5. Règles de validation du modèle
+
+- Toute ligne `is_valid=false` n'entre dans aucun agrégat et possède au moins un motif de quarantaine.
+- Toute agrégation doit pouvoir être recalculée depuis les trajets valides (réconciliation sur échantillon).
+- Les champs `run_id` et `dataset_version` sont obligatoires dans chaque document analytique.
+- Les identifiants de zone doivent exister dans le référentiel ; 264/265 sont classés explicitement.
+- Les dates/heures sont cohérentes avec la politique de fuseau retenue (D-06).

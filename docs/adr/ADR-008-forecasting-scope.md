@@ -1,0 +1,45 @@
+# ADR-008 — Prévision de la demande observée
+
+- **Status:** Proposed
+- **Date:** 2026-12-15
+- **Décision liée :** D-11
+
+## Contexte
+
+Le projet a une ambition descriptive et prédictive. Le temps, la qualité des données et le risque de leakage imposent un périmètre maîtrisé. La cible doit rester cohérente avec ADR-002 : on prévoit des pickups observés, pas une demande latente.
+
+## Décision proposée
+
+- **Cible :** nombre de pickups observés par zone `z` et heure `t` :
+  `y(z,t) = count(trajets valides où PULocationID=z et pickup_hour=t)`.
+- **Baseline d'abord :** même heure la veille (`t-24h`) et/ou moyenne historique par zone × heure × jour de semaine ; choisir et documenter la baseline avant tout modèle.
+- **Modèle candidat :** à sélectionner après analyse des séries et évaluation de la baseline (régression, arbre boosting ou série temporelle). Aucun modèle n'est figé ici.
+- **Validation :** split chronologique strict train/validation/test ; aucune séparation aléatoire ; features calculées uniquement avec le passé.
+- **Métriques :** MAE et RMSE globales et par zone ; MAPE évitée ou complétée lorsque les volumes peuvent être nuls.
+- **Publication :** `forecast_hourly_zone` avec `model_version`, `run_id`, `dataset_version`.
+
+L'horizon de prévision, la couverture minimale des zones et le modèle candidat restent ouverts (D-11).
+
+## Justification
+
+- Cible alignée sur les données observées et sur les agrégats existants.
+- La baseline naïve est indispensable pour juger si un modèle apporte de la valeur.
+- Le split chronologique évite une évaluation optimiste irréaliste.
+- Granularité horaire × zone utile pour le dashboard et cohérente avec `demand_hourly_zone`.
+
+## Conséquences
+
+- Nécessité d'un historique suffisant par zone ; les zones à faible volume seront bruitées.
+- Les prévisions ne prétendent pas prévoir la demande totale ou la disponibilité des taxis.
+- Le pipeline de prévision dépend des agrégats de demande validés.
+- Les résultats doivent être présentés avec leurs limites et par zone.
+
+## Alternatives
+
+- Prévision globale toutes zones : trop grossière pour la décision opérationnelle par zone.
+- Modèle profond complexe d'emblée : coûteux et non justifié avant la baseline.
+- Prévision de la demande non satisfaite : impossible avec la source (ADR-002).
+
+## Questions ouvertes
+
+D-11 (modèle, horizon, zones), D-06 (fuseau/DST), D-01 (période).

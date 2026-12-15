@@ -1,0 +1,23 @@
+flowchart LR
+    Raw["Raw TLC records"] --> Normalize["Normalize schema & timezone<br/>(D-06)"]
+    Normalize --> Quality{"Quality rules<br/>(D-05)"}
+    Quality -->|valid| Clean["Clean records + flags"]
+    Quality -->|rejected| Quarantine["Quarantine + reason"]
+    Clean --> Features["Trip/time features"]
+    Features --> Exchange["Exchange for Hadoop Streaming"]
+    Exchange --> Demand["Demand aggregate"]
+    Exchange --> Perf["Performance aggregate"]
+    Exchange --> OD["OD flow aggregate"]
+    Demand --> Reduce["Reduce / consolidate"]
+    Perf --> Reduce
+    OD --> Reduce
+    Reduce --> HDFS[("HDFS aggregates/")]
+    HDFS --> Mongo[("MongoDB")]
+    Mongo --> API["API"]
+    API <--> Redis[("Redis cache")]
+    API --> UI["Dashboard"]
+    HDFS --> Forecast["Forecast pipeline"]
+    Forecast --> Mongo
+    Clean --> Manifest["Run manifest + metrics"]
+    Quarantine --> Manifest
+    Reduce --> Manifest

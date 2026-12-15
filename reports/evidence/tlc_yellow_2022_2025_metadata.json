@@ -1,0 +1,338 @@
+[
+  {
+    "month": "2022-01",
+    "size": 38139949,
+    "rows": 2463931,
+    "uncompressed": 66612116,
+    "compressed_chunks": 38127342
+  },
+  {
+    "month": "2022-02",
+    "size": 45616512,
+    "rows": 2979431,
+    "uncompressed": 79728408,
+    "compressed_chunks": 45603905
+  },
+  {
+    "month": "2022-03",
+    "size": 55682369,
+    "rows": 3627882,
+    "uncompressed": 97971989,
+    "compressed_chunks": 55669760
+  },
+  {
+    "month": "2022-04",
+    "size": 55222692,
+    "rows": 3599920,
+    "uncompressed": 97049764,
+    "compressed_chunks": 55210085
+  },
+  {
+    "month": "2022-05",
+    "size": 55558821,
+    "rows": 3588295,
+    "uncompressed": 97634357,
+    "compressed_chunks": 55546214
+  },
+  {
+    "month": "2022-06",
+    "size": 55365184,
+    "rows": 3558124,
+    "uncompressed": 96754742,
+    "compressed_chunks": 55352577
+  },
+  {
+    "month": "2022-07",
+    "size": 49367712,
+    "rows": 3174394,
+    "uncompressed": 86666764,
+    "compressed_chunks": 49355105
+  },
+  {
+    "month": "2022-08",
+    "size": 49717159,
+    "rows": 3152677,
+    "uncompressed": 86177730,
+    "compressed_chunks": 49704550
+  },
+  {
+    "month": "2022-09",
+    "size": 49619957,
+    "rows": 3183767,
+    "uncompressed": 86766247,
+    "compressed_chunks": 49607350
+  },
+  {
+    "month": "2022-10",
+    "size": 57061938,
+    "rows": 3675411,
+    "uncompressed": 100376553,
+    "compressed_chunks": 57049331
+  },
+  {
+    "month": "2022-11",
+    "size": 50106631,
+    "rows": 3252717,
+    "uncompressed": 88124128,
+    "compressed_chunks": 50094022
+  },
+  {
+    "month": "2022-12",
+    "size": 53640739,
+    "rows": 3399549,
+    "uncompressed": 92990688,
+    "compressed_chunks": 53628130
+  },
+  {
+    "month": "2023-01",
+    "size": 47673370,
+    "rows": 3066766,
+    "uncompressed": 83210720,
+    "compressed_chunks": 47660763
+  },
+  {
+    "month": "2023-02",
+    "size": 47748012,
+    "rows": 2913955,
+    "uncompressed": 78879022,
+    "compressed_chunks": 47743063
+  },
+  {
+    "month": "2023-03",
+    "size": 56127762,
+    "rows": 3403766,
+    "uncompressed": 93087981,
+    "compressed_chunks": 56122810
+  },
+  {
+    "month": "2023-04",
+    "size": 54222699,
+    "rows": 3288250,
+    "uncompressed": 90083615,
+    "compressed_chunks": 54217749
+  },
+  {
+    "month": "2023-05",
+    "size": 58654627,
+    "rows": 3513649,
+    "uncompressed": 96187104,
+    "compressed_chunks": 58649677
+  },
+  {
+    "month": "2023-06",
+    "size": 54999465,
+    "rows": 3307234,
+    "uncompressed": 90715880,
+    "compressed_chunks": 54994513
+  },
+  {
+    "month": "2023-07",
+    "size": 48361828,
+    "rows": 2907108,
+    "uncompressed": 80265307,
+    "compressed_chunks": 48356878
+  },
+  {
+    "month": "2023-08",
+    "size": 48152353,
+    "rows": 2824209,
+    "uncompressed": 75877168,
+    "compressed_chunks": 48141820
+  },
+  {
+    "month": "2023-09",
+    "size": 47895515,
+    "rows": 2846722,
+    "uncompressed": 75669719,
+    "compressed_chunks": 47884982
+  },
+  {
+    "month": "2023-10",
+    "size": 59009059,
+    "rows": 3522285,
+    "uncompressed": 92848873,
+    "compressed_chunks": 58995714
+  },
+  {
+    "month": "2023-11",
+    "size": 56094653,
+    "rows": 3339715,
+    "uncompressed": 88271816,
+    "compressed_chunks": 56081326
+  },
+  {
+    "month": "2023-12",
+    "size": 56804275,
+    "rows": 3376567,
+    "uncompressed": 89473444,
+    "compressed_chunks": 56790946
+  },
+  {
+    "month": "2024-01",
+    "size": 49961641,
+    "rows": 2964624,
+    "uncompressed": 78840292,
+    "compressed_chunks": 49951108
+  },
+  {
+    "month": "2024-02",
+    "size": 50349284,
+    "rows": 3007526,
+    "uncompressed": 79498098,
+    "compressed_chunks": 50338751
+  },
+  {
+    "month": "2024-03",
+    "size": 60078280,
+    "rows": 3582628,
+    "uncompressed": 94843368,
+    "compressed_chunks": 60064963
+  },
+  {
+    "month": "2024-04",
+    "size": 59133625,
+    "rows": 3514289,
+    "uncompressed": 93425684,
+    "compressed_chunks": 59120336
+  },
+  {
+    "month": "2024-05",
+    "size": 62553128,
+    "rows": 3723833,
+    "uncompressed": 98025123,
+    "compressed_chunks": 62539785
+  },
+  {
+    "month": "2024-06",
+    "size": 59859922,
+    "rows": 3539193,
+    "uncompressed": 94253610,
+    "compressed_chunks": 59846633
+  },
+  {
+    "month": "2024-07",
+    "size": 52299432,
+    "rows": 3076903,
+    "uncompressed": 82159687,
+    "compressed_chunks": 52288895
+  },
+  {
+    "month": "2024-08",
+    "size": 51067350,
+    "rows": 2979183,
+    "uncompressed": 79864507,
+    "compressed_chunks": 51052267
+  },
+  {
+    "month": "2024-09",
+    "size": 61170186,
+    "rows": 3633030,
+    "uncompressed": 96555479,
+    "compressed_chunks": 61150821
+  },
+  {
+    "month": "2024-10",
+    "size": 64346071,
+    "rows": 3833771,
+    "uncompressed": 100897424,
+    "compressed_chunks": 64326670
+  },
+  {
+    "month": "2024-11",
+    "size": 60658709,
+    "rows": 3646369,
+    "uncompressed": 95629461,
+    "compressed_chunks": 60639322
+  },
+  {
+    "month": "2024-12",
+    "size": 61524085,
+    "rows": 3668371,
+    "uncompressed": 96620036,
+    "compressed_chunks": 61504694
+  },
+  {
+    "month": "2025-01",
+    "size": 59158238,
+    "rows": 3475226,
+    "uncompressed": 92602414,
+    "compressed_chunks": 59138125
+  },
+  {
+    "month": "2025-02",
+    "size": 60343086,
+    "rows": 3577543,
+    "uncompressed": 94223289,
+    "compressed_chunks": 60322975
+  },
+  {
+    "month": "2025-03",
+    "size": 69964745,
+    "rows": 4145257,
+    "uncompressed": 109555104,
+    "compressed_chunks": 69944276
+  },
+  {
+    "month": "2025-04",
+    "size": 67352824,
+    "rows": 3970553,
+    "uncompressed": 105175996,
+    "compressed_chunks": 67332361
+  },
+  {
+    "month": "2025-05",
+    "size": 77837865,
+    "rows": 4591845,
+    "uncompressed": 120747090,
+    "compressed_chunks": 77813188
+  },
+  {
+    "month": "2025-06",
+    "size": 73542954,
+    "rows": 4322960,
+    "uncompressed": 114898059,
+    "compressed_chunks": 73518647
+  },
+  {
+    "month": "2025-07",
+    "size": 66943728,
+    "rows": 3898963,
+    "uncompressed": 103913541,
+    "compressed_chunks": 66923607
+  },
+  {
+    "month": "2025-08",
+    "size": 62293743,
+    "rows": 3574091,
+    "uncompressed": 96060109,
+    "compressed_chunks": 62273638
+  },
+  {
+    "month": "2025-09",
+    "size": 72432945,
+    "rows": 4251015,
+    "uncompressed": 113250703,
+    "compressed_chunks": 72408328
+  },
+  {
+    "month": "2025-10",
+    "size": 75267589,
+    "rows": 4428699,
+    "uncompressed": 116964054,
+    "compressed_chunks": 75242914
+  },
+  {
+    "month": "2025-11",
+    "size": 71134255,
+    "rows": 4181444,
+    "uncompressed": 110518249,
+    "compressed_chunks": 71113800
+  },
+  {
+    "month": "2025-12",
+    "size": 73701327,
+    "rows": 4305006,
+    "uncompressed": 114319979,
+    "compressed_chunks": 73677024
+  }
+]

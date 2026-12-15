@@ -1,0 +1,46 @@
+# Specification Quality Checklist — 001-core-analytics
+
+**Purpose:** Vérifier la qualité de la spécification avant planification/implémentation.  
+**Created:** 2026-12-15  
+**Feature:** `specs/001-core-analytics/spec.md`
+
+## Content Quality
+
+- [x] No implementation details leaked into business requirements (les choix techniques sont dans plan/ADR/contracts).
+- [x] Focused on user value and business needs (demande observée, performance, flux OD, prévision).
+- [x] Written for non-technical stakeholders where possible (glossaire et définitions fournis).
+- [x] All mandatory sections completed (User Scenarios, Requirements, Success Criteria).
+
+## Requirement Completeness
+
+- [x] No [NEEDS CLARIFICATION] markers remain in the spec body; open decisions are tracked explicitly in `docs/10-open-decisions-and-risks.md`.
+- [x] Requirements are testable and unambiguous (FR-001..FR-020, NFR-001..NFR-008).
+- [x] Success criteria are measurable (SC-001..SC-010).
+- [x] Success criteria are technology-agnostic where appropriate (les technologies imposées par le cours restent dans les contraintes).
+- [x] All acceptance scenarios are defined (US1–US4).
+- [x] Edge cases are identified (variantes de schéma, timestamps hors période, durées nulles, zones 264/265, cache, prévision).
+- [x] Scope is clearly bounded (in/out of scope, hors demande non satisfaite).
+- [x] Dependencies and assumptions identified.
+
+## Feature Readiness
+
+- [x] All functional requirements have clear acceptance criteria or reference contracts.
+- [x] User scenarios cover primary flows (Demand, Performance, OD/cache, Forecast).
+- [x] Feature meets measurable outcomes defined in Success Criteria.
+- [x] Honest interpretation boundary documented (demande observée ≠ demande non satisfaite).
+
+## Open Items (blocking before implementation)
+
+- [ ] D-01 période finale validée.
+- [ ] D-02 environnement d'exécution validé.
+- [ ] D-03 orchestration 3 mappers + reducer validée avec le professeur.
+- [ ] D-05/D-06 seuils qualité et politique temporelle validés.
+- [ ] D-07/D-08 grain performance/médiane et index MongoDB validés.
+- [ ] D-09/D-10 framework API/UI et TTL Redis décidés.
+- [ ] D-11 modèle, horizon et zones de prévision décidés.
+- [ ] T011 profilage complet des fichiers réalisé (`reports/data-profile-<date>.md`).
+
+## Notes
+
+- La faisabilité des données est vérifiée sur métadonnées + 3 fichiers complets ; le profilage complet reste une tâche ouverte.
+- Aucune commande Spec Kit interactive n'a été exécutée ; les artefacts sont rédigés à partir des templates installés.

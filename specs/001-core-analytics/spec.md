@@ -1,0 +1,171 @@
+# Feature Specification: Core NYC Mobility Analytics (Demand-Performance)
+
+**Feature Branch:** `001-core-analytics`
+
+**Created:** 2026-12-15
+
+**Status:** Draft — pending data profiling and open decisions
+
+**Input:** Projet Big Data & NoSQL — exploiter NYC TLC Yellow Taxi pour analyser la demande observée et la performance des trajets, avec HDFS, Hadoop Streaming, MongoDB et Redis.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 — Analyser la demande observée par zone et période (Priority: P1)
+
+En tant qu'analyste mobilité, je veux ingérer les trajets Yellow Taxi, contrôler leur qualité et obtenir des volumes de pickups observés par zone et par heure afin d'identifier les zones et créneaux les plus actifs et leurs variations.
+
+**Why this priority:** C'est le cœur du périmètre Demand-Performance et la base de la prévision. Sans agrégats de demande fiables, le reste n'a pas de valeur.
+
+**Independent Test:** Sur un jeu de fixtures réduit, exécuter l'ingestion, la qualité et l'agrégation de demande ; vérifier que les comptages horaires par zone correspondent à un calcul manuel et que les lignes invalides sont en quarantaine avec motif.
+
+**Acceptance Scenarios:**
+
+1. **Given** un fichier TLC conforme à l'une des 3 variantes de schéma, **When** l'ingestion et l'harmonisation s'exécutent, **Then** les colonnes canoniques sont produites avec les types attendus et `airport_fee` normalisé.
+2. **Given** un trajet valide avec `PULocationID=161` et pickup à `2025-01-01T08:15:00`, **When** le mapper Demand et le reducer s'exécutent, **Then** le compteur `(2025-01-01T08:00, 161)` est incrémenté de 1.
+3. **Given** une ligne avec dropoff antérieur au pickup, **When** le contrôle qualité s'exécute, **Then** la ligne est mise en quarantaine avec le motif correspondant et n'entre dans aucun agrégat.
+4. **Given** un run terminé, **When** je consulte les métadonnées, **Then** `run_id`, `dataset_version`, le nombre de lignes lues/valides/rejetées et la période des données sont disponibles.
+
+---
+
+### User Story 2 — Mesurer la performance opérationnelle des trajets (Priority: P1)
+
+En tant qu'analyste mobilité, je veux calculer des durées, distances et vitesses estimées par zone et période, avec des flags d'anomalies, afin de repérer les zones/périodes atypiques sans confondre corrélation et cause.
+
+**Why this priority:** Le second axe du périmètre Demand-Performance ; nécessaire pour interpréter les conditions de déplacement observées.
+
+**Independent Test:** Sur un jeu de fixtures, exécuter le mapper Performance et le reducer ; vérifier `trip_count`, `sum_duration_min`, `mean_duration_min`, `sum_distance_mi`, `mean_distance_mi`, `speed_valid_count`, `sum_speed_mph`, `mean_speed_mph`, `flagged_count` contre un calcul de référence.
+
+**Acceptance Scenarios:**
+
+1. **Given** deux trajets valides dans la même zone/heure avec durées 10 et 20 min, **When** la réduction s'exécute, **Then** `trip_count=2`, `sum_duration_min=30`, `mean_duration_min=15`.
+2. **Given** un trajet avec durée nulle, **When** la qualité s'exécute, **Then** il est traité selon la règle D-05 (quarantaine ou flag) et n'est pas utilisé pour calculer une vitesse.
+3. **Given** un trajet avec vitesse > 100 mph, **When** la qualité s'exécute, **Then** un flag `EXTREME_SPEED` est posé selon le seuil retenu et le trajet reste traçable.
+4. **Given** une période multi-heures, **When** l'API calcule une moyenne, **Then** elle utilise `sum / count` et non la moyenne des moyennes.
+
+---
+
+### User Story 3 — Explorer les flux OD et servir les analyses avec cache Redis (Priority: P2)
+
+En tant qu'analyste ou responsable opérations, je veux consulter les flux origine-destination et des synthèses par période via une API/dashboard rapide, avec un cache Redis pour les requêtes répétées, afin d'explorer les données sans surcharger MongoDB.
+
+**Why this priority:** Complète la lecture métier (flux OD) et démontre le rôle de Redis exigé par le cours, sans bloquer le MVP demande/performance.
+
+**Independent Test:** Sur des agrégats de fixtures publiés dans MongoDB, appeler deux fois le même endpoint avec les mêmes paramètres ; vérifier cache miss puis hit, TTL, clé distincte pour des paramètres différents et fallback si Redis est indisponible.
+
+**Acceptance Scenarios:**
+
+1. **Given** un couple origine-destination avec 3 trajets valides dans la même journée, **When** l'agrégation OD s'exécute, **Then** `od_flows` contient un document avec `trip_count=3`.
+2. **Given** un endpoint analytique et des paramètres valides, **When** la première requête passe, **Then** la réponse provient de MongoDB avec `cached=false` et la clé Redis est remplie.
+3. **Given** les mêmes paramètres dans le TTL, **When** la seconde requête passe, **Then** la réponse est servie par Redis avec `cached=true`.
+4. **Given** Redis indisponible, **When** une requête arrive, **Then** l'API répond depuis MongoDB avec `cached=false` sans erreur 5xx.
+
+---
+
+### User Story 4 — Prévoir les pickups horaires observés par zone (Priority: P2)
+
+En tant que responsable opérations, je veux visualiser une prévision du volume de pickups observés par zone et par heure, comparée à une baseline naïve, afin d'anticiper les périodes de forte activité observée.
+
+**Why this priority:** Valeur ajoutée analytique, mais dépend d'agrégats de demande fiables et d'un historique suffisant ; ne doit pas précéder le pipeline de base.
+
+**Independent Test:** Construire une série horaire par zone, évaluer la baseline et un modèle candidat sur un split chronologique, et vérifier MAE/RMSE sans leakage.
+
+**Acceptance Scenarios:**
+
+1. **Given** un historique horaire par zone, **When** le split est créé, **Then** toutes les dates d'entraînement précèdent les dates de validation, qui précèdent le test.
+2. **Given** une baseline naïve et un modèle candidat, **When** l'évaluation s'exécute sur le même holdout, **Then** MAE et RMSE globales et par zone sont rapportées.
+3. **Given** une prévision publiée, **When** je consulte `forecast_hourly_zone`, **Then** chaque document contient `target_hour`, `pickup_location_id`, `predicted_pickups`, `model_version`, `run_id` et `dataset_version`.
+4. **Given** une zone à très faible volume, **When** les métriques sont calculées, **Then** le comportement (exclusion ou avertissement) est documenté et les métriques non définies (division par zéro) ne sont pas inventées.
+
+---
+
+### Edge Cases
+
+- Fichier d'un millésime avec colonne `Airport_fee` ou absence de `cbd_congestion_fee`.
+- Ligne avec timestamp de pickup ou dropoff null / hors période cible (dates 2002/2008 observées).
+- Durée nulle ou négative, distance nulle ou négative, vitesse extrême.
+- LocationID absent du lookup ou égal à 264/265 (Unknown / Outside NYC).
+- `passenger_count` null (nombreux cas observés).
+- Groupe de clé vide ou sans trajets valides.
+- Requête API avec dates inversées, plage trop large, zone inexistante, granularité invalide.
+- Cache Redis indisponible ou clé expirée/TTL ; nouveau `dataset_version` publié.
+- Prévision avec volumes nuls (MAPE indéfini) ou historique insuffisant.
+- Données atypiques non supprimées silencieusement.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001:** Le système doit ingérer les fichiers TLC Yellow Taxi retenus (Parquet) et le Taxi Zone Lookup dans HDFS `raw/` / `reference/` sans modifier les originaux.
+- **FR-002:** Le système doit harmoniser les 3 variantes de schéma vers le schéma canonique documenté.
+- **FR-003:** Le système doit profiler les fichiers (lignes, nulls, bornes temporelles, zones, distributions) et produire un rapport versionné.
+- **FR-004:** Le système doit appliquer des règles de qualité configurables, poser des flags non bloquants et écrire les lignes rejetées en quarantaine avec motif.
+- **FR-005:** Le système doit journaliser pour chaque run : `run_id`, `dataset_version`, fichiers source, comptages lus/valides/flaggés/rejetés, paramètres et statut.
+- **FR-006:** Le système doit calculer le volume de pickups observés par zone et heure (`demand_hourly_zone`).
+- **FR-007:** Le système doit calculer les métriques de durée, distance et vitesse estimée par zone et heure (`performance_hourly_zone`) à partir de sommes et comptages.
+- **FR-008:** Le système doit calculer les flux origine-destination par période (`od_flows`).
+- **FR-009:** Le système doit exécuter les traitements distribués via Hadoop Streaming avec trois responsabilités logiques de mapping (Demand, Performance, OD) et une étape de réduction, selon le mode d'orchestration validé (D-03).
+- **FR-010:** Les sorties des mappers/reducers doivent respecter des contrats de clé/valeur documentés et être déterministes.
+- **FR-011:** Le système doit publier les agrégats dans MongoDB de manière idempotente et versionnée (`run_id`, `dataset_version`).
+- **FR-012:** Le système doit exposer une API validant et bornant les filtres (dates, zones, borough, granularité, pagination) et retournant une enveloppe avec métadonnées et avertissements.
+- **FR-013:** Le système doit implémenter un cache-aside Redis versionné avec TTL configurable et fallback MongoDB.
+- **FR-014:** Le système doit mesurer hit/miss et latence cache vs MongoDB sur un workload répétable.
+- **FR-015:** Le système doit construire une baseline naïve et évaluer un modèle candidat de prévision des pickups horaires par zone avec split chronologique et MAE/RMSE.
+- **FR-016:** Le système doit publier les prévisions dans `forecast_hourly_zone` avec `model_version`.
+- **FR-017:** Le dashboard doit proposer Overview, Demand, Performance, Forecast avec filtres et métadonnées de run/période.
+- **FR-018:** L'API et le dashboard doivent afficher que les volumes représentent des courses enregistrées (demande observée), pas la demande non satisfaite.
+- **FR-019:** Les seuils de qualité, la période et les choix d'infrastructure non tranchés doivent être configurables et documentés, sans valeurs cachées.
+- **FR-020:** Le système doit conserver la traçabilité source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`).
+
+### Non-Functional Requirements
+
+- **NFR-001:** Pipeline rejouable et idempotent pour un même `run_id`/`dataset_version`.
+- **NFR-002:** Aucun secret dans le contrôle de version ; MongoDB/Redis non exposés publiquement.
+- **NFR-003:** Les agrégats doivent être réconciliés avec un calcul de référence sur échantillon.
+- **NFR-004:** Une panne Redis ne doit pas rendre les données indisponibles (fallback MongoDB).
+- **NFR-005:** Les filtres API doivent être validés et bornés ; pas d'injection directe dans les requêtes.
+- **NFR-006:** Les traitements doivent rester dans les ressources disponibles du cluster/environnement retenu ; les limites sont documentées.
+- **NFR-007:** Les formats d'échange et sorties doivent être déterministes (ordre, format numérique).
+- **NFR-008:** La documentation doit distinguer faits vérifiés, hypothèses et décisions ouvertes.
+
+### Key Entities
+
+- **Trip record canonique** : trajet harmonisé avec champs techniques, features et flags qualité.
+- **Run** : exécution identifiée par `run_id`, liée à un `dataset_version` et à des métriques.
+- **Aggregate Demand / Performance / OD** : agrégats clé/valeur produits par Hadoop Streaming puis publiés dans MongoDB.
+- **Zone** : référentiel TLC `LocationID`, `Borough`, `Zone`, `service_zone`.
+- **Forecast** : prévision par zone × heure avec `model_version`.
+- **Cache entry** : réponse API sérialisée avec métadonnées et TTL.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001:** Les 48 fichiers (ou la période retenue) sont profilés ; le rapport inclut lignes, nulls, bornes et variantes de schéma.
+- **SC-002:** `raw_rows = valid_rows + rejected_rows` pour chaque run, sans perte silencieuse.
+- **SC-003:** 100 % des lignes rejetées en quarantaine portent un motif et une référence source.
+- **SC-004:** Les agrégats Demand, Performance et OD sur fixtures correspondent exactement au calcul de référence.
+- **SC-005:** La ré-exécution d'une publication MongoDB ne crée aucun doublon.
+- **SC-006:** Deux appels API identiques dans le TTL démontrent un miss puis un hit Redis, avec latences mesurées.
+- **SC-007:** La prévision est comparée à la baseline sur un holdout chronologique avec MAE/RMSE globales et par zone.
+- **SC-008:** Le dashboard expose les 4 vues, les filtres, la période des données et l'avertissement « demande observée ».
+- **SC-009:** Les trois mappers logiques et le reducer ont des tests automatisés et des contrats respectés.
+- **SC-010:** Toute décision ouverte restante est listée avec impact et échéance ; aucune affirmation d'outil non exécuté.
+
+## Assumptions & Dependencies
+
+- Les données TLC 2022–2025 sont disponibles (vérifié le 2026-12-15) ; la période finale reste à valider (D-01).
+- Un environnement Hadoop/HDFS exécutable sera disponible (cluster école ou Docker, D-02) ; aucun n'est supposé actif aujourd'hui.
+- Le barème exact concernant les 3 mappers + reducer sera clarifié (D-03).
+- MongoDB et Redis seront disponibles dans l'environnement retenu ; leur installation n'a pas été vérifiée.
+- Les timestamps TLC sont traités comme heure locale NYC sous réserve de confirmation (D-06).
+
+## Out of Scope
+
+- Demande non satisfaite, disponibilité des taxis, optimisation de flotte.
+- Streaming temps réel Kafka, trafic routier temps réel, GPS continu.
+- Multi-villes, autres types de taxi (sauf extension validée).
+- Détection de fraude, tarification dynamique, application mobile.
+
+## Open Questions
+
+Voir `docs/10-open-decisions-and-risks.md` : D-01 à D-16, notamment D-01 période, D-02 environnement, D-03 orchestration mappers, D-05 seuils qualité, D-06 fuseau/DST, D-07 médiane/grain, D-09 framework API/UI, D-10 TTL Redis, D-11 modèle/horizon.

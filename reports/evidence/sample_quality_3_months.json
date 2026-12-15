@@ -1,0 +1,116 @@
+{
+  "2022-01": {
+    "rows": 2463931,
+    "pickup_min": "2008-12-31T22:23:09",
+    "pickup_max": "2022-05-18T20:41:57",
+    "dropoff_min": "2008-12-31T23:06:56",
+    "dropoff_max": "2022-05-18T20:47:45",
+    "null": {
+      "pickup": 0,
+      "dropoff": 0,
+      "trip_distance": 0,
+      "PULocationID": 0,
+      "DOLocationID": 0,
+      "passenger_count": 71503
+    },
+    "duration": {
+      "negative": 2,
+      "zero": 30001,
+      "positive": 2433928,
+      "gt_6h": 2676,
+      "gt_24h": 14
+    },
+    "distance": {
+      "negative": 0,
+      "zero": 29373,
+      "gt_100mi": 135
+    },
+    "pickup_outside_month": 52,
+    "dropoff_outside_month": 558,
+    "location_id_out_of_1_265": {
+      "pickup": 0,
+      "dropoff": 0
+    },
+    "distinct_pu": 257,
+    "distinct_do": 261,
+    "speed_valid_rows": 2422237,
+    "speed_gt_60mph": 948,
+    "speed_gt_100mph": 445
+  },
+  "2024-01": {
+    "rows": 2964624,
+    "pickup_min": "2002-12-31T22:59:39",
+    "pickup_max": "2024-02-01T00:01:15",
+    "dropoff_min": "2002-12-31T23:05:41",
+    "dropoff_max": "2024-02-02T13:56:52",
+    "null": {
+      "pickup": 0,
+      "dropoff": 0,
+      "trip_distance": 0,
+      "PULocationID": 0,
+      "DOLocationID": 0,
+      "passenger_count": 140162
+    },
+    "duration": {
+      "negative": 8,
+      "zero": 35113,
+      "positive": 2929503,
+      "gt_6h": 1772,
+      "gt_24h": 16
+    },
+    "distance": {
+      "negative": 0,
+      "zero": 60371,
+      "gt_100mi": 59
+    },
+    "pickup_outside_month": 18,
+    "dropoff_outside_month": 611,
+    "location_id_out_of_1_265": {
+      "pickup": 0,
+      "dropoff": 0
+    },
+    "distinct_pu": 260,
+    "distinct_do": 261,
+    "speed_valid_rows": 2893256,
+    "speed_gt_60mph": 381,
+    "speed_gt_100mph": 121
+  },
+  "2025-01": {
+    "rows": 3475226,
+    "pickup_min": "2024-12-31T20:47:55",
+    "pickup_max": "2025-02-01T00:00:44",
+    "dropoff_min": "2024-12-18T07:52:40",
+    "dropoff_max": "2025-02-01T23:44:11",
+    "null": {
+      "pickup": 0,
+      "dropoff": 0,
+      "trip_distance": 0,
+      "PULocationID": 0,
+      "DOLocationID": 0,
+      "passenger_count": 540149
+    },
+    "duration": {
+      "negative": 6,
+      "zero": 40105,
+      "positive": 3435115,
+      "gt_6h": 1203,
+      "gt_24h": 20
+    },
+    "distance": {
+      "negative": 0,
+      "zero": 90893,
+      "gt_100mi": 162
+    },
+    "pickup_outside_month": 22,
+    "dropoff_outside_month": 1811,
+    "location_id_out_of_1_265": {
+      "pickup": 0,
+      "dropoff": 0
+    },
+    "distinct_pu": 261,
+    "distinct_do": 260,
+    "speed_valid_rows": 3370734,
+    "speed_gt_60mph": 594,
+    "speed_gt_100mph": 263
+  }
+}
