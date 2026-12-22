@@ -1,11 +1,12 @@
-# Data Feasibility Report — NYC TLC Yellow Taxi
+# Data Feasibility Report — NYC TLC Yellow Taxi (périmètre 2025)
 
-**Date des vérifications :** 2026-12-15  
-**Périmètre vérifié :** fichiers Yellow Taxi mensuels 2022-01 à 2025-12 sur le CDN officiel TLC.  
-**Méthode :** requêtes HTTP `HEAD` et lectures HTTP Range des footers Parquet avec `pyarrow` (via `uv run --with pyarrow --python 3.12`), plus inspection de 3 fichiers complets (2022-01, 2024-01, 2025-01).  
-**Preuves :** `reports/evidence/tlc_yellow_2022_2025_metadata.json` et `reports/evidence/sample_quality_3_months.json`.
+**Date des vérifications :** 2026-12-15 (disponibilité/métadonnées), 2026-12-22 (profilage complet 2025)  
+**Périmètre retenu (D-01, tranchée) :** fichiers Yellow Taxi mensuels **2025-01 à 2025-12** sur le CDN officiel TLC — **12 fichiers**, **48 722 602 lignes**, **829 973 299 octets compressés (0,83 GB)**.  
+**Périmètre différé :** 2022–2024 (36 fichiers) sont hors du périmètre de travail actuel ; ils pourront être traités plus tard (voir §8).  
+**Méthode :** requêtes HTTP `HEAD` et lectures HTTP Range des footers Parquet avec `pyarrow` (via `uv run --with pyarrow --python 3.12`) le 2026-12-15, puis **profilage complet 2025** avec DuckDB 2.0.1 le 2026-12-22 (aucun échantillonnage).  
+**Preuves :** `reports/evidence/tlc_yellow_2022_2025_metadata.json` (contient les 48 fichiers ; sous-ensemble 2025 = 12 fichiers), `reports/evidence/sample_quality_3_months.json` (vérification historique 2026-12-15), `reports/evidence/data_profile_2026-12-22.json` (profilage 2025) et `reports/evidence/data_profile_2026-12-20.json` (profilage 2022–2025, différé).
 
-> Ce rapport distingue ce qui a été **réellement mesuré** de ce qui reste à profiler. Aucun pipeline complet n'a été exécuté. La vérification de faisabilité du 2026-12-15 s'appuie sur les en-têtes HTTP, les footers Parquet lus par requêtes Range et 3 fichiers complets ; le corpus complet des 48 fichiers a ensuite été téléchargé localement dans `data/raw/yellow_taxi/` pour le développement (état local non versionné, voir `data/README.md`), sans profilage complet à ce stade.
+> Ce rapport distingue ce qui a été **réellement mesuré** de ce qui reste à décider. Aucun pipeline complet n'a été exécuté. Le profilage 2025 a été exécuté **hors pipeline** (DuckDB local) ; aucun job Hadoop/HDFS/MongoDB/Redis n'a été lancé.
 
 ## 1. Source et observations de la page officielle
 
@@ -16,43 +17,36 @@ Constats de la page TLC au 2026-12-15 :
 - TLC précise que les données sont fournies par les prestataires technologiques agréés et que **TLC ne garantit pas leur exactitude**.
 - TLC signale que des **changements mineurs de schéma** peuvent intervenir.
 - La page indique qu'à partir de **2025**, une colonne `cbd_congestion_fee` a été ajoutée aux datasets Yellow, Green et HVFHV.
-- Les fichiers 2026 sont également listés sur la page, mais ils sont **hors du périmètre proposé 2022–2025** (D-01/D-16).
-- Taxi Zone Lookup CSV : https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
+- Les fichiers 2026 sont listés sur la page mais restent **hors périmètre** (D-16) ; 2022–2024 sont **différés** (hors périmètre actuel, D-01).
 
 ## 2. Disponibilité réelle des fichiers
 
-Vérification HTTP sur les 48 URL `yellow_tripdata_YYYY-MM.parquet` :
+Vérification HTTP sur les 12 URL `yellow_tripdata_2025-MM.parquet` (dans le cadre de la vérification des 48 URL 2022–2025 du 2026-12-15) :
 
 | Année | Fichiers OK / demandés | Lignes (footer Parquet) | Taille compressée | Variante de schéma |
 |---|---:|---:|---:|---|
-| 2022 | 12 / 12 | 39 656 098 | 615 099 663 B (0,62 GB) | A |
-| 2023 | 12 / 12 | 38 310 226 | 635 743 618 B (0,64 GB) | A (jan.) puis B (fév.–déc.) |
-| 2024 | 12 / 12 | 41 169 720 | 693 001 713 B (0,69 GB) | B |
-| 2025 | 12 / 12 | 48 722 602 | 829 973 299 B (0,83 GB) | C |
-| **Total** | **48 / 48** | **167 858 646** | **2 773 818 293 B (2,77 GB / 2,58 GiB)** | **3 variantes** |
+| **2025** | **12 / 12** | **48 722 602** | **829 973 299 B (0,83 GB / 0,77 GiB)** | **C** |
 
-Autres mesures :
-- Taille par fichier : de **38,1 Mo** (2022-01) à **77,8 Mo** (2025-05).
-- Taille non compressée des pages/chunks Parquet : **4 494 265 491 B (4,49 GB / 4,19 GiB)**, soit un ratio d'environ **1,62** par rapport au fichier compressé. Cela ne représente pas la taille future des couches CSV/JSON nettoyées.
-- Tous les fichiers sont accessibles en HTTP 200 ; aucun fichier manquant sur 2022–2025.
+Autres mesures (2025) :
+- Taille par fichier : de **59 158 238 B (56,4 MiB / 59,2 Mo)** (2025-01) à **77 837 865 B (74,2 MiB / 77,8 Mo)** (2025-05).
+- Taille non compressée des pages/chunks Parquet : **1 292 228 587 B (1,29 GB / 1,20 GiB)**, soit un ratio d'environ **1,56** par rapport au fichier compressé. Cela ne représente pas la taille future des couches CSV/JSON nettoyées.
+- Tous les fichiers 2025 sont accessibles en HTTP 200 ; aucun fichier manquant.
 
-## 3. Variantes de schéma observées
+> **Contexte étendu différé (2022–2025, 48 fichiers)** : mesures du 2026-12-15 — 167 858 646 lignes, 2 773 818 293 B compressés (2,77 GB), 4 494 265 491 B non compressés, 3 variantes de schéma (A : 2022-01 → 2023-01 ; B : 2023-02 → 2024-12 ; C : 2025). Ces années sont **hors périmètre actuel** et ne sont pas retraitées par le profilage 2025.
 
-Les footers Parquet révèlent **3 variantes** sur les 48 fichiers :
+## 3. Variante de schéma observée (2025)
 
-| Variante | Mois concernés | Nb mois | Colonnes | Différences principales |
+Sur les 12 fichiers 2025, une **seule variante** est présente : la **variante C** (20 colonnes), identique à la variante B (2023-02 → 2024-12) avec en plus la colonne **`cbd_congestion_fee`** (double).
+
+| Variante | Mois concernés (contexte 2022–2025) | Nb mois | Colonnes | Différences principales |
 |---|---|---:|---:|---|
-| **A** | 2022-01 → 2023-01 | 13 | 19 | `VendorID` int64, `passenger_count` double, `RatecodeID` double, `store_and_fwd_flag` string, `PULocationID`/`DOLocationID` int64, `airport_fee` en minuscules (double) |
-| **B** | 2023-02 → 2024-12 | 23 | 19 | `VendorID` int32, `passenger_count` int64, `RatecodeID` int64, `store_and_fwd_flag` large_string, `PULocationID`/`DOLocationID` int32, **`Airport_fee`** avec majuscule |
-| **C** | 2025-01 → 2025-12 | 12 | 20 | Identique à B + colonne **`cbd_congestion_fee`** (double) |
+| **C** (périmètre 2025) | 2025-01 → 2025-12 | 12 | 20 | `VendorID` int32, `passenger_count`/`RatecodeID` int64, `store_and_fwd_flag` large_string, IDs int32, **`Airport_fee`** (majuscule), + `cbd_congestion_fee` (double) |
 
-Colonnes communes (variantes A/B, 19 colonnes ; C en ajoute une) :
+Colonnes 2025 (20) : `VendorID`, `tpep_pickup_datetime`, `tpep_dropoff_datetime`, `passenger_count`, `trip_distance`, `RatecodeID`, `store_and_fwd_flag`, `PULocationID`, `DOLocationID`, `payment_type`, `fare_amount`, `extra`, `mta_tax`, `tip_amount`, `tolls_amount`, `improvement_surcharge`, `total_amount`, `congestion_surcharge`, `Airport_fee`, `cbd_congestion_fee`.
 
-`VendorID`, `tpep_pickup_datetime`, `tpep_dropoff_datetime`, `passenger_count`, `trip_distance`, `RatecodeID`, `store_and_fwd_flag`, `PULocationID`, `DOLocationID`, `payment_type`, `fare_amount`, `extra`, `mta_tax`, `tip_amount`, `tolls_amount`, `improvement_surcharge`, `total_amount`, `congestion_surcharge`, `airport_fee`/`Airport_fee`, et `cbd_congestion_fee` (C uniquement).
+Types importants : `tpep_pickup_datetime` et `tpep_dropoff_datetime` sont des `timestamp[us]` ; `trip_distance` et les montants sont des `double`.
 
-Types communs importants : `tpep_pickup_datetime` et `tpep_dropoff_datetime` sont des `timestamp[us]` ; `trip_distance` et les montants sont des `double`.
-
-**Conséquence :** un schéma canonique et une étape d'harmonisation sont obligatoires. Le détail est dans `04-data-plan-and-contracts.md` et ADR-005. `cbd_congestion_fee` est conservée pour traçabilité mais n'entre pas dans les KPI Demand-Performance du MVP.
+**Conséquence :** sur 2025 seul, aucun conflit de schéma entre fichiers n'existe. Le **schéma canonique versionné reste appliqué** par robustesse et pour préparer une éventuelle extension à 2022–2024 (harmonisation `Airport_fee` → `airport_fee`, casts entiers, conservation de `cbd_congestion_fee`). Le détail est dans `04-data-plan-and-contracts.md` et ADR-005. `cbd_congestion_fee` est conservée pour traçabilité mais n'entre pas dans les KPI Demand-Performance du MVP.
 
 ## 4. Taxi Zone Lookup
 
@@ -68,89 +62,140 @@ Téléchargement et inspection du CSV :
   - `265` : Borough `N/A`, Zone `Outside of NYC`, service_zone `N/A`.
 - Les valeurs nulles/vides de type `N/A` ne doivent pas être jointes comme des zones NYC ordinaires sans règle dédiée (D-05).
 
-## 5. Qualité observée sur 3 fichiers échantillons
+## 5. Qualité — profilage complet 2025 (mesures réelles)
 
-Fichiers téléchargés et inspectés intégralement : **2022-01**, **2024-01**, **2025-01**. Les comptages ci-dessous sont des mesures réelles, pas des estimations. Ils ne remplacent pas le profilage complet des 48 fichiers.
+Rapport détaillé : **`reports/data-profile-2026-12-22.md`** ; preuves : **`reports/evidence/data_profile_2026-12-22.json`** (12 fichiers, 48 722 602 lignes, aucun échantillonnage, durée 178,2 s, DuckDB 2.0.1 sur 4 vCPU / ~15,5 GiB RAM). Script : `scripts/profile_data.py`.
 
-| Métrique | 2022-01 | 2024-01 | 2025-01 |
-|---|---:|---:|---:|
-| Lignes | 2 463 931 | 2 964 624 | 3 475 226 |
-| `tpep_pickup_datetime` min → max | 2008-12-31T22:23:09 → 2022-05-18T20:41:57 | 2002-12-31T22:59:39 → 2024-02-01T00:01:15 | 2024-12-31T20:47:55 → 2025-02-01T00:00:44 |
-| `tpep_dropoff_datetime` min → max | 2008-12-31T23:06:56 → 2022-05-18T20:47:45 | 2002-12-31T23:05:41 → 2024-02-02T13:56:52 | 2024-12-18T07:52:40 → 2025-02-01T23:44:11 |
-| Nulls pickup / dropoff / distance / PU / DO | 0 / 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
-| Nulls `passenger_count` | 71 503 | 140 162 | 540 149 |
-| Durée négative | 2 | 8 | 6 |
-| Durée nulle | 30 001 | 35 113 | 40 105 |
-| Durée > 6 h | 2 676 | 1 772 | 1 203 |
-| Durée > 24 h | 14 | 16 | 20 |
-| Distance négative | 0 | 0 | 0 |
-| Distance nulle | 29 373 | 60 371 | 90 893 |
-| Distance > 100 mi | 135 | 59 | 162 |
-| Pickup hors du mois du fichier | 52 | 18 | 22 |
-| Dropoff hors du mois du fichier | 558 | 611 | 1 811 |
-| LocationID hors 1..265 (pickup / dropoff) | 0 / 0 | 0 / 0 | 0 / 0 |
-| Zones distinctes PU / DO | 257 / 261 | 260 / 261 | 261 / 260 |
-| Lignes avec vitesse calculable (durée > 0, distance > 0) | 2 422 237 | 2 893 256 | 3 370 734 |
-| Vitesse > 60 mph | 948 | 381 | 594 |
-| Vitesse > 100 mph | 445 | 121 | 263 |
+### 5.1 Synthèse par année de pickup (fichiers 2025 uniquement)
 
-### Interprétation
+| Année pickup | Lignes |
+|---|---:|
+| 2007 | 1 |
+| 2008 | 1 |
+| 2009 | 6 |
+| 2024 | 21 |
+| **2025** | **48 722 573** |
+| Hors mois du fichier | 214 |
+| **Total** | **48 722 602** |
 
-- Les fichiers contiennent bien des **anomalies temporelles** : dates très anciennes (2002, 2008) et dates postérieures au mois du fichier, en petit volume.
-- Les **durées nulles ou négatives**, les **distances nulles** et les **vitesses extrêmes** existent : les règles de qualité et la quarantaine sont nécessaires.
-- Les nulls de `passenger_count` sont nombreux et croissants ; ce champ n'est pas requis pour les KPI Demand-Performance et doit être nullable, avec un flag non bloquant si utile.
-- Les LocationID observés restent dans 1..265 dans ces échantillons, mais cela n'exclut pas la présence de `264`/`265` (Unknown/Outside NYC), non quantifiée ici.
-- Les seuils de rejet (ex. durée > 6 h, vitesse > 100 mph) ne sont **pas fixés** : ils doivent être choisis après distribution complète et justification métier (D-05).
-- **Non mesurés dans cette passe :** doublons exacts, nulls des champs financiers, distribution complète des vitesses/durées, pourcentage de `264`/`265`, qualité des 45 autres fichiers, schémas des 45 autres fichiers au-delà des footers. Ces éléments restent dans le plan de profilage.
+- **29 lignes** ont un pickup hors 2025 (dates 2007–2009 et 2024) ; le max pickup est `2025-12-31 23:59:59`, le min `2007-12-05 18:45:00`.
+- Dropoff : min `2007-12-05 19:02:00`, max `2026-01-05 13:00:34`.
+- 214 pickups tombent hors du mois du fichier.
 
-## 6. Conséquences pour HDFS (dimensionnement indicatif)
+### 5.2 Anomalies de qualité mesurées
 
-Mesures brutes 2022–2025 :
-- 48 fichiers, 38,1–77,8 Mo chacun ; **8 fichiers dépassent 64 MiB**.
-- Stockage logique compressé : **2,77 GB**.
-- Stockage non compressé des chunks Parquet : **4,49 GB**.
+| Indicateur | Lignes | % |
+|---|---:|---:|
+| Pickup / dropoff NULL | 0 / 0 | 0 |
+| Dropoff < pickup (= durée < 0) | 2 235 | 0,0046 % |
+| Durée = 0 | 544 069 | 1,1167 % |
+| Durée > 6 h | 14 916 | 0,0306 % |
+| Durée > 24 h | 352 | 0,0007 % |
+| Distance NULL / < 0 | 0 / 0 | 0 |
+| Distance = 0 | 1 402 958 | 2,8795 % |
+| Distance > 100 mi | 2 870 | 0,0059 % |
+| Distance > 500 mi | 2 064 | 0,0042 % |
+| Vitesse > 60 mph | 16 918 | 0,0347 % |
+| Vitesse > 100 mph | 12 242 | 0,0251 % |
+| Vitesse > 200 mph | 9 021 | 0,0185 % |
+| PU LocationID 264 (Unknown) | 80 873 | 0,1660 % |
+| PU LocationID 265 (N/A) | 22 170 | 0,0455 % |
+| DO LocationID 264 (Unknown) | 105 193 | 0,2159 % |
+| DO LocationID 265 (N/A) | 219 073 | 0,4496 % |
+| `passenger_count` NULL | 11 611 894 | 23,8327 % |
+| `passenger_count` = 0 / > 6 | 260 062 / 146 | 0,5338 % / 0,0003 % |
+| `fare_amount` < 0 | 2 848 620 | 5,8466 % |
+| `total_amount` < 0 | 973 721 | 1,9985 % |
+| `tip_amount` < 0 | 1 693 | 0,0035 % |
+| `Airport_fee` NULL | 11 611 894 | 23,8327 % |
+| `cbd_congestion_fee` NULL | 0 | 0 |
+
+**Lecture (sans interprétation abusive) :**
+- Les `passenger_count` NULL (11 611 894) correspondent exactement au nombre de lignes `payment_type=0` (11 611 894) ; les `Airport_fee` NULL sont du même ordre (11 611 894). Ces nulls ne sont donc pas aléatoires et ne doivent pas être interprétés comme des trajets invalides sans règle métier explicite.
+- Les montants négatifs se concentrent sur certains types de paiement : `payment_type=0` (2 047 089 fares < 0), `4` (514 027), `2` (186 208), `3` (100 166), `1` (1 130). Ils ne doivent pas être assimilés à des trajets invalides sans règle métier explicite.
+
+### 5.3 Scénarios de règles (D-05) — comptages non additifs
+
+Les lignes peuvent cumuler plusieurs anomalies ; ces scénarios ne s'additionnent pas.
+
+| Scénario | Lignes | % |
+|---|---:|---:|
+| Rejet minimal (timestamps manquants, dropoff < pickup, durée < 0, distance < 0, LocationID hors 1..265) | 2 235 | 0,0046 % |
+| Rejet minimal + durée = 0 ou distance = 0 | 1 933 711 | 3,9688 % |
+| PU ou DO dans 264/265 | 371 657 | 0,7628 % |
+| Durée > 6 h ou distance > 100 mi ou vitesse > 100 mph | 27 846 | 0,0572 % |
+| Durée = 0 ET distance = 0 | 15 539 | 0,0319 % |
+
+### 5.4 Anomalies temporelles et DST (2025)
+
+- Pickup hors 2025 : **29** lignes ; pickup hors mois du fichier : **214** lignes.
+- Fenêtre locale du **fall-back** (heure répétée, novembre 2025) : **11 687** pickups (heure ambiguë).
+- Fenêtre locale du **spring-forward** (heure inexistante, mars 2025) : **0** pickup.
+- Politique DST à documenter/confirmer (D-06) ; aucune ligne synthétique ne doit être créée.
+
+### 5.5 Doublons (2025)
+
+| Définition | Lignes dupliquées | Groupes | Lignes excédentaires | Multiplicité max |
+|---|---:|---:|---:|---:|
+| Toutes colonnes métier | 1 | 1 | 1 | 2 |
+| Clé métier réduite | 2 | 2 | 2 | 2 |
+
+- Fichier concerné par un doublon strict : `yellow_tripdata_2025-07.parquet` (1 ligne). Hash 64 bits : collisions négligeables mais non nulles.
+
+### 5.6 Limites du profilage
+
+- Aucun job Hadoop, HDFS, MongoDB ou Redis n'a été exécuté pour ce profilage.
+- Les seuils « extrêmes » sont des bornes de mesure, pas des décisions métier ; **aucun seuil de rejet n'est encore validé** (D-05).
+- Les comptages de scénarios ne sont pas additifs.
+- Le profilage porte sur 12 fichiers (2025 uniquement) ; 2022–2024 ne sont pas couverts par ce rapport.
+
+## 6. Conséquences pour HDFS (dimensionnement indicatif, 2025)
+
+Mesures brutes 2025 :
+- 12 fichiers, 56,4–74,2 MiB chacun ; **8 fichiers dépassent 64 MiB**, aucun ne dépasse 128 MiB.
+- Stockage logique compressé : **0,83 GB** (0,77 GiB).
+- Stockage non compressé des chunks Parquet : **1,29 GB** (1,20 GiB).
 - Stockage des couches dérivées (`staging`, `clean`, `features`, `aggregates`, `quarantine`) : **non mesuré** à ce stade.
 
 Exemples de blocs selon la configuration (calculs de planification, pas une décision) :
 
 | Block size | Blocs si fichiers stockés séparément | Blocs si concaténation | Stockage physique RF=2 (brut seul) | RF=3 (brut seul) |
 |---|---:|---:|---:|---:|
-| 64 MiB | 56 | 42 | 5,55 GB | 8,32 GB |
-| 128 MiB | 48 | 21 | 5,55 GB | 8,32 GB |
-| 256 MiB | 48 | 11 | 5,55 GB | 8,32 GB |
+| 64 MiB | 20 | 13 | 1,66 GB | 2,49 GB |
+| 128 MiB | 12 | 7 | 1,66 GB | 2,49 GB |
+| 256 MiB | 12 | 4 | 1,66 GB | 2,49 GB |
 
 Notes :
-- À 128 MiB et 256 MiB, chaque fichier mensuel tient dans un bloc ; 48 blocs au total. Le nombre de fichiers est faible (48), donc le problème « petits fichiers » reste limité pour la couche brute.
+- À 128 MiB et 256 MiB, chaque fichier mensuel tient dans un bloc ; 12 blocs au total. Le nombre de fichiers est faible (12), donc le problème « petits fichiers » reste limité pour la couche brute.
 - La réplication multiplie le stockage brut ; les métadonnées, les couches dérivées et les overheads ne sont pas inclus.
 - **Aucune décision** sur block size, facteur de réplication ou nombre de nœuds n'est prise ici (D-04 ; D-02 Docker est tranchée).
 
-## 7. Environnement d'exécution inspecté (2026-12-15)
+## 7. Environnement d'exécution inspecté (2026-12-15) et ressources hôte
 
 | Élément | Observation réelle |
 |---|---|
-| Python | 3.14.10 disponible |
-| `pyarrow` | non installé sur le Python hôte ; utilisé via `uv run --with pyarrow --python 3.12` |
+| Python | 3.14.10 disponible ; `pyarrow`/`duckdb` utilisés via `uv run --with ... --python 3.12` |
 | `specify` | CLI Spec Kit **1.1.0** installée ; `specify init --here --non-interactive --integration opencode` exécuté sur le dépôt |
 | Java / Hadoop / HDFS | non trouvés sur le PATH |
 | `mongosh` / `redis-cli` | non trouvés sur le PATH |
-| Docker | CLI/daemon 29.10.1 présents ; images locales inspectées : `tp-hadoop:3.5.0` (Hadoop 3.5.0, JDK 17, pseudo-distribué : `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar` présent), `apache/hadoop:3.5.0`, `mongo:8.0` et `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04` ; **aucune image Redis locale** (Redis est obligatoire en démonstration, image officielle à tirer dans Docker) ; aucun conteneur projet démarré |
-| Espace disque | 130 GB libres sur `/home` au moment de l'inspection |
+| Docker | CLI/daemon 29.10.1 présents ; base locale Hadoop 3.5.0 inspectée (JDK 17, pseudo-distribuée : `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar` présent), image amont `apache/hadoop:3.5.0`, base MongoDB 8.0.38 (`mongo:8.0`), `python:3.14-slim`, `ubuntu:24.04` ; **aucune image Redis locale** (Redis est obligatoire en démonstration, image officielle à tirer dans Docker) ; aucun conteneur projet démarré. Les tags projet cibles (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, etc.) ne sont pas encore construits/tagués (voir `12-docker-environment.md`). |
+| Ressources hôte (2026-12-20/22) | 4 vCPU, ~15,5 GiB RAM, disque `/home` ~253,9 GB dont ~139 GB libres au 2026-12-22, Docker 29.10.1 |
 
 > Cela décrit la machine d'inspection, **pas** un environnement opérationnel. **D-02 est retenue : Docker** ; l'architecture envisagée, les volumes, healthchecks et vérifications restantes sont dans `12-docker-environment.md`. Le cluster n'est pas déclaré opérationnel tant qu'un démarrage et des tests réels ne l'ont pas démontré.
 
 ## 8. Conclusion de faisabilité
 
-**Faisable sous conditions** pour le périmètre Demand-Performance 2022–2025 :
-1. Les 48 fichiers sont disponibles et représentent 167,86 M de lignes et 2,77 GB compressés, ce qui est compatible avec un projet pédagogique Hadoop dans un temps raisonnable si la période est confirmée.
-2. Les **3 variantes de schéma** imposent une harmonisation canonique (notamment `Airport_fee`/`airport_fee`, types entiers, `cbd_congestion_fee`).
-3. Les anomalies de qualité sont réelles et doivent être traitées par flags/quarantaine, pas ignorées.
-4. La faisabilité opérationnelle dépend du déploiement et du test réel de la stack Docker (Hadoop/HDFS/YARN, MongoDB et Redis, ce dernier étant obligatoire en démonstration) ; les images Hadoop et MongoDB sont présentes localement, l'image Redis officielle reste à tirer, et aucun conteneur n'a été démarré ni vérifié. La configuration `tp-hadoop` est mono-nœud (RF=1), ses limites doivent être explicites.
+**Faisable sous conditions** pour le périmètre Demand-Performance **2025 uniquement** :
+1. Les **12 fichiers 2025** sont disponibles et représentent **48,72 M de lignes** et **0,83 GB compressés** (1,29 GB non compressés), ce qui reste compatible avec un projet pédagogique Hadoop. 2022–2024 sont différés (hors périmètre actuel).
+2. Une seule variante de schéma est présente sur 2025 (variante C, 20 colonnes) ; le schéma canonique et l'harmonisation sont conservés pour la robustesse et une éventuelle extension aux années différées.
+3. Les anomalies de qualité sont réelles (2 235 incohérences dures, 544 069 durées nulles, 1 402 958 distances nulles, 371 657 lignes en zones 264/265, 29 pickups hors 2025, 11 687 heures DST ambiguës) et doivent être traitées par flags/quarantaine, pas ignorées.
+4. La faisabilité opérationnelle dépend du déploiement et du test réel de la stack Docker (Hadoop/HDFS/YARN, MongoDB et Redis, ce dernier étant obligatoire en démonstration) ; les bases Hadoop et MongoDB sont présentes localement, l'image Redis officielle reste à tirer, et aucun conteneur projet n'a été démarré ni vérifié. La configuration Hadoop inspectée est mono-nœud (RF=1) ; ses limites doivent être explicites.
 5. La donnée ne permet **pas** de mesurer la demande non satisfaite ni la disponibilité des taxis ; le périmètre doit rester celui de la demande observée.
 
 ## 9. Prochaine vérification requise
 
 Avant de figer les seuils et le dimensionnement :
-- profiler les 48 fichiers (schéma, nulls, bornes temporelles, zones, doublons, distributions) ;
-- déployer et tester réellement la stack Docker (HDFS/YARN, MongoDB, Redis obligatoire en démonstration) et inventorier les ressources ;
+- exploiter le profilage complet 2025 (`reports/data-profile-2026-12-22.md`) et trancher D-05/D-06/D-14 ;
+- déployer et tester réellement la stack Docker (HDFS/YARN, MongoDB, Redis obligatoire en démonstration), exécuter le job pilote **WordCount Java** (`hadoop jar`) puis mesurer les couches dérivées pour D-04 ;
 - benchmarker la conversion Parquet → format d'échange Hadoop Streaming (D-13) ;
-- valider la période retenue et le barème exact avec l'enseignant (sans inventer de contrainte).
+- clarifier avec l'enseignant la contrainte éventuelle sur les jobs/mappers/reducers (D-03), sans inventer de contrainte.

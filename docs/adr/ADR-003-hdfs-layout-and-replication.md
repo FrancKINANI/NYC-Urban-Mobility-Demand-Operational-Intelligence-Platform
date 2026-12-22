@@ -1,14 +1,14 @@
 # ADR-003 — Organisation HDFS, persistance Docker et réplication
 
 - **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-15)
-- **Décisions liées :** D-02 (Docker retenu), D-04 (dimensionnement), D-13 (format d'échange)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, convention de nommage projet)
+- **Décisions liées :** D-01 (2025 uniquement, tranchée), D-02 (Docker retenu), D-04 (dimensionnement), D-13 (format d'échange)
 
 ## Contexte
 
-Les fichiers bruts, intermédiaires, nettoyés, features, agrégats, quarantaine et métadonnées de run doivent être organisés dans HDFS. L'environnement d'exécution retenu est Docker (D-02), avec une image `tp-hadoop:3.5.0` configurée en pseudo-distribué mono-nœud (`fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=128 MiB`, répertoires sous `/home/ubuntu/.data/hadoop`). Aucun conteneur n'a encore été démarré ni testé.
+Les fichiers bruts, intermédiaires, nettoyés, features, agrégats, quarantaine et métadonnées de run doivent être organisés dans HDFS. L'environnement d'exécution retenu est Docker (D-02), avec une image cible `nyc-mobility-hadoop:3.5.0` (nom cible à construire/taguer à partir de la base Hadoop 3.5.0 inspectée) configurée en pseudo-distribué mono-nœud (`fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=128 MiB`, répertoires sous `/home/ubuntu/.data/hadoop`). Aucun conteneur n'a encore été démarré ni testé.
 
-Mesures disponibles (2026-12-15) : 48 fichiers, 2,77 GB compressés, 4,49 GB non compressés (chunks Parquet), 38,1–77,8 Mo par fichier ; couches dérivées non mesurées.
+Mesures du périmètre actif 2025 (D-01 tranchée) : **12 fichiers**, **0,83 GB compressés** (829 973 299 octets), **1,29 GB non compressés** (1 292 228 587 octets, chunks Parquet), **56,4–74,2 MiB par fichier** (59,2–77,8 Mo), **48 722 602 lignes** ; couches dérivées non mesurées. Contexte étendu différé 2022–2025 (48 fichiers, 2,77 GB compressés) : hors périmètre actif.
 
 ## Décision proposée
 
@@ -32,10 +32,10 @@ Principes de persistance et de séparation :
 - **Stratégie de sauvegarde/reconstruction** : les sources brutes restent rejouables depuis TLC (URLs et hashes dans le manifest) ; les couches dérivées (`staging`, `clean`, `quarantine`, `exchange`, `aggregates`) peuvent être reconstruites depuis `raw` + code + configuration. Les volumes Docker de données HDFS doivent néanmoins être sauvegardés ou considérés comme reconstructibles ; la perte du NameNode sans sauvegarde nécessite un reformatage.
 - **Immuabilité** : `raw/` n'est jamais modifié ; toute transformation écrit une nouvelle couche/version.
 
-**Ne pas fixer** block size, replication factor ni nombre de nœuds avant l'inventaire des ressources Docker et l'analyse des volumes réels (D-04). Calculs indicatifs seulement :
-- 128 MiB ou 256 MiB : 48 blocs si chaque fichier mensuel est stocké séparément (chaque fichier < 128 MiB) ;
-- 64 MiB : 56 blocs (8 fichiers > 64 MiB) ;
-- stockage brut : RF=2 → 5,55 GB ; RF=3 → 8,32 GB (hors couches dérivées et overhead).
+**Ne pas fixer** block size, replication factor ni nombre de nœuds avant l'inventaire des ressources Docker et l'analyse des volumes réels (D-04). Calculs indicatifs seulement (2025) :
+- 128 MiB ou 256 MiB : **12 blocs** si chaque fichier mensuel est stocké séparément (chaque fichier < 128 MiB ; aucun > 128 MiB) ;
+- 64 MiB : **20 blocs** (8 fichiers > 64 MiB) ;
+- stockage brut seul : RF=2 → **1,66 GB** ; RF=3 → **2,49 GB** (hors couches dérivées et overhead).
 
 La configuration de l'image (`RF=1`, `128 MiB`, mono-nœud) est une configuration de **développement** ; elle ne démontre pas une tolérance aux pannes et ne constitue pas la décision D-04.
 
@@ -44,7 +44,7 @@ La configuration de l'image (`RF=1`, `128 MiB`, mono-nœud) est une configuratio
 - Traçabilité et rejouabilité par couche.
 - Cohérence avec un environnement Docker mono-nœud : persistance par volumes, limites explicites.
 - Le volume brut reste modeste ; le coût réel dépend des couches dérivées, du format d'échange et de la réplication.
-- Le faible nombre de fichiers (48) limite le problème des petits fichiers pour la couche brute.
+- Le faible nombre de fichiers (12 pour 2025) limite le problème des petits fichiers pour la couche brute.
 
 ## Conséquences
 
@@ -52,6 +52,7 @@ La configuration de l'image (`RF=1`, `128 MiB`, mono-nœud) est une configuratio
 - Le dimensionnement définitif devra être refait après mesure des couches dérivées et des ressources Docker.
 - La conversion Parquet→échange ajoute une couche de stockage à dimensions mesurer.
 - Les formats de `quarantine/` et `features/exchange/` restent à confirmer (D-13).
+- Un éventuel répertoire `validation/wordcount/` peut héberger le corpus texte et la sortie du job pilote WordCount Java (validation technique, hors couches analytiques).
 - Une sauvegarde/restauration des volumes et un test de redémarrage sont requis avant toute démo.
 
 ## Alternatives

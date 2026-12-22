@@ -20,7 +20,7 @@
 ```json
 {
   "meta": {
-    "dataset_version": "yellow_2022_2025_v001",
+    "dataset_version": "yellow_2025_v001",
     "run_id": "run_20261215_001",
     "generated_at": "2026-12-15T11:00:05Z",
     "cached": true,

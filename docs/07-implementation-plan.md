@@ -7,40 +7,45 @@
 **Objectif :** verrouiller le périmètre, la période, l'environnement et les exigences du barème.
 
 Déjà réalisé :
-- Vérification de disponibilité des 48 fichiers Yellow Taxi 2022–2025, volumes, lignes, variantes de schéma, lookup et échantillons qualité (2026-12-15).
-- Inventaire des images Docker locales (2026-12-15) : `tp-hadoop:3.5.0` (Hadoop 3.5.0), `mongo:8.0`/`tp04-mongodb:8.0`, pas d'image Redis (image officielle à tirer ; Redis est obligatoire en démonstration).
+- Vérification de disponibilité des fichiers Yellow Taxi (contrôle des 48 URL 2022–2025 le 2026-12-15 ; sous-ensemble actif **12 fichiers 2025**), volumes, lignes, variante de schéma C, lookup et échantillons qualité.
+- **Profilage complet 2025** exécuté le 2026-12-22 hors pipeline (DuckDB, aucun échantillonnage) : 12 fichiers, 48 722 602 lignes, `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json`.
+- Inventaire des bases Docker locales (2026-12-15) et convention de nommage projet `nyc-mobility-*` : bases Hadoop 3.5.0 et MongoDB 8.0 (`mongo:8.0`) inspectées, pas d'image Redis (image officielle à tirer ; Redis est obligatoire en démonstration) ; les tags `nyc-mobility-hadoop:3.5.0` et `nyc-mobility-mongodb:8.0` sont des noms cibles à construir/taguer.
+- Inventaire hôte du 2026-12-20 : 4 vCPU, ~15,5 GiB RAM, ~139 Go libres sur `/home`.
 - Initialisation de Spec Kit CLI 1.1.0 dans le dépôt.
 - Documentation de cadrage, architecture, ADRs, specs et analyse Parquet/jobs.
 
 Décisions prises :
+- **D-01 : périmètre 2025 uniquement** (12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C) ; **2022–2024 différé**.
 - **D-02 : Docker** retenu pour le développement/exécution ; la configuration de déploiement, le dimensionnement et la validation d'exécution restent en attente.
 - **D-10 (partiel)** : Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker ; TTL/invalidation/benchmark restent à définir.
+- Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) retenu pour valider Java/YARN/HDFS, distinct des agrégats Streaming.
 
 À faire :
 - clarifier avec le professeur la contrainte éventuelle sur les jobs/mappers/reducers (D-03) sans l'inventer ;
 - écrire et **exécuter** la configuration Docker (compose, réseau, volumes, healthchecks) et produire les preuves de démarrage ; compléter D-04 ;
-- valider la période (D-01) et les décisions ouvertes bloquantes ;
-- profiler les 48 fichiers (ou la période retenue) et produire le rapport de profilage complet ;
+- trancher les décisions ouvertes bloquantes (D-05/D-06/D-14 à partir du profilage 2025 ; D-03 après clarification du professeur ; D-13 après benchmark) ;
 - benchmarker le format d'échange Parquet→Streaming (D-13).
 
-**Critères de sortie :** rapport de faisabilité validé, période et déploiement Docker vérifiés par exécution, décisions D-01/D-03 tranchées (ou contrainte professeur documentée), profilage complet exécuté.
+**Critères de sortie :** rapport de faisabilité validé, déploiement Docker vérifié par exécution, D-01 actée (fait) et D-03 tranchée (ou contrainte professeur documentée), profilage 2025 exploité pour figer D-05/D-06/D-14.
 
 ## Phase 1 — Environnement Docker, ingestion et qualité
 
-- Mettre en place le compose Docker de développement : `tp-hadoop:3.5.0`, `mongo:8.0`, Redis (image officielle à tirer, service obligatoire en démonstration), réseau dédié, volumes NameNode/DataNode/MongoDB, ports loopback, healthchecks.
+- Mettre en place le compose Docker de développement : images/conteneurs projet `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` (image officielle à tirer, service obligatoire en démonstration), `nyc-mobility-api:dev` (future) ; réseau dédié, volumes NameNode/DataNode/MongoDB, ports loopback, healthchecks.
 - **Vérifier réellement** : démarrage HDFS/YARN, accès `hdfs dfs`, persistance après recréation des conteneurs, MongoDB ping/écriture, arrêt/redémarrage.
+- Compiler le job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`), charger un corpus texte dans HDFS et le soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>` ; journaliser commande et sortie réelles (sortie attendue du comptage, statut YARN).
 - Créer la structure HDFS (`raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`).
-- Charger les fichiers bruts et le lookup sans modification.
+- Charger les **12 fichiers 2025** et le lookup sans modification (les fichiers 2022–2024 restent différés).
 - Implémenter le profilage reproductible et le manifest de run (`run_id`, `dataset_version`, `schema_version`).
-- Harmoniser les 3 variantes de schéma vers le schéma canonique ; distinguer harmonisé / valide / rejeté / feature.
+- Harmoniser la variante C (2025) vers le schéma canonique (le mapping des variantes A/B reste défini pour l'extension différée) ; distinguer harmonisé / valide / rejeté / feature.
 - Implémenter les règles qualité, flags et quarantaine avec comptages ; vérifier `raw_rows = valid_rows + rejected_rows` selon les conditions documentées.
 - Produire les features temporelles et de trajet de base.
 - **Convertir Parquet → format d'échange texte** (D-13) avec comptage et tests de contrat.
 
-**Critères de sortie :** environnement Docker opérationnel **prouvé par sorties observées** ; ingestion rejouable ;égalité de réconciliation vérifiée par run ; rapport qualité par fichier ; quarantaine motivée ; flux d'échange produit depuis Parquet avec `exchange_rows` comptés.
+**Critères de sortie :** environnement Docker opérationnel **prouvé par sorties observées** (dont job pilote WordCount Java exécuté avec succès sur YARN/HDFS) ; ingestion rejouable ; égalité de réconciliation vérifiée par run ; rapport qualité par fichier ; quarantaine motivée ; flux d'échange produit depuis Parquet avec `exchange_rows` comptés.
 
 ## Phase 2 — Hadoop MapReduce / Streaming
 
+- Le job pilote **WordCount Java** a été compilé et exécuté en Phase 1 ; il reste une preuve technique de Java/YARN/HDFS et ne fait pas partie des agrégats analytiques.
 - Finaliser la conception des jobs à partir de l'analyse de `docs/13-processing-and-parquet-analysis.md` et des mesures de profilage (D-03) ; si le professeur impose une contrainte, l'intégrer explicitement.
 - Implémenter les transformations logiques retenues (Demande, Performance, OD) conformément aux contrats de `contracts/mapper-reducer-contracts.md`, indépendamment du nombre de jobs.
 - Implémenter le(s) job(s)/reducer(s) et l'orchestration retenue ; le nombre de tâches reducer est un paramètre d'exécution.

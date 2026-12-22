@@ -1,7 +1,7 @@
 # ADR-007 — Redis comme cache de lecture obligatoire en démonstration
 
 - **Status:** Accepted pour le principe (2026-12-15) — Redis obligatoire en démonstration, déployé via Docker ; TTL/invalidation/benchmark à définir (D-10)
-- **Date:** 2026-12-15 (révisé le 2026-12-15)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, conteneur cible `nyc-mobility-redis`)
 - **Décision liée :** D-10 (politique Redis), D-02 (Docker)
 
 ## Contexte
@@ -12,14 +12,14 @@ Certaines requêtes dashboard peuvent être répétées avec les mêmes paramèt
 
 Redis est **obligatoire pour la démonstration académique** et est déployé dans la stack **Docker** (service dédié, réseau interne, non exposé publiquement). Il est utilisé en pattern **cache-aside pour les endpoints analytiques répétés et coûteux** :
 
-- Clés versionnées : `nyc-mob:{dataset_version}:{endpoint}:{paramètres_normalisés}`.
+- Clés versionnées : `nyc-mob:{dataset_version}:{endpoint}:{paramètres_normalisés}` (périmètre actif : `dataset_version` `yellow_2025_v001`).
 - Valeur JSON avec métadonnées (`cached_at`, `dataset_version`, `run_id`, `payload`).
 - TTL configurable ; valeur initiale à définir après mesure (D-10).
 - Invalidation à la publication d'un nouveau `dataset_version` (nouvelles clés) et éventuellement suppression explicite des anciennes clés.
 - **Fallback vers MongoDB** si Redis est indisponible ; Redis n'est jamais la source de vérité et ne doit pas faire échouer la requête.
 - **Distinction obligatoire :** Redis est requis pour la démonstration/le barème, mais **pas requis pour le fonctionnement ou la disponibilité des données** ; les endpoints simples ou peu sollicités lisent directement MongoDB et le dashboard reste fonctionnel sans Redis.
 - Mesure obligatoire : hit/miss, latence cache vs MongoDB, taux d'erreur, sur un workload répétable ; les résultats sont rapportés même s'ils sont modestes ou négatifs.
-- **Infrastructure :** service Redis ajouté au compose Docker (image officielle à tirer ; tag à confirmer au déploiement), volume optionnel, healthcheck `redis-cli ping`, ports non exposés publiquement.
+- **Infrastructure :** conteneur/service cible `nyc-mobility-redis` ajouté au compose Docker (image officielle à tirer ; tag à confirmer au déploiement, D-10), volume optionnel, healthcheck `redis-cli ping`, ports non exposés publiquement ; convention projet `nyc-mobility-*` (noms cibles non encore construits/tagués/testés).
 - **Sécurité** : pas d'exposition publique ; mot de passe via variables d'environnement.
 
 **Précondition de démonstration :** tirer l'image Redis et démarrer le service dans Docker, puis exécuter les tests et le benchmark ; ne jamais simuler un hit ou un gain.

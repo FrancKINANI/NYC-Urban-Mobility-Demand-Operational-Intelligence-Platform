@@ -1,7 +1,7 @@
 # Data Model — Core NYC Mobility Analytics
 
-**Date:** 2026-12-15 (révisé lors de la finalisation documentaire)  
-**Statut :** proposition à valider avec les décisions D-05, D-06, D-07, D-13, D-14.
+**Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025)  
+**Statut :** proposition à valider avec les décisions D-05, D-06, D-07, D-13, D-14. Périmètre actif : **2025 uniquement** (D-01), 12 fichiers, 48 722 602 lignes, variante C ; 2022–2024 différé.
 
 ## 0. Couches d'enregistrement et provenance
 
@@ -11,7 +11,8 @@
 - **Rejeté/quarantaine** : `is_valid=false`, au moins un motif, jamais agrégé.
 - **Feature calculée** : champ dérivé déterministe (durée, vitesse, heure), documenté comme tel.
 - Chaque enregistrement conserve `source_file`, `source_row_number`, `run_id`, `schema_version` ; les agrégats conservent `run_id` et `dataset_version`.
-- Les mappers Hadoop reçoivent des enregistrements **valides sérialisés en texte** (format d'échange D-13), jamais des Parquet lus directement.
+- Les mappers Hadoop Streaming reçoivent des enregistrements **valides sérialisés en texte** (format d'échange D-13), jamais des Parquet lus directement.
+- Le job pilote **WordCount Java** ne consomme pas ce modèle de trajet : il lit un corpus texte HDFS et produit des comptages de mots, hors agrégats analytiques.
 
 ## 1. Entité Trip canonique
 

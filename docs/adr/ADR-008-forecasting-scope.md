@@ -1,12 +1,12 @@
 # ADR-008 — Prévision de la demande observée
 
 - **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-15)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, D-01 tranchée)
 - **Décision liée :** D-11 (modèle, horizon, zones)
 
 ## Contexte
 
-Le projet a une ambition descriptive et prédictive. Le temps, la qualité des données et le risque de leakage imposent un périmètre maîtrisé. La cible doit rester cohérente avec ADR-002 : on prévoit des pickups observés, pas une demande latente. Aucune série n'a encore été construite ni examinée à ce stade.
+Le projet a une ambition descriptive et prédictive. Le temps, la qualité des données et le risque de leakage imposent un périmètre maîtrisé. La cible doit rester cohérente avec ADR-002 : on prévoit des pickups observés, pas une demande latente. Aucune série n'a encore été construite ni examinée à ce stade ; le périmètre de travail est **2025 uniquement** (D-01, 12 fichiers, 48 722 602 lignes), 2022–2024 étant différé.
 
 ## Décision proposée
 
@@ -44,4 +44,4 @@ L'horizon de prévision, la couverture minimale des zones et le modèle candidat
 
 ## Questions ouvertes
 
-D-11 (modèle, horizon, zones), D-06 (fuseau/DST), D-01 (période).
+D-11 (modèle, horizon, zones), D-06 (fuseau/DST) ; D-01 est tranchée (2025 uniquement, 2022–2024 différé).

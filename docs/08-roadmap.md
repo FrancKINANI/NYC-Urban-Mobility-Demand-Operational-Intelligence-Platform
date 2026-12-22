@@ -1,13 +1,13 @@
 # Roadmap indicative
 
-> Planning relatif à ajuster selon la date de remise, le barème et les résultats du profilage. Aucune date absolue n'est fixée. Les IDs de tâches renvoient à `specs/001-core-analytics/tasks.md`.
+> Planning relatif à ajuster selon la date de remise, le barème et les résultats du profilage. Aucune date absolue n'est fixée. Les IDs de tâches renvoient à `specs/001-core-analytics/tasks.md`. Périmètre actif : **2025 uniquement** (D-01) ; 2022–2024 différé.
 
 | Sprint | Focus | Livrables / tâches clés | Critère de sortie |
 |---|---|---|---|
-| **S0** | Cadrage + faisabilité + décisions | Charter, rapport de faisabilité, Spec Kit init, ADRs, registre des décisions ; inventaire Docker ; analyse Parquet/jobs ; clarification D-03 et validation D-01 | Décisions bloquantes prises ou plan de validation daté ; **D-02 Docker retenu** |
-| **S1** | Docker + ingestion + HDFS | Compose dev (tp-hadoop, MongoDB, Redis — service obligatoire en démonstration, image officielle à tirer), test réel de démarrage/persistance, structure HDFS, chargement raw/reference, manifest de run, profilage complet | Stack Docker opérationnelle avec preuves + ingestion rejouable + rapport de profilage complet |
-| **S2** | Qualité + features + conversion Parquet | Schéma canonique, définitions harmonisé/valide/rejeté/feature, règles qualité, quarantaine, features, **conversion Parquet → échange texte** (D-13) | Comptages réconciliés (`raw_rows = valid_rows + rejected_rows`), rejets motivés, flux d'échange compté et testé |
-| **S3** | Hadoop MapReduce/Streaming | Conception finale des jobs (D-03), transformations logiques Demande/Performance/OD, reducer(s) et orchestration retenue, tests, intégration | Agrégats déterministes et réconciliés sur échantillon ; architecture exécutée décrite sans ambiguïté |
+| **S0** | Cadrage + faisabilité + décisions | Charter, rapport de faisabilité, Spec Kit init, ADRs, registre des décisions ; inventaire Docker et convention `nyc-mobility-*` ; analyse Parquet/jobs ; **profilage 2025** ; clarification D-03 | **D-01 tranchée (2025 uniquement)**, D-02 Docker retenu ; décisions bloquantes restantes prises ou plan de validation daté |
+| **S1** | Docker + ingestion + HDFS + WordCount pilote | Compose dev (`nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` — service obligatoire en démonstration, image officielle à tirer), test réel de démarrage/persistance, structure HDFS, chargement raw/reference **2025**, manifest de run ; compiler et exécuter le job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) | Stack Docker opérationnelle avec preuves + ingestion 2025 rejouable + WordCount Java exécuté sur YARN/HDFS avec sortie observée |
+| **S2** | Qualité + features + conversion Parquet | Schéma canonique (variante C active, A/B pour extension différée), définitions harmonisé/valide/rejeté/feature, règles qualité (D-05/D-06/D-14 issues du profilage 2025), quarantaine, features, **conversion Parquet → échange texte** (D-13) | Comptages réconciliés (`raw_rows = valid_rows + rejected_rows`), rejets motivés, flux d'échange compté et testé |
+| **S3** | Hadoop MapReduce/Streaming | Conception finale des jobs (D-03), transformations logiques Demande/Performance/OD, reducer(s) et orchestration retenue, tests, intégration (le job pilote WordCount Java, déjà exécuté en S1, reste une preuve technique distincte) | Agrégats déterministes et réconciliés sur échantillon ; architecture exécutée décrite sans ambiguïté |
 | **S4** | MongoDB | Collections, index (`explain`), publication idempotente versionnée, requêtes dashboard | Requêtes principales servies et testées, re-run sans doublon |
 | **S5** | API + cache Redis (obligatoire en démonstration) | Endpoints, validation, enveloppe/métadonnées ; Redis dans Docker et cache-aside ; benchmark | Validation API testée ; cache miss/hit, TTL/invalidation et fallback vérifiés ; benchmark documenté honnêtement |
 | **S6** | Forecasting | Séries horaires, examen des séries, baseline naïve, split chronologique, modèle candidat, évaluation | MAE/RMSE vs baseline sur split temporel, absence de leakage |
@@ -17,8 +17,9 @@
 ## Priorisation MoSCoW
 
 ### Must-have
-- Data feasibility et profilage complet de la période retenue.
+- Data feasibility et profilage complet de la période retenue (**2025 fait le 2026-12-22**).
 - Environnement Docker testé avec persistance HDFS/MongoDB.
+- Job pilote **WordCount Java** compilé et exécuté sur YARN/HDFS (`nyc-mobility-wordcount.jar`, sortie observée).
 - HDFS et pipeline d'ingestion/qualité ; conversion Parquet → échange Streaming.
 - Hadoop MapReduce/Streaming avec architecture justifiée par l'analyse (D-03, sans nombre de jobs/mappers/reducers présupposé).
 - MongoDB avec collections, index, publication idempotente.
@@ -38,7 +39,7 @@
 - Météo/calendrier externe.
 - Détection d'anomalies avancée.
 - Comparaison de périodes exceptionnelles.
-- Extension 2026.
+- Extension 2026 ou 2022–2024 (différé, hors périmètre actuel).
 
 ## Règles de priorisation
 

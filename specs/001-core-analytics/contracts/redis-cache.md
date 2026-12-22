@@ -10,10 +10,10 @@ nyc-mob:{dataset_version}:{endpoint}:{paramètres_normalisés}
 
 Exemples :
 ```text
-nyc-mob:yellow_2022_2025_v001:demand:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
-nyc-mob:yellow_2022_2025_v001:performance:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
-nyc-mob:yellow_2022_2025_v001:overview:borough=manhattan:from=2025-01-01:to=2025-01-31
-nyc-mob:yellow_2022_2025_v001:forecast:from=2025-02-01:model_version=model_v1:to=2025-02-07:zone_id=161
+nyc-mob:yellow_2025_v001:demand:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
+nyc-mob:yellow_2025_v001:performance:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
+nyc-mob:yellow_2025_v001:overview:borough=manhattan:from=2025-01-01:to=2025-01-31
+nyc-mob:yellow_2025_v001:forecast:from=2025-02-01:model_version=model_v1:to=2025-02-07:zone_id=161
 ```
 
 ## Normalisation des paramètres
@@ -30,7 +30,7 @@ nyc-mob:yellow_2022_2025_v001:forecast:from=2025-02-01:model_version=model_v1:to
 ```json
 {
   "cached_at": "2026-12-15T11:00:00Z",
-  "dataset_version": "yellow_2022_2025_v001",
+  "dataset_version": "yellow_2025_v001",
   "run_id": "run_20261215_001",
   "payload": {}
 }

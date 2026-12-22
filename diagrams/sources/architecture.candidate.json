@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "NYC Urban Mobility Intelligence — architecture logique cible",
-    "subtitle": "Proposition non implémentée : HDFS, Hadoop Streaming, MongoDB et Redis",
+    "title": "NYC Urban Mobility Intelligence — architecture logique cible (périmètre 2025)",
+    "subtitle": "Proposition non implémentée : 12 fichiers 2025, HDFS, Hadoop Streaming, WordCount Java, MongoDB et Redis",
     "output": ".archify/architecture-system-20261215-185313/architecture.html",
     "quality_profile": "showcase",
     "locale": "fr",
@@ -537,14 +537,14 @@
       "id": "tlc",
       "type": "external",
       "label": "NYC TLC Open Data",
-      "sublabel": "Parquet mensuel + lookup"
+      "sublabel": "12 fichiers Parquet 2025 + lookup"
     },
     {
       "id": "ingestion",
       "type": "backend",
       "label": "Ingestion & harmonisation",
       "sublabel": "raw → schéma canonique",
-      "tag": "3 variantes A/B/C"
+      "tag": "variante C (2025)"
     },
     {
       "id": "hdfs_staging",
@@ -559,6 +559,13 @@
       "label": "Hadoop Streaming",
       "sublabel": "jobs MapReduce / Streaming",
       "tag": "D-03 ouverte"
+    },
+    {
+      "id": "wordcount",
+      "type": "backend",
+      "label": "WordCount Java (pilote)",
+      "sublabel": "validation Java/YARN/HDFS",
+      "tag": "hors agrégats · non exécuté"
     },
     {
       "id": "hdfs_aggregates",
@@ -610,6 +617,7 @@
         "ingestion",
         "hdfs_staging",
         "streaming",
+        "wordcount",
         "hdfs_aggregates",
         "forecast",
         "mongo",
@@ -638,6 +646,13 @@
       "from": "hdfs_staging",
       "to": "streaming",
       "label": "clean/ + exchange"
+    },
+    {
+      "id": "hdfs-wordcount",
+      "from": "hdfs_staging",
+      "to": "wordcount",
+      "label": "corpus texte HDFS (pilote)",
+      "variant": "dashed"
     },
     {
       "id": "streaming-aggregates",
@@ -695,8 +710,10 @@
       "dot": "cyan",
       "title": "Chaîne de données",
       "items": [
+        "Périmètre actif : 12 fichiers TLC 2025 (48,7 M de lignes, variante C) ; 2022–2024 différé.",
         "Les fichiers TLC sont stockés sans modification puis harmonisés vers un schéma canonique.",
         "Hadoop Streaming produit les agrégats Demand, Performance et OD, réconciliés avec les entrées valides.",
+        "Job pilote WordCount Java (nyc-mobility-wordcount.jar, org.nycmobility.WordCount) : validation Java/YARN/HDFS, hors agrégats et hors MongoDB.",
         "Les prévisions portent explicitement model_version, run_id et dataset_version."
       ]
     },
@@ -714,8 +731,9 @@
       "title": "Choix encore ouverts",
       "items": [
         "Architecture des jobs Hadoop (sans nombre de mappers/reducers figé) : D-03 ouverte.",
-        "Environnement d'exécution tranché : D-02 Docker (déploiement/dimensionnement/validation d'exécution en attente).",
-        "Framework API/dashboard : D-09 ; TTL/invalidation/benchmark Redis : D-10 ; modèle de prévision : D-11."
+        "D-01 tranchée : 2025 uniquement (2022–2024 différé). D-02 Docker retenu ; déploiement/dimensionnement/validation d'exécution en attente.",
+        "Framework API/dashboard : D-09 ; TTL/invalidation/benchmark Redis : D-10 ; modèle de prévision : D-11.",
+        "Convention projet : images/conteneurs cibles nyc-mobility-* (non construits/tagués/testés)."
       ]
     }
   ]

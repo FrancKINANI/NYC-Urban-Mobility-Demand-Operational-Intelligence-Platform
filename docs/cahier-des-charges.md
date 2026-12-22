@@ -4,10 +4,10 @@
   <div class="cover-subtitle">Cahier des charges — conception, exigences et architecture cible</div>
   <div class="cover-line"></div>
   <table class="cover-meta">
-    <tr><td>Version</td><td>1.0 — finalisée le 15 décembre 2026</td></tr>
+    <tr><td>Version</td><td>1.2 — mise à jour le 22 décembre 2026 (périmètre 2025, profilage 2025, WordCount Java)</td></tr>
     <tr><td>Statut</td><td>Documentation de cadrage et de conception finalisée ; pipeline non implémenté</td></tr>
-    <tr><td>Environnement retenu</td><td>Docker (D-02) — stack décrite, non encore testée en exécution</td></tr>
-    <tr><td>Périmètre</td><td>NYC TLC Yellow Taxi — Demand-Performance (2022–2025 candidat)</td></tr>
+    <tr><td>Environnement retenu</td><td>Docker (D-02) — convention projet <code>nyc-mobility-*</code> ; stack décrite, non encore testée en exécution</td></tr>
+    <tr><td>Périmètre</td><td>NYC TLC Yellow Taxi — Demand-Performance — 2025 uniquement (12 fichiers, 48 722 602 lignes) ; 2022–2024 différé</td></tr>
     <tr><td>Dépôt</td><td>github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform</td></tr>
   </table>
   <div class="cover-note">Document de référence pour la validation du projet et le démarrage de l'implémentation. Les faits mesurés, les hypothèses et les décisions encore ouvertes y sont distingués explicitement.</div>
@@ -22,20 +22,22 @@ Le projet **NYC Urban Mobility Demand & Operational Intelligence System** vise �
 La plateforme cible s'articule autour de quatre briques technologiques demandées par le cours :
 
 - **HDFS** pour le stockage distribué des couches brutes, harmonisées, valides, en quarantaine, features et agrégats ;
-- **Hadoop MapReduce / Hadoop Streaming** pour les agrégations distribuées (demande observée, performance des trajets, flux origine-destination) ;
+- **Hadoop MapReduce / Hadoop Streaming** pour les agrégations distribuées (demande observée, performance des trajets, flux origine-destination), complété par un **job pilote WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) validant Java/YARN/HDFS ;
 - **MongoDB** comme base NoSQL documentaire de service pour les agrégats analytiques versionnés ;
 - **Redis** comme cache-aside **obligatoire pour la démonstration** (exigence du professeur) et déployé via Docker, jamais source de vérité ; son TTL/invalidation et son bénéfice mesuré restent à documenter.
 
-La période candidate **2022–2025** a été vérifiée disponible : **48 fichiers Parquet**, **167 858 646 lignes** et **2,77 GB compressés**, répartis en **3 variantes de schéma**. L'environnement d'exécution retenu est **Docker** (décision D-02), avec des images Hadoop 3.5.0 et MongoDB 8.0 présentes localement. Aucun conteneur de la stack projet n'a toutefois été démarré ni testé à ce stade. L'architecture finale des jobs Hadoop (D-03), le format d'échange texte entre Parquet et Hadoop Streaming (D-13) et plusieurs règles qualité restent ouverts.
+Le périmètre de travail est acté **2025 uniquement** (décision D-01, 2026-12-22) : **12 fichiers Parquet**, **48 722 602 lignes**, **829 973 299 octets compressés (0,83 GB)** et **1 292 228 587 octets non compressés (1,29 GB)**, avec une seule variante de schéma (**C**, 20 colonnes). Le **profilage complet 2025** a été exécuté le 2026-12-22 (`reports/data-profile-2026-12-22.md`, preuves JSON associées), sans échantillonnage ; **2022–2024 (36 fichiers) est différé**, le profilage étendu 2022–2025 du 2026-12-20 étant conservé comme référence. L'environnement d'exécution retenu est **Docker** (décision D-02), avec la convention de nommage projet `nyc-mobility-*` (noms cibles non encore construits/tagués) et des bases locales Hadoop 3.5.0 et MongoDB 8.0 inspectées. Aucun conteneur de la stack projet n'a toutefois été démarré ni testé à ce stade, et le job pilote WordCount Java n'est ni implémenté, ni compilé, ni exécuté. L'architecture finale des jobs Hadoop (D-03), le format d'échange texte entre Parquet et Hadoop Streaming (D-13) et plusieurs règles qualité restent ouverts.
 
 > **Limite structurante.** Les données TLC décrivent des trajets effectivement enregistrés. Elles ne mesurent ni la demande non satisfaite, ni la disponibilité des taxis. Tous les KPI et toutes les prévisions portent donc sur la **demande observée**, jamais sur la demande réelle ou latente.
 
-| Élément | État au 15 décembre 2026 |
+| Élément | État au 22 décembre 2026 |
 |---|---|
-| Cadrage, architecture, ADR, spécifications Spec Kit, contrats, diagrammes | **Finalisés** (version documentaire de référence) |
-| Faisabilité des données | **Vérifiée** sur métadonnées des 48 fichiers et 3 fichiers complets |
-| Profilage complet des 48 fichiers | **À faire** (V-02) |
-| Environnement Docker | **Retenu** (D-02) ; images inspectées ; stack **non testée** |
+| Cadrage, architecture, ADR, spécifications Spec Kit, contrats, diagrammes | **Finalisés** (version documentaire de référence, révisée le 2026-12-22) |
+| Périmètre des données | **Acté : 2025 uniquement** (D-01, ADR-001 Accepted) ; 12 fichiers, 48 722 602 lignes ; 2022–2024 différé |
+| Faisabilité des données | **Vérifiée** sur métadonnées des 12 fichiers 2025 et 3 fichiers complets (dont 2025-01) |
+| Profilage complet 2025 | **Fait** le 2026-12-22 (V-02) — `reports/data-profile-2026-12-22.md` ; profil étendu 2022–2025 du 2026-12-20 conservé (différé) |
+| Environnement Docker | **Retenu** (D-02) ; bases locales inspectées ; noms cibles `nyc-mobility-*` à construire/taguer ; stack **non testée** |
+| Job pilote WordCount Java | **Conçu** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) ; **non implémenté, non compilé, non exécuté** |
 | Pipeline, jobs Hadoop, MongoDB, API, dashboard, prévision | **Non implémentés** |
 | Redis | **Obligatoire en démonstration** (exigence du professeur) ; aucune image locale trouvée au 2026-12-15, image officielle à tirer via Docker ; TTL/invalidation/benchmark à définir |
 
@@ -79,7 +81,7 @@ Concevoir une plateforme Big Data qui transforme les enregistrements bruts de tr
 4. Détecter, documenter et conserver les enregistrements invalides ou atypiques.
 5. Construire une prévision de référence des départs horaires observés par zone, comparée à une baseline naïve.
 6. Exposer les résultats dans un dashboard interactif.
-7. Démontrer le rôle et l'apport de HDFS, Hadoop MapReduce/Streaming, MongoDB et Redis dans une architecture cohérente.
+7. Démontrer le rôle et l'apport de HDFS, Hadoop MapReduce/Streaming, MongoDB et Redis dans une architecture cohérente, et valider la chaîne Java/YARN/HDFS avec un job pilote WordCount Java.
 
 ## 3.3 Utilisateurs cibles et décisions soutenues
 
@@ -96,12 +98,12 @@ Décisions métier soutenues : repérer les zones et périodes historiquement ac
 | Inclus dans le MVP Demand-Performance | Hors périmètre initial |
 |---|---|
 | Yellow Taxi uniquement, ville de New York | Green Taxi, FHV, HVFHV, autres villes |
-| Période candidate 2022–2025 (48 fichiers) — période finale D-01 | Extension 2026 (D-16) |
+| **Périmètre 2025 uniquement** (12 fichiers, 48 722 602 lignes, variante C) — D-01 tranchée ; 2022–2024 différé | Extension 2026 (D-16) ; 2022–2024 différé |
 | Ingestion Parquet brute immuable + Taxi Zone Lookup | Streaming temps réel Kafka |
-| Profilage, harmonisation des 3 schémas, qualité, quarantaine motivée | Détection de fraude, tarification dynamique |
+| Profilage 2025, harmonisation du schéma (variante C active ; mapping A/B pour extension différée), qualité, quarantaine motivée | Détection de fraude, tarification dynamique |
 | Features temporelles et de trajet | GPS continu, trafic routier temps réel |
 | Conversion explicite Parquet → format d'échange texte (D-13) | Demande non satisfaite, disponibilité des taxis |
-| Traitements Hadoop MapReduce/Streaming selon architecture D-03 | Optimisation mathématique de flotte |
+| Traitements Hadoop MapReduce/Streaming selon architecture D-03 + job pilote WordCount Java (validation Java/YARN/HDFS) | Optimisation mathématique de flotte |
 | Agrégats MongoDB versionnés et idempotents | Application mobile |
 | API de lecture analytique et dashboard 4 vues | Modèle de prévision imposé a priori |
 | Cache Redis obligatoire en démonstration, déployé via Docker, ciblé sur lectures répétées | Redis comme dépendance obligatoire de toutes les requêtes ou source de vérité |
@@ -119,25 +121,23 @@ Les données brutes sont téléchargées localement dans `data/` et **ne sont ja
 
 ## 5.2 Disponibilité, volume et variantes de schéma
 
-Vérification réalisée le 15 décembre 2026 (HTTP HEAD + lecture des footers Parquet, preuves dans `reports/evidence/`).
+Vérification réalisée le 15 décembre 2026 (HTTP HEAD + lecture des footers Parquet, preuves dans `reports/evidence/`). Le **périmètre actif est 2025 uniquement** (D-01 tranchée le 2026-12-22) :
 
-| Année | Fichiers disponibles | Lignes (footers Parquet) | Taille compressée | Variante de schéma |
-|---|---:|---:|---:|---|
-| 2022 | 12 / 12 | 39 656 098 | 615 099 663 B (0,62 GB) | A |
-| 2023 | 12 / 12 | 38 310 226 | 635 743 618 B (0,64 GB) | A (jan.) puis B (fév.–déc.) |
-| 2024 | 12 / 12 | 41 169 720 | 693 001 713 B (0,69 GB) | B |
-| 2025 | 12 / 12 | 48 722 602 | 829 973 299 B (0,83 GB) | C |
-| **Total** | **48 / 48** | **167 858 646** | **2 773 818 293 B (2,77 GB)** | **3 variantes** |
+| Périmètre | Fichiers | Lignes (footers Parquet) | Taille compressée | Non compressé (chunks) | Variante de schéma |
+|---|---:|---:|---:|---:|---|
+| **2025 (actif)** | **12 / 12** | **48 722 602** | **829 973 299 B (0,83 GB)** | **1 292 228 587 B (1,29 GB)** | **C** (20 colonnes) |
+| 2022–2024 (différé) | 36 / 36 | 119 136 044 | 1 943 844 994 B (1,94 GB) | 3 202 036 904 B (3,20 GB) | A, B |
+| Contexte étendu (référence) | 48 / 48 | 167 858 646 | 2 773 818 293 B (2,77 GB) | 4 494 265 491 B (4,49 GB) | A, B, C |
 
-Autres mesures : taille par fichier de 38,1 Mo à 77,8 Mo ; 8 fichiers dépassent 64 MiB ; données non compressées des chunks Parquet : 4 494 265 491 B (≈ 4,49 GB).
+Mesures 2025 : taille par fichier de **56,4 à 74,2 MiB** (59,2 à 77,8 Mo) ; **8 fichiers dépassent 64 MiB**, aucun ne dépasse 128 MiB ; ratio non compressé/compressé ≈ 1,56.
 
-| Variante | Mois | Colonnes | Différences principales |
-|---|---|---:|---|
-| **A** | 2022-01 → 2023-01 (13 mois) | 19 | `airport_fee` en minuscules ; types int64/double/string |
-| **B** | 2023-02 → 2024-12 (23 mois) | 19 | `Airport_fee` avec majuscule ; types int32/int64/large_string |
-| **C** | 2025-01 → 2025-12 (12 mois) | 20 | Variante B + colonne `cbd_congestion_fee` |
+| Variante | Mois | Colonnes | Différences principales | Périmètre |
+|---|---|---:|---|---|
+| **A** | 2022-01 → 2023-01 (13 mois) | 19 | `airport_fee` en minuscules ; types int64/double/string | Différé |
+| **B** | 2023-02 → 2024-12 (23 mois) | 19 | `Airport_fee` avec majuscule ; types int32/int64/large_string | Différé |
+| **C** | 2025-01 → 2025-12 (12 mois) | 20 | Variante B + colonne `cbd_congestion_fee` | **Actif (seule variante 2025)** |
 
-Conséquence : un **schéma canonique versionné** et une étape d'harmonisation sont obligatoires (ADR-005). `cbd_congestion_fee` est conservée pour traçabilité mais n'entre pas dans les KPI Demand-Performance du MVP.
+Conséquence : un **schéma canonique versionné** et une étape d'harmonisation restent appliqués par robustesse et pour préparer une extension future à 2022–2024 (ADR-005). `cbd_congestion_fee` est conservée pour traçabilité mais n'entre pas dans les KPI Demand-Performance du MVP.
 
 ## 5.3 Référentiel des zones
 
@@ -157,13 +157,15 @@ Seuls les fichiers **2022-01, 2024-01 et 2025-01** ont été inspectés intégra
 | Pickup hors du mois du fichier | 52 | 18 | 22 |
 | Vitesse > 60 / > 100 mph | 948 / 445 | 381 / 121 | 594 / 263 |
 
-Aucun null n'a été observé sur pickup/dropoff/distance/LocationID dans ces trois fichiers ; les LocationID observés restent dans 1..265. Les anomalies temporelles (dates 2002/2008, timestamps hors mois) et les valeurs extrêmes sont réelles et justifient flags et quarantaine motivée. **Aucun seuil de rejet n'est validé** avant le profilage complet (D-05).
+Aucun null n'a été observé sur pickup/dropoff/distance/LocationID dans ces trois fichiers ; les LocationID observés restent dans 1..265. Les anomalies temporelles (dates 2002/2008, timestamps hors mois) et les valeurs extrêmes sont réelles et justifient flags et quarantaine motivée.
+
+Le **profilage complet 2025** du 2026-12-22 (12 fichiers, 48 722 602 lignes) mesure notamment : **2 235** incohérences dures (`dropoff < pickup`), **544 069** durées nulles, **1 402 958** distances nulles, **371 657** lignes avec PU ou DO en zone 264/265 (PU 103 043, DO 324 266), **27 846** lignes extrêmes (durée > 6 h ou distance > 100 mi ou vitesse > 100 mph), 14 916 durées > 6 h, 352 durées > 24 h, 12 242 vitesses > 100 mph, **29** pickups hors 2025, **214** pickups hors mois du fichier, **11 611 894** `passenger_count` NULL (égaux aux lignes `payment_type=0`), **2 848 620** fares négatifs, **973 721** `total_amount` négatifs, **1 doublon strict** (2025-07 ; 2 sur clé réduite) et **11 687** pickups dans l'heure DST fall-back de novembre (0 spring-forward). Quantiles 2025 : durée médiane 13,48 min / p99 70,85 ; distance 1,85 mi / p99 19,55 ; vitesse 9,49 mph / p99 34,45. **Aucun seuil de rejet n'est encore validé** : ces mesures éclairent D-05, D-06 et D-14 sans les trancher.
 
 ## 5.5 Limites de preuve et état local
 
-- Le corpus 2022–2025 (48 fichiers) est téléchargé localement dans `data/raw/yellow_taxi/` et le lookup dans `data/reference/` ; ces fichiers sont ignorés par Git.
-- Le **profilage complet** (doublons, nulls financiers, distributions complètes, quantiles, zones 264/265) reste à exécuter et produira un rapport daté et reproductible (V-02).
-- Aucun pipeline complet n'a été exécuté ; aucun résultat d'agrégation ou de prévision n'existe à ce stade.
+- Le corpus complet présent localement dans `data/raw/yellow_taxi/` couvre 2022–2025 (48 fichiers, ignorés par Git) et le lookup est dans `data/reference/` ; **seuls les 12 fichiers 2025** constituent le périmètre actif, les 36 fichiers 2022–2024 étant différés.
+- Le **profilage complet 2025** (doublons, nulls financiers, distributions, quantiles, zones 264/265, DST) a été exécuté le 2026-12-22 : `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json` (V-02, script `scripts/profile_data.py`, DuckDB 2.0.1, 178,2 s) ; il porte sur les 12 fichiers 2025, hors pipeline Hadoop. Le profilage étendu 2022–2025 du 2026-12-20 est conservé pour les années différées.
+- Aucun pipeline complet n'a été exécuté ; le job pilote WordCount Java n'est ni implémenté, ni compilé, ni exécuté ; aucun résultat d'agrégation ou de prévision n'existe à ce stade.
 
 # 6. Exigences fonctionnelles
 
@@ -172,7 +174,7 @@ Les exigences ci-dessous constituent le contrat fonctionnel du système. Elles s
 | Réf. | Exigence fonctionnelle |
 |---|---|
 | **FR-001** | Ingérer les fichiers TLC Yellow Taxi retenus (Parquet) et le Taxi Zone Lookup dans HDFS `raw/` et `reference/` sans modifier les originaux. |
-| **FR-002** | Harmoniser les 3 variantes de schéma vers le schéma canonique documenté et versionné. |
+| **FR-002** | Harmoniser la variante C (2025, active) vers le schéma canonique documenté et versionné ; le mapping des variantes A/B reste défini pour l'extension différée 2022–2024. |
 | **FR-003** | Profiler les fichiers (lignes, nulls, bornes temporelles, zones, distributions) et produire un rapport versionné. |
 | **FR-004** | Appliquer des règles de qualité configurables, poser des flags non bloquants et écrire toute ligne rejetée en quarantaine avec motif et provenance. |
 | **FR-005** | Journaliser pour chaque run `run_id`, `dataset_version`, `schema_version`, fichiers source, comptages lus/harmonisés/valides/flaggés/rejetés, paramètres et statut. |
@@ -193,6 +195,7 @@ Les exigences ci-dessous constituent le contrat fonctionnel du système. Elles s
 | **FR-020** | Conserver la traçabilité source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`, `dataset_version`, `schema_version`). |
 | **FR-021** | Convertir les enregistrements valides de Parquet vers un format d'échange texte compatible Hadoop Streaming (D-13), avec comptage `exchange_rows` et tests de contrat ; les mappers ne lisent pas directement Parquet. |
 | **FR-022** | Distinguer explicitement brut, harmonisé, valide, rejeté/quarantaine et feature calculée ; documenter les conditions de vérification de `raw_rows = valid_rows + rejected_rows`. |
+| **FR-023** | Fournir un job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) exécuté sur un corpus texte HDFS pour valider Java/YARN/HDFS ; distinct des agrégats Hadoop Streaming, il ne produit aucune donnée analytique publiée. |
 
 # 7. Exigences non fonctionnelles
 
@@ -212,7 +215,7 @@ Les exigences ci-dessous constituent le contrat fonctionnel du système. Elles s
 
 ## 8.1 Vue d'ensemble
 
-L'architecture est une chaîne batch reproductible : ingestion et contrôle qualité côté Python, stockage distribué HDFS, agrégations Hadoop MapReduce/Streaming, persistance analytique MongoDB, API REST et dashboard. Redis est déployé dans Docker et s'insère comme cache-aside obligatoire pour la démonstration (exigence du professeur), sur des lectures analytiques répétées, sans être critique pour la disponibilité des données.
+L'architecture est une chaîne batch reproductible : ingestion et contrôle qualité côté Python, stockage distribué HDFS, agrégations Hadoop MapReduce/Streaming, persistance analytique MongoDB, API REST et dashboard, plus un job pilote **WordCount Java** pour valider Java/YARN/HDFS. Redis est déployé dans Docker et s'insère comme cache-aside obligatoire pour la démonstration (exigence du professeur), sur des lectures analytiques répétées, sans être critique pour la disponibilité des données. Le périmètre actif est **2025 uniquement** (12 fichiers, 48,7 M lignes, variante C).
 
 ![Architecture logique cible](../diagrams/architecture.svg)
 
@@ -220,24 +223,24 @@ L'architecture est une chaîne batch reproductible : ingestion et contrôle qual
 
 ## 8.2 Environnement d'exécution Docker (D-02)
 
-**Décision retenue : Docker** pour le développement et l'exécution. Inventaire réel des images locales effectué le 15 décembre 2026 :
+**Décision retenue : Docker** pour le développement et l'exécution. Inventaire réel des bases locales effectué le 15 décembre 2026 ; **convention projet** : images cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev` (et image officielle Redis à tirer `redis:<tag à figer>`), conteneurs/services `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api`. **Ces tags `nyc-mobility-*` sont des noms cibles non encore construits/tagués/testés.**
 
-| Image locale | État | Informations observées |
+| Base / image locale inspectée | État | Informations observées |
 |---|---|---|
-| `tp-hadoop:3.5.0` | Présente | Hadoop 3.5.0, JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar` présent |
+| Hadoop 3.5.0 configurée pseudo-distribuée (base de l'image cible `nyc-mobility-hadoop:3.5.0`) | Présente | Hadoop 3.5.0, JDK 17, `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar` présent |
 | `apache/hadoop:3.5.0` | Présente | Image amont Hadoop 3.5.0, non pseudo-distribuée prête à l'emploi |
-| `mongo:8.0` / `tp04-mongodb:8.0` | Présentes | MongoDB 8.0.38 |
+| `mongo:8.0` (base de l'image cible `nyc-mobility-mongodb:8.0`) | Présente | MongoDB 8.0.38 |
 | `python:3.14-slim` | Présente | Base Python 3.14 slim (`pyarrow` non vérifié) |
 | `ubuntu:24.04` | Présente | Base Ubuntu |
-| Redis | **Absente localement** | Aucune image `redis:*` locale au 2026-12-15 ; **obligatoire en démonstration** (exigence du professeur), image officielle à tirer via Docker (tag à confirmer, D-10) |
+| Redis | **Absente localement** | Aucune image `redis:*` locale au 2026-12-15 ; **obligatoire en démonstration** (exigence du professeur), image officielle à tirer via Docker (tag à confirmer, D-10) ; conteneur cible `nyc-mobility-redis` |
 
-L'architecture Docker envisagée comprend un réseau bridge dédié, des volumes nommés pour le NameNode/DataNode HDFS et `/data/db` MongoDB, un service Redis (image officielle à tirer), des healthchecks à définir, et une séparation entre configuration de développement et de démonstration. Composants Hadoop strictement nécessaires : HDFS, YARN, MapReduce/Streaming (pas de Hive, Spark ni HBase).
+L'architecture Docker envisagée comprend un réseau bridge dédié, des volumes nommés pour le NameNode/DataNode HDFS et `/data/db` MongoDB, un service `nyc-mobility-redis` (image officielle à tirer), des healthchecks à définir, et une séparation entre configuration de développement et de démonstration. Composants Hadoop strictement nécessaires : HDFS, YARN, MapReduce/Streaming et JDK 17 pour compiler/exécuter le job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, `hadoop jar ... org.nycmobility.WordCount <input> <output>`) ; pas de Hive, Spark ni HBase.
 
-> **Limite importante.** Aucun conteneur de la stack projet n'a été démarré ni testé. L'environnement est **documenté, pas opérationnel vérifié**. Le mono-nœud Docker (RF=1) ne démontre pas la tolérance aux pannes multi-nœuds.
+> **Limite importante.** Aucun conteneur de la stack projet n'a été démarré ni testé, et le job pilote WordCount Java n'est ni compilé, ni exécuté. L'environnement est **documenté, pas opérationnel vérifié**. Le mono-nœud Docker (RF=1) ne démontre pas la tolérance aux pannes multi-nœuds.
 
 ![Déploiement Docker envisagé](../diagrams/docker-deployment.svg)
 
-*Figure 2 — Déploiement Docker envisagé : images présentes localement, volumes et composants à confirmer.*
+*Figure 2 — Déploiement Docker envisagé : bases locales inspectées, noms cibles `nyc-mobility-*`, volumes, WordCount Java et composants à confirmer.*
 
 ## 8.3 Stockage HDFS
 
@@ -253,8 +256,9 @@ HDFS conserve les couches suivantes, dans un chemin racine proposé `/data/nyc_m
 | `features/exchange/` | Enregistrements texte destinés à Hadoop Streaming | Format d'échange ouvert (D-13) |
 | `aggregates/` | Agrégats produits par `dataset_version` | JSONL/TSV |
 | `runs/{run_id}/` | Manifest, paramètres, métriques, statut | JSON |
+| `validation/wordcount/` | Corpus texte et sortie du job pilote WordCount Java (validation technique, hors couches analytiques) | Texte |
 
-Le partitionnement proposé est `year=YYYY/month=MM/` pour raw/staging/clean. Le dimensionnement (block size, réplication, nœuds) reste ouvert (D-04) jusqu'à l'inventaire des ressources Docker et la mesure des couches dérivées ; la configuration de l'image (`RF=1`, 128 MiB) est un point de départ de développement.
+Le partitionnement proposé est `year=YYYY/month=MM/` pour raw/staging/clean. Le dimensionnement (block size, réplication, nœuds) reste ouvert (D-04) jusqu'à l'inventaire des ressources Docker et la mesure des couches dérivées ; la configuration de l'image (`RF=1`, 128 MiB) est un point de départ de développement. Pour 2025 : 12 blocs si chaque fichier mensuel est stocké séparément à 128 MiB (7 si concaténé), 20 blocs à 64 MiB ; stockage brut seul RF=2 ≈ 1,66 GB, RF=3 ≈ 2,49 GB (hors couches dérivées).
 
 ## 8.4 Parquet, Hadoop MapReduce / Streaming et architecture des jobs
 
@@ -275,9 +279,11 @@ Le partitionnement proposé est `year=YYYY/month=MM/` pour raw/staging/clean. Le
 
 Les options jobs indépendants, jobs chaînés, clés préfixées, map-only, combiner et partitionnement/skew ont été évaluées dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. **La médiane n'est pas additive** : elle est soit omise explicitement (`median_duration_min: null`), soit calculée par une méthode exacte dédiée ; aucune approximation silencieuse n'est autorisée. Les sommes de flottants n'étant pas strictement associatives, une tolérance de réconciliation ou une représentation déterministe est documentée.
 
+**Job pilote WordCount Java (validation Java/YARN/HDFS).** En complément des agrégats Streaming, un job MapReduce classique écrit en Java (`org.nycmobility.WordCount`, API `org.apache.hadoop.mapreduce`, JDK 17), packagé en `nyc-mobility-wordcount.jar`, consomme un corpus texte HDFS et écrit des paires `mot\toccurrences` dans un répertoire HDFS de validation. Commande prévue : `hadoop jar nyc-mobility-wordcount.jar org.nycmobility.WordCount <input_hdfs> <output_hdfs>`. Il ne consomme pas le flux d'échange Parquet, ne produit ni `demand_hourly_zone`, ni `performance_hourly_zone`, ni `od_flows`, n'est pas publié dans MongoDB et ne tranche pas D-03. **Statut : non implémenté, non compilé, non exécuté.**
+
 ![Traitement Hadoop candidat](../diagrams/hadoop-processing.svg)
 
-*Figure 3 — Architecture candidate des traitements Hadoop ; D-03 et D-13 restent ouvertes.*
+*Figure 3 — Architecture candidate des traitements Hadoop (2025) et job pilote WordCount Java séparé ; D-03 et D-13 restent ouvertes.*
 
 ## 8.5 Persistance analytique MongoDB
 
@@ -315,7 +321,7 @@ Endpoints API proposés : `/health`, `/api/v1/meta/runs`, `/api/v1/zones`, `/api
 
 ![Flux de données du pipeline](../diagrams/dataflow.svg)
 
-*Figure 6 — Flux de données : des sources TLC jusqu'à l'API, au dashboard et à la prévision.*
+*Figure 6 — Flux de données (périmètre 2025) : des sources TLC jusqu'à l'API, au dashboard et à la prévision ; job pilote WordCount Java hors agrégats.*
 
 # 9. Modèle de données, contrats et traçabilité
 
@@ -333,7 +339,7 @@ Une ligne brute est classée **exactement une fois** en valide ou rejetée ; `fl
 
 ## 9.2 Schéma canonique et champs techniques
 
-Le schéma canonique harmonise les variantes A/B/C : `vendor_id`, `pickup_datetime`, `dropoff_datetime`, `passenger_count` (nullable), `trip_distance_mi`, `ratecode_id`, `store_and_fwd_flag`, `pickup_location_id`, `dropoff_location_id`, `payment_type`, montants financiers conservés pour traçabilité, `airport_fee` (casse normalisée), `cbd_congestion_fee` (nullable pour les années antérieures à 2025).
+Le schéma canonique harmonise les variantes A/B/C (seule la **variante C** est active sur 2025 ; A/B sont documentées pour l'extension différée) : `vendor_id`, `pickup_datetime`, `dropoff_datetime`, `passenger_count` (nullable), `trip_distance_mi`, `ratecode_id`, `store_and_fwd_flag`, `pickup_location_id`, `dropoff_location_id`, `payment_type`, montants financiers conservés pour traçabilité, `airport_fee` (casse normalisée), `cbd_congestion_fee` (présent sur toute la variante C 2025 ; nullable pour une éventuelle extension antérieure).
 
 Champs techniques obligatoires : `schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version`, `trip_id` technique (stratégie D-14), features temporelles (`pickup_date`, `pickup_hour`, `pickup_dow`, `pickup_month`), `duration_minutes`, `estimated_speed_mph`, `quality_flags`, `is_valid`, `quarantine_reasons`.
 
@@ -341,7 +347,7 @@ Champs techniques obligatoires : `schema_version`, `source_file`, `source_row_nu
 
 Règles bloquantes candidates : timestamps manquants, `dropoff < pickup`, durée nulle (quarantaine ou flag selon D-05), LocationID manquant ou hors 1..265, distance négative. Flags non bloquants candidats : timestamp hors période cible, distance nulle, durée extrême, distance extrême, vitesse extrême, zones 264/265, `passenger_count` null, champ financier null, doublon candidat.
 
-**Règle d'or : aucune ligne n'est supprimée silencieusement.** Chaque rejet est conservé avec fichier source, position, motifs et `run_id`. Un flag n'est pas une preuve d'erreur : les valeurs atypiques sont distinguées des erreurs certaines. Les seuils restent `TBD` jusqu'au profilage complet (D-05).
+**Règle d'or : aucune ligne n'est supprimée silencieusement.** Chaque rejet est conservé avec fichier source, position, motifs et `run_id`. Un flag n'est pas une preuve d'erreur : les valeurs atypiques sont distinguées des erreurs certaines. Les seuils restent `TBD` tant que D-05 n'est pas tranchée ; le profilage complet 2025 du 2026-12-22 fournit les mesures nécessaires.
 
 ## 9.4 Réconciliation et versionnement
 
@@ -362,9 +368,8 @@ Aucun résultat n'est déclaré sans **preuve d'exécution** (commande + sortie 
 | ID | Critère | Preuve attendue | Statut initial |
 |---|---|---|---|
 | **V-01** | Faisabilité des données documentée avec mesures réelles | Rapport de faisabilité + preuves JSON | **Fait** (2026-12-15) |
-| **V-02** | Profilage complet de la période retenue | Rapport par fichier : nulls, distributions, doublons, zones 264/265 | À faire |
-| **V-13** | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés | À faire |
-| **V-03** | Schéma canonique et harmonisation validés | Tests de schéma sur les 3 variantes | À faire |
+| **V-02** | Profilage complet de la période retenue | Rapport par fichier : nulls, distributions, doublons, zones 264/265 | **Fait pour 2025** (2026-12-22) ; profil étendu 2022–2025 (2026-12-20) conservé (différé) |
+| **V-03** | Schéma canonique et harmonisation validés | Tests de schéma sur la variante C (2025 ; mapping A/B pour l'extension différée) | À faire |
 | **V-04** | Qualité : rejets motivés, aucune perte silencieuse | `raw_rows = valid_rows + rejected_rows` par run | À faire |
 | **V-05** | Agrégats Hadoop déterministes et réconciliés | Tests fixtures + comparaison à un calcul de référence | À faire |
 | **V-06** | Traitements Hadoop retenus documentés et testés | Analyse D-03 + contrats + tests + architecture exécutée décrite | À faire |
@@ -374,12 +379,14 @@ Aucun résultat n'est déclaré sans **preuve d'exécution** (commande + sortie 
 | **V-10** | Dashboard complet et honnête | 4 pages, filtres, métadonnées, avertissements | À faire |
 | **V-11** | Documentation et ADR cohérents | Liens, statuts, décisions ouvertes mis à jour | Itératif |
 | **V-12** | Sécurité de base | Secrets hors Git, ports non exposés, filtres bornés | À faire |
+| **V-13** | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés, job pilote WordCount Java exécuté via `hadoop jar` | À faire |
 
 ## 10.3 Tests spécifiques attendus
 
 - **Données** : colonnes/types canoniques, casse `airport_fee`, `cbd_congestion_fee`, bornes temporelles, contraintes durée/distance, intégrité référentielle 1..265, doublons/`trip_id`, distinction des couches, conversion Parquet (échappement, déterminisme, `exchange_rows`).
+- **WordCount Java** : compilation de `nyc-mobility-wordcount.jar` (JDK 17, classe `org.nycmobility.WordCount`), chargement d'un corpus texte dans HDFS, soumission `hadoop jar nyc-mobility-wordcount.jar org.nycmobility.WordCount <input> <output>`, vérification du comptage attendu (mots et occurrences) et journalisation de la commande, de la sortie et du statut YARN ; preuve technique séparée des agrégats Streaming.
 - **Transformations logiques** : entrées valides, nulls, valeurs limites (durée/distance nulles, vitesse extrême, zones 264/265), plusieurs lignes par clé, sorties conformes aux contrats ; reducer : sommes/counts, moyennes dérivées, groupe vide, division par zéro (`mean_speed_mph=null`), stabilité numérique et tolérance.
-- **Docker** : démarrage observé de `tp-hadoop:3.5.0`, MongoDB et Redis (image officielle tirée), NameNode hors safe mode, DataNode enregistré, écriture/lecture HDFS, persistance après recréation des conteneurs, `mongosh ping` et `redis-cli ping`, healthchecks, absence d'exposition publique.
+- **Docker** : démarrage observé de `nyc-mobility-hadoop:3.5.0`, MongoDB et Redis (image officielle tirée), NameNode hors safe mode, DataNode enregistré, écriture/lecture HDFS, persistance après recréation des conteneurs, `mongosh ping` et `redis-cli ping`, healthchecks, absence d'exposition publique.
 - **Redis** : miss puis hit, TTL, invalidation/contournement par `dataset_version`, clés normalisées, fallback MongoDB si Redis erreur/arrêt, métriques hit/miss et benchmark latence.
 - **MongoDB / API** : schémas, index et `explain`, upsert idempotent, filtres bornés, erreurs structurées, enveloppe avec provenance et avertissements.
 - **Prévision** : split chronologique strict, baseline vs modèle candidat sur le même holdout, MAE/RMSE globaux et par zone, gestion des volumes nuls, reproductibilité.
@@ -393,9 +400,9 @@ Le planning est **relatif** (sprints), à ajuster selon la date de remise, le ba
 
 | Phase | Contenu | Critère de sortie |
 |---|---|---|
-| **Phase 0 — Cadrage** | Faisabilité, décisions, Spec Kit, ADR, analyse Parquet/jobs (réalisé) ; profilage complet, benchmark format, clarification D-03, test Docker (à faire) | Décisions bloquantes prises ou plan daté ; D-02 Docker retenu |
-| **Phase 1 — Docker, ingestion, qualité** | Compose dev, test réel HDFS/YARN/MongoDB, structure HDFS, chargement raw/reference, manifest, harmonisation, qualité/quarantaine, features, conversion Parquet → échange | Stack Docker prouvée, ingestion rejouable, réconciliation vérifiée, flux d'échange compté |
-| **Phase 2 — Hadoop MapReduce/Streaming** | Architecture finale D-03, transformations Demande/Performance/OD, orchestration, tests, réconciliation, benchmark format | Agrégats déterministes et réconciliés ; mode d'orchestration décrit sans ambiguïté |
+| **Phase 0 — Cadrage** | Faisabilité, décisions (D-01 tranchée 2025, D-02 Docker), Spec Kit, ADR, analyse Parquet/jobs, profilage 2025 (réalisé le 2026-12-22) ; benchmark format, clarification D-03, test Docker (à faire) | D-01 actée, D-02 Docker retenu, profilage 2025 exploité pour figer D-05/D-06/D-14 |
+| **Phase 1 — Docker, ingestion, qualité, WordCount pilote** | Compose dev (noms `nyc-mobility-*`), test réel HDFS/YARN/MongoDB, structure HDFS, chargement raw/reference 2025, manifest, harmonisation variante C, qualité/quarantaine, features, conversion Parquet → échange ; compiler et exécuter le job pilote WordCount Java | Stack Docker prouvée, ingestion 2025 rejouable, réconciliation vérifiée, flux d'échange compté, WordCount Java exécuté sur YARN/HDFS avec sortie observée |
+| **Phase 2 — Hadoop MapReduce/Streaming** | Architecture finale D-03, transformations Demande/Performance/OD, orchestration, tests, réconciliation, benchmark format (WordCount Java reste une preuve technique distincte) | Agrégats déterministes et réconciliés ; mode d'orchestration décrit sans ambiguïté |
 | **Phase 3 — MongoDB** | Collections, index validés (`explain`), publication idempotente versionnée, requêtes | Requêtes servies, re-run sans doublon |
 | **Phase 4 — API + cache Redis (obligatoire en démonstration)** | Endpoints, validation, enveloppe ; Redis dans Docker et cache-aside ; benchmark | API testée ; miss/hit, TTL/invalidation et fallback vérifiés ; benchmark documenté honnêtement |
 | **Phase 5 — Prévision** | Séries horaires, baseline naïve, split chronologique, modèle candidat, MAE/RMSE | Baseline et modèle comparés sur holdout temporel, sans leakage |
@@ -407,19 +414,21 @@ Le planning est **relatif** (sprints), à ajuster selon la date de remise, le ba
 | Jalon | Moment | Preuve attendue |
 |---|---|---|
 | **J0** — Faisabilité et environnement | Fin Phase 0 / début Phase 1 | Rapport de faisabilité + décisions + preuves de démarrage Docker et persistance |
-| **J1** — Données propres | Fin Phase 1 | Rapport de profilage + réconciliation raw/clean/quarantine + conversion testée |
+| **J1** — Données propres | Fin Phase 1 | Profilage 2025 + réconciliation raw/clean/quarantine + conversion testée + WordCount Java exécuté (preuve J0/J1) |
 | **J2** — Agrégats distribués | Fin Phase 2 | Sorties Hadoop comparées à un calcul de référence |
 | **J3** — Service analytique | Fin Phase 4 | Requêtes MongoDB + API testée + cache Redis (Docker) mesuré |
 | **J4** — Prédiction | Fin Phase 5 | MAE/RMSE baseline vs modèle sur holdout temporel |
 | **J5** — Démonstration | Fin Phase 7 | Scénario complet + documentation finale |
 
-**Priorisation MoSCoW.** *Must-have* : profilage complet, Docker testé, HDFS/ingestion/qualité, conversion Parquet, Hadoop/MongoDB, Redis déployé via Docker et démontré avec mesures, dashboard demande/performance, tests et réconciliation. *Should-have* : prévision, carte géographique, benchmark cache détaillé, monitoring des runs. *Could-have* : autres types de taxi, météo/calendrier externe, détection d'anomalies avancée, extension 2026.
+**Priorisation MoSCoW.** *Must-have* : profilage 2025 (fait), Docker testé, HDFS/ingestion/qualité, conversion Parquet, job pilote WordCount Java, Hadoop/MongoDB, Redis déployé via Docker et démontré avec mesures, dashboard demande/performance, tests et réconciliation. *Should-have* : prévision, carte géographique, benchmark cache détaillé, monitoring des runs. *Could-have* : autres types de taxi, météo/calendrier externe, détection d'anomalies avancée, extension 2026 / 2022–2024 différé.
 
 # 12. Décisions, ADR et gouvernance
 
 ## 12.1 Décisions retenues
 
-- **D-02 — Docker tranché** pour le développement et l'exécution. ADR-009 est `Accepted` pour le choix Docker ; la configuration de déploiement (compose, volumes, healthchecks, ports), le dimensionnement et la validation d'exécution restent en attente.
+- **D-01 — Périmètre 2025 uniquement** (tranchée le 2026-12-22) : 12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C ; **2022–2024 différé**. ADR-001 est `Accepted`.
+- **D-02 — Docker tranché** pour le développement et l'exécution, avec la convention projet `nyc-mobility-*` (noms cibles à construire/taguer). ADR-009 est `Accepted` pour le choix Docker ; la configuration de déploiement (compose, volumes, healthchecks, ports), le dimensionnement et la validation d'exécution restent en attente.
+- **WordCount Java** : job pilote séparé (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) pour valider Java/YARN/HDFS ; sans rôle analytique, non implémenté/compilé/exécuté.
 - **Parquet → Hadoop Streaming** : conversion explicite nécessaire vers un format d'échange texte ; format ouvert (D-13), choisi par benchmark.
 - **Conception Hadoop** : aucun nombre fixe de mappers, reducers ou jobs ; architecture candidate issue de l'analyse (D-03 ouverte).
 - **Redis** : obligatoire pour la démonstration (exigence du professeur) et déployé via Docker ; cache-aside ciblé, jamais source de vérité, non requis pour la disponibilité des données (ADR-007 Accepted pour le principe).
@@ -429,12 +438,12 @@ Le planning est **relatif** (sprints), à ajuster selon la date de remise, le ba
 
 | ID | Sujet | Statut | Condition pour trancher |
 |---|---|---|---|
-| **D-01** | Période finale (2022–2025 ou sous-période) | Ouvert | Après profilage et estimation du temps d'exécution |
-| **D-02** | Configuration/déploiement Docker, dimensionnement, validation d'exécution | **Décidé (Docker)** — mise en œuvre à valider | Démarrage réel et tests de persistance |
+| **D-01** | Période finale | **Décidé (2026-12-22)** : 2025 uniquement ; 2022–2024 différé | — |
+| **D-02** | Configuration/déploiement Docker, dimensionnement, validation d'exécution | **Décidé (Docker)** ; convention `nyc-mobility-*` — mise en œuvre à valider | Construire/taguer les images cibles, démarrer réellement et tester la persistance |
 | **D-03** | Architecture MapReduce (jobs, mappers, reducers) | Ouvert | Clarification du professeur + profilage + benchmark |
-| **D-04** | Dimensionnement HDFS (block, réplication, nœuds) | Ouvert | Inventaire CPU/RAM/disque et mesure des couches dérivées |
-| **D-05** | Règles et seuils de qualité, zones 264/265 | Ouvert | Après profilage complet et analyse des distributions |
-| **D-06** | Fuseau horaire et gestion DST | Ouvert | Confirmation guide TLC + politique documentée |
+| **D-04** | Dimensionnement HDFS (block, réplication, nœuds) | Ouvert | Inventaire hôte fait (2026-12-20 : 4 vCPU, ~15,5 GiB RAM) ; mesure des couches dérivées après Docker |
+| **D-05** | Règles et seuils de qualité, zones 264/265 | Ouvert | Profilage complet 2025 disponible (2026-12-22) ; analyse et validation à faire |
+| **D-06** | Fuseau horaire et gestion DST | Ouvert | Profilage DST 2025 disponible (11 687 fall-back / 0 spring-forward) ; confirmation guide TLC + politique documentée |
 | **D-07** | Grain analytique, médiane exacte, grain OD | Ouvert | Analyse des volumes séries et décision D-03 |
 | **D-08** | Schémas, clés et index MongoDB | Ouvert | Validation par `explain` sur requêtes réelles |
 | **D-09** | Framework API et dashboard | Ouvert | Après contrats API et besoins d'apprentissage frontend |
@@ -442,7 +451,7 @@ Le planning est **relatif** (sprints), à ajuster selon la date de remise, le ba
 | **D-11** | Modèle, horizon et zones de prévision | Ouvert | Après examen des séries et évaluation baseline |
 | **D-12** | Période de référence et seuil minimal de variation | Ouvert | Après profilage et choix des vues |
 | **D-13** | Format d'échange Parquet → Streaming | Ouvert | Benchmark sur échantillon (taille, temps, parsing) |
-| **D-14** | Identification et déduplication (`trip_id`) | Ouvert | Après mesure des doublons ; méthode documentée et testée |
+| **D-14** | Identification et déduplication (`trip_id`) | Ouvert | Doublons 2025 mesurés (1 strict / 2 clé réduite ; contexte étendu 8 / 9) ; politique à trancher et tester |
 | **D-15** | Authentification / accès API et dashboard | Ouvert | Au moment de l'API selon exposition réelle |
 | **D-16** | Extension 2026 / autres taxis | **Hors périmètre initial** | Réévaluation après MVP validé |
 
@@ -450,10 +459,10 @@ Le planning est **relatif** (sprints), à ajuster selon la date de remise, le ba
 
 | ADR | Sujet | Statut |
 |---|---|---|
-| ADR-001 | Source, périmètre et période | Proposed |
+| ADR-001 | Source, périmètre et période | **Accepted** (2026-12-22 : 2025 uniquement, 2022–2024 différés) |
 | ADR-002 | Demande observée vs demande non satisfaite | Proposed |
 | ADR-003 | Organisation HDFS, persistance Docker et réplication | Proposed |
-| ADR-004 | Conception des traitements Hadoop MapReduce / Streaming | Proposed |
+| ADR-004 | Conception des traitements Hadoop MapReduce / Streaming (+ job pilote WordCount Java) | Proposed |
 | ADR-005 | Schéma canonique, évolution et traçabilité | Proposed |
 | ADR-006 | MongoDB pour les agrégats analytiques | Proposed |
 | ADR-007 | Redis comme cache de lecture obligatoire en démonstration | **Accepted** pour le principe (paramètres ouverts) |
@@ -466,9 +475,10 @@ Les ADR sont dans `docs/adr/`. Une ADR `Proposed` ne devient `Accepted` qu'aprè
 
 | Risque | Probabilité | Impact | Mitigation |
 |---|---|---|---|
-| Changements de schéma TLC (déjà observés : 3 variantes) | Élevée | Élevé | Schéma canonique versionné, tests de schéma, manifest de version |
+| Changements de schéma TLC (3 variantes sur 2022–2025 ; variante C seule sur 2025) | Moyenne (Élevée si extension) | Élevé | Schéma canonique versionné, tests de schéma, manifest de version |
 | Anomalies de qualité (dates hors période, durées nulles, vitesses extrêmes) | Élevée | Moyen/Élevé | Règles explicites, flags, quarantaine, profilage complet |
 | Confusion demande observée / demande non satisfaite | Moyenne | Élevé | Nommage des KPI, avertissements API/dashboard, ADR-002 |
+| Job pilote WordCount Java non compilé/exécuté, ou confondu avec les agrégats | Moyenne | Moyen | Tâche dédiée en Phase 1, preuve de sortie YARN/HDFS archivée séparément, libellé explicite dans specs/diagrammes |
 | Environnement Docker non testé ou ressources insuffisantes | Moyenne/Élevée | Élevé | Démarrer et tester la stack tôt, volumes persistants, limites documentées |
 | Parquet mal pris en charge ou conversion coûteuse | Moyenne | Élevé | Conversion explicite, benchmark, format borné par D-13 |
 | Barème mapper/reducer ambigu | Moyenne | Moyen | Clarifier D-03 avant la Phase 2 ; architecture candidate documentée |
@@ -484,25 +494,25 @@ Les ADR sont dans `docs/adr/`. Une ADR `Proposed` ne devient `Accepted` qu'aprè
 
 | Livrable | Emplacement | État |
 |---|---|---|
-| Cahier des charges (présent document) | `docs/cahier-des-charges.md` / `.pdf` | Finalisé |
+| Cahier des charges (présent document) | `docs/cahier-des-charges.md` / `.pdf` | v1.2 du 2026-12-22 (périmètre 2025, profilage 2025, WordCount Java) |
 | Charter, problème/KPI, faisabilité, plan de données | `docs/01` à `docs/04` | Finalisé |
 | Architecture, schémas/API, plan, roadmap | `docs/05` à `docs/08` | Finalisé |
 | Tests/critères de validation, registre des décisions, glossaire | `docs/09` à `docs/11` | Finalisé |
 | Environnement Docker, analyse Parquet/jobs Hadoop | `docs/12`, `docs/13` | Finalisé |
-| ADR-001 à ADR-009 | `docs/adr/` | Finalisé (statuts : 7 Proposed, ADR-007 Accepted pour le principe Redis obligatoire en démonstration, ADR-009 Accepted pour Docker) |
+| ADR-001 à ADR-009 | `docs/adr/` | Finalisé (statuts au 2026-12-22 : ADR-001 Accepted pour 2025 uniquement, ADR-007 Accepted pour le principe Redis obligatoire en démonstration, ADR-009 Accepted pour Docker, 6 Proposed) |
 | Spécification Spec Kit, plan, research, data model, contrats, tâches | `specs/001-core-analytics/` | Finalisé (seules les tâches documentaires réellement faites sont cochées) |
-| Diagrammes (6 SVG) | `diagrams/` (+ sources JSON versionnées dans `diagrams/sources/`) | Finalisé (XML valide ; revue visuelle perceptuelle non demandée ; régénération Archify non reproductible sans outil) |
-| Preuves de faisabilité | `reports/evidence/` | Finalisé |
-| Rapports de revue documentaire | `docs/reviews/documentation-finalization-2026-12-15.md`, `docs/reviews/documentation-consistency-pass-2026-12-15.md` | Finalisés |
-| Pipeline, jobs, API, dashboard, prévision | `src/`, `tests/`, `scripts/` | **À implémenter** |
+| Diagrammes (6 SVG) | `diagrams/` (+ sources JSON versionnées dans `diagrams/sources/`) | Mis à jour le 2026-12-22 (périmètre 2025, noms cibles, WordCount Java ; XML valide ; `architecture`/`dataflow` revalidés et réexportés Archify ; revue visuelle perceptuelle non demandée) |
+| Preuves de faisabilité et profilages | `reports/evidence/`, `reports/data-profile-2026-12-20.md`, `reports/data-profile-2026-12-22.md` | Profilage 2025 actif (2026-12-22) ; profil étendu conservé (différé) |
+| Rapports de revue documentaire | `docs/reviews/documentation-finalization-2026-12-15.md`, `docs/reviews/documentation-consistency-pass-2026-12-15.md`, `docs/reviews/documentation-fixes-2026-12-15.md` | Traces historiques du 2026-12-15 |
+| Pipeline, jobs, WordCount Java, API, dashboard, prévision | `src/`, `tests/`, `scripts/` | **À implémenter** (seul `scripts/profile_data.py` existe et a été exécuté) |
 
 Le dépôt Git contient la documentation versionnée, y compris les **sources JSON éditables** des diagrammes Archify dans `diagrams/sources/` ; les autres artefacts locaux d'outillage (`.specify/`, `.archify/`, `.opencode/`) et les données brutes (`data/raw/`, `data/reference/`, `*.parquet`, `*.csv`) sont ignorés. La documentation distingue systématiquement **fait vérifié**, **hypothèse** et **décision ouverte**.
 
 # 15. Conclusion
 
-La documentation de conception est finalisée et cohérente après correction des incohérences résiduelles : elle définit un périmètre Demand-Performance clairement borné, des exigences fonctionnelles et non fonctionnelles tracées, une architecture distribuée justifiée (HDFS, Hadoop MapReduce/Streaming, MongoDB, Redis obligatoire en démonstration via Docker, API/dashboard), un environnement Docker tranché et des critères de validation mesurables.
+La documentation de conception est finalisée et cohérente (v1.2, 2026-12-22) : elle définit un périmètre Demand-Performance clairement borné — **2025 uniquement** (12 fichiers, 48 722 602 lignes, variante C ; 2022–2024 différé) —, des exigences fonctionnelles et non fonctionnelles tracées, une architecture distribuée justifiée (HDFS, Hadoop MapReduce/Streaming, job pilote WordCount Java, MongoDB, Redis obligatoire en démonstration via Docker, API/dashboard), un environnement Docker tranché avec convention `nyc-mobility-*` et des critères de validation mesurables.
 
-Les points encore ouverts — période finale, architecture Hadoop exacte, format d'échange, seuils qualité, index, frameworks API/dashboard, paramètres Redis (TTL/invalidation/benchmark) et modèle de prévision — sont explicites et associés à des conditions de résolution. Aucun composant n'est présenté comme opérationnel sans test réel : le démarrage de la stack Docker, le profilage complet et l'implémentation incrémentale avec preuves d'exécution constituent les prochaines étapes.
+Les points encore ouverts — architecture Hadoop exacte (D-03), format d'échange (D-13), seuils qualité (D-05), fuseau/DST (D-06), index, frameworks API/dashboard, paramètres Redis (TTL/invalidation/benchmark) et modèle de prévision — sont explicites et associés à des conditions de résolution. Aucun composant n'est présenté comme opérationnel sans test réel : construire/taguer les images cibles et démarrer la stack Docker, compiler/exécuter le job pilote WordCount Java, arbitrer les décisions à partir du profilage 2025 disponible et implémenter le pipeline par incréments avec preuves d'exécution constituent les prochaines étapes.
 
 ## Annexe — Références et glossaire minimal
 
@@ -516,4 +526,6 @@ Les points encore ouverts — période finale, architecture Hadoop exacte, forma
 - **Parquet** : format colonne compressé des fichiers TLC sources, non lisible directement ligne par ligne par Hadoop Streaming.
 - **Quarantaine** : conservation des lignes rejetées avec motif et provenance, sans suppression silencieuse.
 - **Cache-aside** : stratégie où l'application consulte le cache, puis la source de vérité en cas de miss et remplit le cache.
-- **`run_id` / `dataset_version` / `schema_version`** : identifiants de traçabilité d'une exécution, d'un ensemble de données figé et de la version du schéma canonique.
+- **`run_id` / `dataset_version` / `schema_version`** : identifiants de traçabilité d'une exécution, d'un ensemble de données figé (`yellow_2025_v001` pour le périmètre 2025) et de la version du schéma canonique.
+- **WordCount Java** : job pilote MapReduce Java (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) sur corpus texte HDFS, validant Java/YARN/HDFS ; distinct des agrégats Streaming et non implémenté/compilé/exécuté à ce jour.
+- **Convention `nyc-mobility-*`** : noms cibles projet des images (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev`), conteneurs (`nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api`) et jar (`nyc-mobility-wordcount.jar`) ; noms non encore construits/tagués/testés.

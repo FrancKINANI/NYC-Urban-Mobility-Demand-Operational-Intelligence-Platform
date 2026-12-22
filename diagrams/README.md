@@ -1,28 +1,28 @@
 # Diagrammes et schémas
 
-**Mis à jour :** 2026-12-15
+**Mis à jour :** 2026-12-22 (périmètre 2025, noms cibles `nyc-mobility-*`, job pilote WordCount Java)
 
 Le projet comporte **six diagrammes** cohérents avec la documentation :
 
 | Diagramme | Type | SVG versionné | Source éditable versionnée | Statut |
 |---|---|---|---|---|
-| Architecture logique cible | Archify `architecture` | [`architecture.svg`](architecture.svg) | [`sources/architecture.candidate.json`](sources/architecture.candidate.json) | Archify validé ; libellés mis à jour (plus de « 3 mappers ») |
-| Flux de données du pipeline | Archify `dataflow` | [`dataflow.svg`](dataflow.svg) | [`sources/dataflow.candidate.json`](sources/dataflow.candidate.json) | Archify validé ; libellés mis à jour |
-| Traitement Hadoop (architecture candidate) | SVG éditable direct | [`hadoop-processing.svg`](hadoop-processing.svg) | Le SVG lui-même (éditable) | **Nouveau** — conception candidate, D-03 ouverte |
+| Architecture logique cible | Archify `architecture` | [`architecture.svg`](architecture.svg) | [`sources/architecture.candidate.json`](sources/architecture.candidate.json) | Revalidé Archify le 2026-12-22 ; périmètre 2025, variante C, WordCount Java |
+| Flux de données du pipeline | Archify `dataflow` | [`dataflow.svg`](dataflow.svg) | [`sources/dataflow.candidate.json`](sources/dataflow.candidate.json) | Revalidé Archify le 2026-12-22 ; 12 fichiers 2025, WordCount Java |
+| Traitement Hadoop (architecture candidate) | SVG éditable direct | [`hadoop-processing.svg`](hadoop-processing.svg) | Le SVG lui-même (éditable) | Conception candidate 2025, D-03 ouverte ; job pilote WordCount Java |
 | Modèle MongoDB (collections) | Archify `erd` | [`mongodb-collections.svg`](mongodb-collections.svg) | [`sources/mongodb-collections.candidate.json`](sources/mongodb-collections.candidate.json) | Archify validé |
 | Séquence cache-aside Redis | Archify `sequence` | [`cache-aside-sequence.svg`](cache-aside-sequence.svg) | [`sources/cache-aside-sequence.candidate.json`](sources/cache-aside-sequence.candidate.json) | Archify validé ; Redis obligatoire en démonstration via Docker |
-| Déploiement Docker (envisagé) | SVG éditable direct | [`docker-deployment.svg`](docker-deployment.svg) | Le SVG lui-même (éditable) | **Nouveau** — images inspectées, stack non testée |
+| Déploiement Docker (envisagé) | SVG éditable direct | [`docker-deployment.svg`](docker-deployment.svg) | Le SVG lui-même (éditable) | Noms cibles `nyc-mobility-*`, WordCount Java ; bases inspectées, stack non testée |
 
 ## Sources éditables et archivage
 
-- **Décision d'archivage (2026-12-15) :** les sources JSON éditables des quatre diagrammes Archify sont **versionnées** dans [`diagrams/sources/`](sources/), par copie des `candidate.json` locaux produits le 2026-12-15. Elles constituent la référence de contenu pour une future régénération.
+- **Décision d'archivage (2026-12-15) :** les sources JSON éditables des quatre diagrammes Archify sont **versionnées** dans [`diagrams/sources/`](sources/), par copie des `candidate.json` locaux produits le 2026-12-15 et mis à jour le 2026-12-22 (périmètre 2025, WordCount Java). Elles constituent la référence de contenu pour une future régénération.
 - Les dossiers `.specify/`, `.archify/` et `.opencode/` restent ignorés par Git : les **HTML interactifs, les reçus de validation et les répertoires de sortie Archify** demeurent locaux et ne sont pas archivés dans le dépôt.
 - Les SVG versionnés dans `diagrams/` restent les **exports de référence** : ils ne dépendent d'aucun outil pour être lus.
-- Les sources JSON versionnées sont des copies figées au 2026-12-15 ; le champ `meta.output` de chaque JSON référence encore un chemin `.archify/...` local, sans effet sur le contenu du diagramme. Toute modification ultérieure doit viser `diagrams/sources/*.candidate.json` puis être répercutée dans le SVG correspondant.
+- Les sources JSON versionnées ont été révisées le 2026-12-22 ; le champ `meta.output` de chaque JSON référence encore un chemin `.archify/...` local, sans effet sur le contenu du diagramme. Toute modification ultérieure doit viser `diagrams/sources/*.candidate.json` puis être répercutée dans le SVG correspondant.
 
 ### Limite de reproductibilité
 
-La régénération complète des SVG Archify **n'est pas reproductible avec le seul dépôt** : elle exige l'outil Archify (`3.3.5`) et un Chromium headless, absents du `PATH` au 2026-12-15. Les sources JSON étant désormais versionnées, l'archivage permet au moins de conserver et comparer le contenu éditable ; une régénération éventuelle doit être documentée avec la version d'Archify et ses reçus. Ne pas prétendre avoir régénéré les SVG lors de cette passe : seuls les libellés/logiciels concernés ont été mis à jour directement dans les SVG et les copies JSON.
+La régénération complète des SVG Archify **n'est pas reproductible avec le seul dépôt** : elle exige l'outil Archify (`3.3.5`) et un Chromium headless, absents du `PATH` au 2026-12-15. Le 2026-12-22, `validate` et `export-svg` d'Archify ont été exécutés avec le Chromium headless local pour `architecture` et `dataflow` (SVG régénérés depuis les JSON source). Les SVG `hadoop-processing.svg` et `docker-deployment.svg` restent édités directement. Les reçus Archify restent locaux dans `.archify/`, ignoré par Git.
 
 ## Aperçus
 
@@ -69,7 +69,7 @@ Les diagrammes sont des **vues dérivées** de la conception, pas des sources de
 
 | Décision | Diagramme(s) impacté(s) | Élément à mettre à jour quand la décision sera prise |
 |---|---|---|
-| D-01 période | `dataflow` | Nombre de fichiers / période couverte |
+| D-01 période (**tranchée : 2025 uniquement**, 2022–2024 différé) | `dataflow`, `architecture`, `hadoop-processing` | **Fait le 2026-12-22** : 12 fichiers 2025, 48,7 M lignes, variante C |
 | D-03 structure Hadoop | `architecture`, `dataflow`, `hadoop-processing` | Jobs, clés, option composite, nombre de reducers |
 | D-04 dimensionnement HDFS | `docker-deployment` | Volumes, réplication, taille de bloc |
 | D-05 règles de qualité / seuils | `dataflow`, `hadoop-processing` | Quarantaine, flags, mention des règles |
@@ -82,7 +82,7 @@ Les diagrammes sont des **vues dérivées** de la conception, pas des sources de
 | D-13 format d'échange | `hadoop-processing`, `dataflow` | JSONL / TSV / hybride |
 | D-14 `trip_id` / doublons | `dataflow`, éventuellement `mongodb-collections` | Champs canoniques |
 | D-15 sécurité / exposition | `docker-deployment`, `architecture` | Ports, auth |
-| D-16 extension 2026 | `dataflow` | Périmètre |
+| D-16 extension 2026 / 2022–2024 différé | `dataflow`, `architecture` | Mention « hors périmètre / différé » |
 
 Décisions sans impact graphique direct (à documenter dans les contrats/texte uniquement) : D-02 (choix acté, le détail est déjà dans `docker-deployment`), D-12 (comparaison de période), seuils numériques précis de D-05.
 
@@ -95,9 +95,9 @@ Décisions sans impact graphique direct (à documenter dans les contrats/texte u
   - `dataflow` : relation `quality → exchange` routée avec 4 coudes (aucune traversée de nœud) ; après remplacement du libellé « jobs selon analyse », la mise en page est inchangée.
   - `erd` : 4 relations avec détours mesurés sans traversée de nœud (`performance_run`, `forecast_run`, `performance_zone`, `forecast_zone`).
 - Les libellés sont en français ; le catalogue de traduction Archify `fr` couvre 513/542 clés du Viewer (29 libellés internes restent en anglais).
-- Les diagrammes décrivent la **conception proposée** : le pipeline n'est pas implémenté ; D-02 Docker est tranchée (déploiement/dimensionnement/validation d'exécution en attente) ; Redis est obligatoire en démonstration et sera déployé via Docker (image officielle à tirer) ; D-03, D-04, D-06, D-07, D-08, D-09, D-10 (TTL/invalidation/benchmark), D-11, D-13 restent ouvertes.
-- Le diagramme Hadoop ne reproduit pas l'ancien modèle « 3 mappers » : il présente l'architecture candidate issue de l'analyse (jobs demand/performance et OD, option composite, incertitudes D-03/D-13).
-- Le diagramme Docker distingue les images réellement présentes localement (`tp-hadoop:3.5.0`, `mongo:8.0`), les volumes/healthchecks à mettre en œuvre, et les composants prévus (Redis obligatoire en démonstration, image officielle à tirer ; API/dashboard D-09).
+- Les diagrammes décrivent la **conception proposée** : le pipeline n'est pas implémenté ; D-01 est tranchée (2025 uniquement, 12 fichiers, 48 722 602 lignes, variante C ; 2022–2024 différé) ; D-02 Docker est tranchée (déploiement/dimensionnement/validation d'exécution en attente) ; Redis est obligatoire en démonstration et sera déployé via Docker (image officielle à tirer) ; D-03, D-04, D-06, D-07, D-08, D-09, D-10 (TTL/invalidation/benchmark), D-11, D-13 restent ouvertes.
+- Le diagramme Hadoop ne reproduit pas l'ancien modèle « 3 mappers » : il présente l'architecture candidate issue de l'analyse (jobs demand/performance et OD, option composite, incertitudes D-03/D-13) et le **job pilote WordCount Java** séparé (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, validation Java/YARN/HDFS, non exécuté).
+- Le diagramme Docker distingue les bases locales inspectées le 2026-12-15 (`apache/hadoop:3.5.0` configurée, `mongo:8.0`, `python:3.14-slim`), les **noms cibles projet** `nyc-mobility-*` (non encore construits/tagués), les volumes/healthchecks à mettre en œuvre, le job pilote WordCount Java à compiler/exécuter, et les composants prévus (Redis obligatoire en démonstration via `nyc-mobility-redis`, image officielle à tirer ; API `nyc-mobility-api:dev`/dashboard D-09).
 
 ## Régénération Archify (pour mémoire)
 

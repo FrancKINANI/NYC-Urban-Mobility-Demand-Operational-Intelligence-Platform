@@ -4,9 +4,9 @@
 
 **Created:** 2026-12-15
 
-**Status:** Draft révisé le 2026-12-15 — en attente du profilage complet et des décisions ouvertes
+**Status:** Draft révisé le 2026-12-22 — périmètre 2025 tranché (D-01), profilage 2025 exécuté, WordCount Java intégré ; décisions D-03/D-05/D-06/D-07/D-08/D-09/D-10/D-11/D-12/D-13/D-14/D-15 ouvertes
 
-**Input:** Projet Big Data & NoSQL — exploiter NYC TLC Yellow Taxi pour analyser la demande observée et la performance des trajets, avec HDFS, Hadoop Streaming, MongoDB et Redis.
+**Input:** Projet Big Data & NoSQL — exploiter NYC TLC Yellow Taxi **2025 uniquement** (12 fichiers, 48 722 602 lignes) pour analyser la demande observée et la performance des trajets, avec HDFS, Hadoop Streaming, MongoDB et Redis ; job pilote **WordCount Java** pour valider Java/YARN/HDFS.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -20,7 +20,7 @@ En tant qu'analyste mobilité, je veux ingérer les trajets Yellow Taxi, contrô
 
 **Acceptance Scenarios:**
 
-1. **Given** un fichier TLC conforme à l'une des 3 variantes de schéma, **When** l'ingestion et l'harmonisation s'exécutent, **Then** les colonnes canoniques sont produites avec les types attendus et `airport_fee` normalisé.
+1. **Given** un fichier TLC 2025 (variante C, 20 colonnes), **When** l'ingestion et l'harmonisation s'exécutent, **Then** les colonnes canoniques sont produites avec les types attendus et `airport_fee` normalisé (le mapping A/B reste défini pour l'extension différée 2022–2024).
 2. **Given** un trajet valide avec `PULocationID=161` et pickup à `2025-01-01T08:15:00`, **When** le traitement de la demande observée (job/architecture retenus selon D-03) s'exécute, **Then** le compteur `(2025-01-01T08:00, 161)` est incrémenté de 1.
 3. **Given** une ligne avec dropoff antérieur au pickup, **When** le contrôle qualité s'exécute, **Then** la ligne est mise en quarantaine avec le motif correspondant et n'entre dans aucun agrégat.
 4. **Given** un run terminé, **When** je consulte les métadonnées, **Then** `run_id`, `dataset_version`, le nombre de lignes lues/valides/rejetées et la période des données sont disponibles.
@@ -80,7 +80,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 
 ### Edge Cases
 
-- Fichier d'un millésime avec colonne `Airport_fee` ou absence de `cbd_congestion_fee`.
+- Fichier 2025 variante C (`Airport_fee`, `cbd_congestion_fee` présent) ; absence de `cbd_congestion_fee` et colonne `airport_fee` minuscule hors périmètre actif (2022–2024 différé).
 - Fichier Parquet source non converti : Hadoop Streaming attend un flux texte, d'où l'étape explicite de conversion Parquet → format d'échange (FR-021).
 - Ligne avec timestamp de pickup ou dropoff null / hors période cible (dates 2002/2008 observées).
 - Durée nulle ou négative, distance nulle ou négative, vitesse extrême.
@@ -97,7 +97,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 ### Functional Requirements
 
 - **FR-001:** Le système doit ingérer les fichiers TLC Yellow Taxi retenus (Parquet) et le Taxi Zone Lookup dans HDFS `raw/` / `reference/` sans modifier les originaux.
-- **FR-002:** Le système doit harmoniser les 3 variantes de schéma vers le schéma canonique documenté.
+- **FR-002:** Le système doit harmoniser la variante C (2025) vers le schéma canonique documenté ; le mapping des variantes A/B reste défini pour l'extension différée 2022–2024.
 - **FR-003:** Le système doit profiler les fichiers (lignes, nulls, bornes temporelles, zones, distributions) et produire un rapport versionné.
 - **FR-004:** Le système doit appliquer des règles de qualité configurables, poser des flags non bloquants et écrire les lignes rejetées en quarantaine avec motif.
 - **FR-005:** Le système doit journaliser pour chaque run : `run_id`, `dataset_version`, fichiers source, comptages lus/valides/flaggés/rejetés, paramètres et statut.
@@ -118,6 +118,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **FR-020:** Le système doit conserver la traçabilité source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`, `dataset_version`, `schema_version`).
 - **FR-021:** Le système doit convertir les enregistrements valides depuis Parquet vers un format d'échange texte compatible Hadoop Streaming (D-13), avec un comptage `exchange_rows` réconcilié et des tests de contrat ; les mappers ne lisent pas directement les fichiers Parquet.
 - **FR-022:** Le système doit distinguer explicitement enregistrement brut, harmonisé, valide, rejeté/en quarantaine et feature calculée, et documenter les conditions de vérification de `raw_rows = valid_rows + rejected_rows`.
+- **FR-023:** Le système doit fournir un job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) exécuté sur un corpus texte HDFS pour valider Java/YARN/HDFS ; il reste distinct des agrégats Hadoop Streaming et ne produit aucune donnée analytique publiée.
 
 ### Non-Functional Requirements
 
@@ -136,6 +137,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **Trip record canonique** : trajet harmonisé avec champs techniques, features et flags qualité.
 - **Run** : exécution identifiée par `run_id`, liée à un `dataset_version` et à des métriques.
 - **Aggregate Demand / Performance / OD** : agrégats clé/valeur produits par Hadoop Streaming puis publiés dans MongoDB.
+- **Job pilote WordCount Java** : validation technique Java/YARN/HDFS, hors agrégats analytiques.
 - **Zone** : référentiel TLC `LocationID`, `Borough`, `Zone`, `service_zone`.
 - **Forecast** : prévision par zone × heure avec `model_version`.
 - **Cache entry** : réponse API sérialisée avec métadonnées et TTL.
@@ -144,7 +146,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 
 ### Measurable Outcomes
 
-- **SC-001:** Les 48 fichiers (ou la période retenue) sont profilés ; le rapport inclut lignes, nulls, bornes et variantes de schéma.
+- **SC-001:** Les **12 fichiers 2025** sont profilés ; le rapport inclut lignes, nulls, bornes et variante de schéma (C).
 - **SC-002:** `raw_rows = valid_rows + rejected_rows` est vérifié pour chaque run lorsque les conditions documentées sont réunies (même périmètre, classification unique de chaque ligne, politique explicite hors période, comptage de toute erreur de lecture).
 - **SC-003:** 100 % des lignes rejetées en quarantaine portent un motif et une référence source.
 - **SC-004:** Les agrégats Demand, Performance et OD sur fixtures correspondent exactement au calcul de référence.
@@ -154,15 +156,17 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **SC-008:** Le dashboard expose les 4 vues, les filtres, la période des données et l'avertissement « demande observée ».
 - **SC-009:** Les transformations logiques retenues et la réduction ont des tests automatisés, des contrats respectés et une architecture de jobs décrite sans ambiguïté (sans nombre de mappers/reducers présupposé).
 - **SC-010:** Toute décision ouverte restante est listée avec impact et échéance ; aucune affirmation d'outil non exécuté.
+- **SC-011:** Le job pilote WordCount Java est compilé et exécuté via `hadoop jar` sur YARN/HDFS avec sortie observée journalisée, sans être confondu avec les agrégats analytiques.
 
 ## Assumptions & Dependencies
 
-- Les données TLC 2022–2025 sont disponibles (vérifié le 2026-12-15) ; la période finale reste à valider (D-01).
-- L'environnement retenu est **Docker** (D-02) ; les images Hadoop et MongoDB sont présentes localement mais aucun conteneur n'a été démarré ni vérifié. L'environnement n'est pas supposé opérationnel aujourd'hui.
+- Les **12 fichiers TLC 2025** sont disponibles (vérifiés le 2026-12-15) et profilés (2026-12-22) ; **D-01 est tranchée : 2025 uniquement**, 2022–2024 différé.
+- L'environnement retenu est **Docker** (D-02) avec la convention projet `nyc-mobility-*` ; les bases locales Hadoop et MongoDB sont présentes mais les images cibles restent à construire/taguer et aucun conteneur n'a été démarré ni vérifié. L'environnement n'est pas supposé opérationnel aujourd'hui. Le job pilote WordCount Java reste à compiler/exécuter.
 - La contrainte éventuelle du professeur sur les jobs/mappers/reducers sera clarifiée (D-03) sans être inventée.
 - **Redis est obligatoire** pour la démonstration (exigence du professeur) et sera déployé via Docker à partir de l'image officielle à tirer, aucune image Redis n'étant présente localement au 2026-12-15. Son TTL, sa politique d'invalidation et le benchmark restent à définir (D-10) ; il n'est pas requis pour la disponibilité du cœur applicatif.
 - Les timestamps TLC sont traités comme heure locale NYC sous réserve de confirmation (D-06).
 - Les sources Parquet nécessitent une conversion explicite vers un format d'échange texte pour Hadoop Streaming (D-13).
+- Le périmètre de travail actif est **2025 uniquement** (12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C).
 
 ## Out of Scope
 
@@ -173,4 +177,4 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 
 ## Open Questions
 
-Voir `docs/10-open-decisions-and-risks.md` : D-01 à D-16, notamment D-01 période, D-03 architecture des jobs, D-04 dimensionnement HDFS (D-02 Docker étant retenue), D-05 seuils qualité, D-06 fuseau/DST, D-07 médiane/grain, D-08 index, D-09 framework API/UI, D-10 TTL/invalidation/benchmark Redis (Redis étant obligatoire en démonstration via Docker), D-11 modèle/horizon, D-12 référence, D-13 format d'échange, D-14 `trip_id`/déduplication, D-15 accès.
+Voir `docs/10-open-decisions-and-risks.md` : D-01 à D-16, notamment D-01 tranchée (2025 uniquement, 2022–2024 différé), D-02 Docker retenue, D-03 architecture des jobs, D-04 dimensionnement HDFS, D-05 seuils qualité, D-06 fuseau/DST, D-07 médiane/grain, D-08 index, D-09 framework API/UI, D-10 TTL/invalidation/benchmark Redis (Redis étant obligatoire en démonstration via Docker), D-11 modèle/horizon, D-12 référence, D-13 format d'échange, D-14 `trip_id`/déduplication, D-15 accès, D-16 extension 2026/autres taxis (hors périmètre).

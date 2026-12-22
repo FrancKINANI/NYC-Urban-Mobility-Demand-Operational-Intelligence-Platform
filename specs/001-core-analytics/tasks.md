@@ -10,36 +10,37 @@
 
 **Objectif :** valider périmètre, données, environnement et barème avant tout code pipeline.
 
-- [x] **T001** Vérifier la disponibilité des 48 fichiers Yellow Taxi 2022–2025 et mesurer tailles/lignes via HTTP HEAD + footers Parquet (`docs/03-data-feasibility-report.md`, `reports/evidence/tlc_yellow_2022_2025_metadata.json`).
-- [x] **T002** Identifier les variantes de schéma (A/B/C) et les champs à harmoniser (`docs/04-data-plan-and-contracts.md`, ADR-005).
+- [x] **T001** Vérifier la disponibilité des fichiers Yellow Taxi (contrôle des 48 URL 2022–2025 ; **sous-ensemble actif 2025 = 12 fichiers**) et mesurer tailles/lignes via HTTP HEAD + footers Parquet (`docs/03-data-feasibility-report.md`, `reports/evidence/tlc_yellow_2022_2025_metadata.json`).
+- [x] **T002** Identifier les variantes de schéma (A/B/C sur le contexte étendu ; **variante C seule sur 2025**) et les champs à harmoniser (`docs/04-data-plan-and-contracts.md`, ADR-005).
 - [x] **T003** Inspecter Taxi Zone Lookup (265 lignes, IDs 1..265, cas 1/264/265).
 - [x] **T004** Inspecter la qualité de 3 fichiers complets (2022-01, 2024-01, 2025-01) (`reports/evidence/sample_quality_3_months.json`).
 - [x] **T005** Inventorier l'environnement local (Python, Docker, absence Hadoop/HDFS/mongosh/redis-cli) et le consigner.
 - [x] **T006** Initialiser Spec Kit CLI 1.1.0 dans le dépôt (`specify init --here --non-interactive --integration opencode`).
 - [x] **T007** Rédiger README, docs 01–11, ADR, spec/plan/research/data-model/quickstart/contracts, diagrammes (version initiale).
 - [ ] **T008** [P] Confirmer avec le professeur la contrainte exacte éventuelle sur les jobs/mappers/reducers (D-03) et le barème, **sans inventer d'exigence**.
-- [ ] **T009** [P] Valider la période finale 2022–2025 ou une sous-période (D-01) et l'extension 2026 hors scope (D-16).
-- [ ] **T010** Inventorier les ressources (CPU/RAM/disque/nœuds) de la machine Docker et compléter D-04 (block size/réplication) après mesure des couches dérivées.
-- [ ] **T011** Profiler les 48 fichiers (ou la période retenue) : nulls par colonne, bornes, distributions, doublons, zones 264/265 ; produire `reports/data-profile-<date>.md` (V-02). Ne pas généraliser les 3 échantillons.
+- [x] **T009** [P] Valider la période finale et l'extension 2026 hors scope (D-16). *(Fait le 2026-12-22 : D-01 tranchée — **2025 uniquement**, 12 fichiers, 2022–2024 différé ; D-16 hors périmètre.)*
+- [ ] **T010** Inventorier les ressources (CPU/RAM/disque/nœuds) de la machine Docker et compléter D-04 (block size/réplication) après mesure des couches dérivées. *(Inventaire hôte fait le 2026-12-20, actualisé le 2026-12-22 : 4 vCPU, 15,5 GiB RAM, ~139 Go libres sur `/home`, Docker 29.10.1 ; dimensionnement D-04 encore en attente après démarrage Docker et mesure des couches.)*
+- [x] **T011** Profiler la période retenue (2025) : nulls par colonne, bornes, distributions, quantiles, doublons, zones 264/265, DST ; produire `reports/data-profile-<date>.md` (V-02). Ne pas généraliser les 3 échantillons. *(Fait le 2026-12-22 pour 2025 : `reports/data-profile-2026-12-22.md`, preuves `reports/evidence/data_profile_2026-12-22.json`, script `scripts/profile_data.py`, 12 fichiers / 48 722 602 lignes. Profilage étendu 2022–2025 du 2026-12-20 conservé pour les années différées.)*
 - [ ] **T012** Figer les seuils qualité et la politique 264/265 (D-05) et la politique temporelle/DST (D-06) à partir du profilage.
 - [ ] **T013** Définir les critères d'évaluation du format d'échange Parquet → Streaming (D-13) avant le benchmark (T018) et la décision (T019).
-- [x] **T014** Inventorier réellement les images Docker locales (tags, composants, configuration pseudo-distribuée, ports, chemins de données ; absence d'image Redis) et le consigner dans `docs/12-docker-environment.md`.
+- [x] **T014** Inventorier réellement les bases Docker locales (tags, composants, configuration pseudo-distribuée, ports, chemins de données ; absence d'image Redis), définir la convention de nommage projet `nyc-mobility-*` et le consigner dans `docs/12-docker-environment.md`. *(Noms `nyc-mobility-*` = cibles non construites/taguées.)*
 - [x] **T015** Réaliser l'analyse Parquet vs Hadoop Streaming et l'évaluation des architectures Hadoop candidates (jobs, clés, combiner, skew) dans `docs/13-processing-and-parquet-analysis.md` et ADR-004, sans nombre de mappers/reducers présupposé.
 
-**Checkpoint Phase 0 :** décisions D-01, D-03, D-05, D-06 et D-13 prises (ou contrainte professeur documentée) ; D-02 Docker retenue ; rapport de profilage complet disponible.
+**Checkpoint Phase 0 :** D-01 tranchée (2025 uniquement), D-02 Docker retenue, profilage complet 2025 disponible ; restent D-03, D-05, D-06 et D-13 à trancher (ou contrainte professeur documentée).
 
 ## Phase 1 — Docker, ingestion, harmonisation, qualité et conversion
 
-- [ ] **T016** Écrire la configuration Docker de développement (`tp-hadoop:3.5.0`, `mongo:8.0`, `redis` — service obligatoire en démonstration à partir de l'image officielle à tirer, réseau dédié, volumes NameNode/DataNode/MongoDB, healthchecks dont `redis-cli ping`, ports loopback) ; séparer la configuration de démonstration.
+- [ ] **T016** Écrire la configuration Docker de développement avec les noms projet (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` — service obligatoire en démonstration à partir de l'image officielle à tirer, `nyc-mobility-api:dev` future ; construire/taguer les images cibles depuis les bases locales ; réseau dédié, volumes NameNode/DataNode/MongoDB, healthchecks dont `redis-cli ping`, ports loopback) ; séparer la configuration de démonstration.
 - [ ] **T017** **Exécuter et vérifier** la stack Docker : démarrage HDFS/YARN, `hdfs dfs -ls /`, MongoDB ping/écriture, healthchecks, redémarrage des conteneurs avec volumes conservés (non-reformatage du NameNode) ; archiver les sorties réelles (V-13).
 - [ ] **T018** Benchmarker le format d'échange (JSONL, TSV, hybride `clé\tvaleur_json`) sur un échantillon : taille, temps de conversion/parsing, déterminisme ; documenter les résultats (D-13).
 - [ ] **T019** Trancher D-13 à partir des résultats de T018 : consigner le format retenu, mettre à jour `contracts/mapper-reducer-contracts.md` et le registre des décisions ; aucun format imposé avant le benchmark.
+- [ ] **T019a** Implémenter le job pilote **WordCount Java** (`org.nycmobility.WordCount`, API `org.apache.hadoop.mapreduce`, JDK 17), le packager en `nyc-mobility-wordcount.jar`, charger un corpus texte dans HDFS et le soumettre via `hadoop jar nyc-mobility-wordcount.jar org.nycmobility.WordCount <input> <output>` ; journaliser commande, sortie observée et statut YARN (FR-023, SC-011). Validation technique Java/YARN/HDFS uniquement, sans rôle analytique ; **non fait à ce jour**.
 - [ ] **T020** Définir la configuration du projet et les dépendances Python (version fixée, pyarrow, drivers MongoDB et Redis) dans `pyproject.toml`/`requirements` selon l'existant — aucun fichier de code pipeline encore créé.
 - [ ] **T021** Créer la structure HDFS (`raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`) selon ADR-003 et vérifier la persistance des volumes.
 - [ ] **T022** Implémenter l'ingestion des fichiers TLC et du lookup dans HDFS sans modification (`src/ingestion/`).
 - [ ] **T023** Implémenter le manifest de run (`run_id`, `dataset_version`, `schema_version`, fichiers, hash/config, timestamps, comptages) (`src/ingestion/`).
 - [ ] **T024** Implémenter le profilage reproductible (nulls, bornes, distributions, doublons, zones 264/265) et le rapport (`src/quality/`).
-- [ ] **T025** Implémenter l'harmonisation A/B/C vers le schéma canonique (`airport_fee`, types, `cbd_congestion_fee`, champs techniques, provenance) (`src/quality/`).
+- [ ] **T025** Implémenter l'harmonisation vers le schéma canonique (variante C active 2025 ; mapping A/B conservé pour l'extension différée ; `airport_fee`, types, `cbd_congestion_fee`, champs techniques, provenance) (`src/quality/`).
 - [ ] **T026** Implémenter les règles qualité, flags non bloquants et quarantaine motivée ; distinguer harmonisé / valide / rejeté / feature et vérifier `raw_rows = valid_rows + rejected_rows` selon les conditions documentées (`src/quality/`).
 - [ ] **T027** Implémenter les features temporelles et de trajet (`duration_minutes`, `estimated_speed_mph`, buckets) (`src/features/`).
 - [ ] **T028** Décider et implémenter `trip_id` / déduplication (D-14) (`src/quality/`).
@@ -122,7 +123,8 @@
 
 ## Dépendances
 
-- T008 éclaire D-03 ; T009 éclaire D-01/D-16 ; T011 fournit les mesures nécessaires à D-05, D-06 et D-14 ; T012 fige D-05/D-06 à partir de T011 ; T013 définit les critères du benchmark T018, dont T019 tire la décision D-13.
+- T008 éclaire D-03 ; T009 est fait (D-01 2025 uniquement, D-16 hors scope) ; T011 (fait pour 2025) fournit les mesures nécessaires à D-05, D-06 et D-14 ; T012 fige D-05/D-06 à partir de T011 ; T013 définit les critères du benchmark T018, dont T019 tire la décision D-13.
+- T019a (WordCount Java) dépend de T016–T017 (stack Docker/HDFS/YARN opérationnelle) et ne dépend pas de D-03/D-13.
 - T016 dépend de T010 et de l'inventaire T014 (D-02 étant tranché) ; T017 dépend de T016 ; T018 (benchmark du format d'échange) dépend de T011 et T013 ; T019 dépend de T018.
 - T021–T029 dépendent de T016–T017, T020 et T011/T012 pour le profilage et les règles ; T030 dépend de T019 (format d'échange), T020 et T027.
 - T031–T039 dépendent de T016–T017, T020–T030 et de la décision D-03 (T008).

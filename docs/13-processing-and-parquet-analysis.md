@@ -1,8 +1,8 @@
 # Analyse du traitement Parquet et conception des jobs Hadoop
 
-**Date :** 2026-12-15
+**Date :** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java)
 **Statut :** analyse de conception — décisions D-03 (architecture MapReduce), D-07 (grain/médiane) et D-13 (format d'échange) encore ouvertes.
-**Portée :** aucune implémentation ni exécution de job Hadoop n'a été réalisée. Ce document sert à fonder la conception avant le développement.
+**Portée :** aucune implémentation ni exécution de job Hadoop n'a été réalisée. Ce document sert à fonder la conception avant le développement. Le job pilote **WordCount Java** est décrit en §7 : conçu mais non compilé/exécuté.
 
 ## 1. Prérequis terminologiques
 
@@ -44,6 +44,7 @@ Les fichiers sources TLC sont au format **Parquet** (colonne, compressé, avec f
   - être séparée de la qualité afin de pouvoir être rejouée indépendamment.
 - Le format d'échange (JSON Lines, TSV ou hybride `clé\tvaleur_json`) reste **ouvert (D-13)**. Il sera tranché après benchmark sur un échantillon et selon les contraintes de volume et de sérialisation des nombres (voir `specs/001-core-analytics/research.md`).
 - Les lignes invalides ne sont pas envoyées aux mappers ; la trace de quarantaine reste dans `quarantine/` et dans le manifest de run.
+- Le périmètre actif est **2025 uniquement** (12 fichiers, 48 722 602 lignes) ; le flux d'échange est produit pour ces 12 fichiers. Le profilage 2025 du 2026-12-22 fournit les volumes et anomalies à prendre en compte pour D-03/D-05/D-07/D-13.
 
 ## 3. Traitements analytiques candidats
 
@@ -164,3 +165,19 @@ Quel que soit le découpage retenu :
 - `sum(demand.pickup_count) = sum(performance.trip_count) = sum(od.trip_count) = valid_rows` (à condition que toutes les lignes valides soient émises et qu'aucun filtrage supplémentaire ne soit appliqué dans les mappers) ;
 - si une règle métier explicite conduit à exclure une ligne valide d'un traitement (cas exceptionnel, à décider et documenter), la condition d'égalité n'est plus vraie : le motif doit être documenté et le comptage spécifique ajouté au manifest. Les champs requis du schéma canonique (dont `dropoff_location_id`) étant bloquants, un dropoff manquant ne constitue pas une ligne valide ;
 - la réconciliation `raw_rows = valid_rows + rejected_rows` est vérifiable si et seulement si chaque ligne brute est classée exactement une fois (valide ou rejetée), sans filtrage silencieux, sur le même périmètre de fichiers et avec les mêmes règles. Les lignes hors période ou dupliquées doivent être soit rejetées avec motif, soit comptées séparément, jamais ignorées.
+
+## 7. Job pilote WordCount Java (validation Java/YARN/HDFS)
+
+En complément des agrégats analytiques (Hadoop Streaming, Python), un **job pilote WordCount Java** valide la chaîne d'exécution Java → compilation → YARN → HDFS dans l'image `nyc-mobility-hadoop:3.5.0`.
+
+| Élément | Valeur prévue |
+|---|---|
+| Rôle | Validation technique de Java/YARN/HDFS (job MapReduce classique) ; **aucun rôle analytique** |
+| Classe | `org.nycmobility.WordCount` (API `org.apache.hadoop.mapreduce`, JDK 17) |
+| Jar | `nyc-mobility-wordcount.jar` |
+| Entrée | Corpus texte de validation chargé dans HDFS (par ex. sous `validation/wordcount/input/`) |
+| Sortie | Répertoire HDFS de sortie (par ex. `validation/wordcount/output/`) : paires `mot\toccurrences` |
+| Commande prévue | `hadoop jar nyc-mobility-wordcount.jar org.nycmobility.WordCount <input_hdfs> <output_hdfs>` |
+| Statut | **Non implémenté, non compilé, non exécuté** ; à réaliser en Phase 1 (T019a) |
+
+Ce job est **distinct** des traitements Hadoop Streaming : il ne consomme pas le flux d'échange Parquet et ne produit ni `demand_hourly_zone`, ni `performance_hourly_zone`, ni `od_flows`. Il ne tranche pas D-03 et ne compte pas comme un job analytique. Son exécution réussie (sortie observée + statut YARN) sera archivée comme preuve d'environnement, séparément des benchmarks analytiques.

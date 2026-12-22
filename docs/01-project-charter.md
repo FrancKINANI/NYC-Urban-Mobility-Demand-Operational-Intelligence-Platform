@@ -8,7 +8,7 @@
 - **Ville :** New York City
 - **Source primaire :** NYC Taxi & Limousine Commission (TLC), Yellow Taxi Trip Records
 - **Source officielle :** https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
-- **Statut :** cadrage et conception — pipeline non implémenté ; Docker retenu (D-02), période et seuils à valider
+- **Statut :** cadrage et conception — pipeline non implémenté ; Docker retenu (D-02), période 2025 actée (D-01), seuils à valider
 
 ## 2. Contexte
 
@@ -32,7 +32,7 @@ Concevoir une plateforme Big Data qui transforme les enregistrements bruts de tr
 4. Détecter et documenter les enregistrements invalides ou atypiques.
 5. Construire une prévision de référence du nombre de départs par zone et par heure.
 6. Exposer les résultats dans un dashboard interactif.
-7. Démontrer le rôle de HDFS, Hadoop MapReduce/Streaming, MongoDB et Redis.
+7. Démontrer le rôle de HDFS, Hadoop MapReduce/Streaming, MongoDB et Redis (dont un job pilote **WordCount Java** validant Java/YARN/HDFS).
 
 ## 6. Décisions métier soutenues
 
@@ -49,11 +49,12 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 ### Inclus (MVP — Demand-Performance)
 
 - Yellow Taxi uniquement ; ville de New York.
-- Historique initial proposé : **2022–2025**, vérifié disponible (48 fichiers mensuels). La période finale reste à confirmer (D-01).
+- Périmètre de travail acté (D-01, 2026-12-22) : **2025 uniquement** — 12 fichiers mensuels `yellow_tripdata_2025-01` → `2025-12`, **48 722 602 lignes**, **829 973 299 octets compressés (0,83 GB)**, variante de schéma **C** unique. **2022–2024 (36 fichiers) est différé**.
 - Ingestion des fichiers TLC en Parquet.
 - Profilage, nettoyage, validation et enrichissement par Taxi Zone Lookup.
 - Features temporelles et de trajet.
 - Traitements Hadoop MapReduce/Streaming conçus à partir de l'analyse des transformations, clés et dépendances (D-03), sans nombre prédéfini de mappers, de jobs ou de reducers ; conversion explicite Parquet → format d'échange texte (D-13).
+- Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) pour valider Java/YARN/HDFS ; non implémenté/exécuté, sans rôle analytique.
 - Persistance des agrégats dans MongoDB.
 - Cache Redis de requêtes analytiques répétées.
 - Dashboard : Overview, Demand, Performance, Forecast.
@@ -91,11 +92,12 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 
 ## 10. Hypothèses et risques
 
-- Les fichiers TLC peuvent contenir des erreurs, valeurs manquantes, timestamps hors période et changements de schéma. C'est déjà vérifié pour les schémas : 3 variantes sur 2022–2025 (voir `03-data-feasibility-report.md`).
+- Les fichiers TLC peuvent contenir des erreurs, valeurs manquantes et timestamps hors période. Sur 2025 seul, une seule variante de schéma (C, 20 colonnes) est présente ; les variantes A/B relevées sur 2022–2024 (différé) restent documentées pour une extension future (voir `03-data-feasibility-report.md`).
 - Les données de trajets ne représentent que les trajets enregistrés et ne mesurent pas la demande non satisfaite.
 - Les performances locales d'un pseudo-cluster ne démontrent pas à elles seules un passage à l'échelle en production.
-- L'environnement Docker est retenu (D-02 tranchée) : images `tp-hadoop:3.5.0` (Hadoop 3.5.0) et `mongo:8.0`/`tp04-mongodb:8.0` présentes ; Redis est obligatoire en démonstration, aucune image Redis locale n'existe au 2026-12-15 et l'image officielle sera tirée dans Docker ; aucun conteneur projet n'a encore été démarré ni testé. La configuration de déploiement, le dimensionnement et le nombre de nœuds restent à confirmer.
-- Le calendrier exact et les livrables du professeur restent à confirmer.
+- L'environnement Docker est retenu (D-02 tranchée) : images/conteneurs projet cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis`, `nyc-mobility-api` (noms cibles non encore construits/tagués) ; les bases locales inspectées le 2026-12-15 sont Hadoop 3.5.0 (base de `nyc-mobility-hadoop`) et MongoDB 8.0 (`mongo:8.0`) ; Redis est obligatoire en démonstration, aucune image Redis locale n'existe au 2026-12-15 et l'image officielle sera tirée dans Docker ; aucun conteneur projet n'a encore été démarré ni testé. La configuration de déploiement, le dimensionnement et le nombre de nœuds restent à confirmer.
+- Le calendrier exact et les livrables du professeur restent à confirmer ; la contrainte éventuelle sur jobs/mappers/reducers (D-03) reste à clarifier.
+- Le job pilote WordCount Java n'est ni implémenté, ni compilé, ni exécuté ; il ne remplace pas les agrégats Hadoop Streaming.
 
 ## 11. Parties prenantes et validation
 

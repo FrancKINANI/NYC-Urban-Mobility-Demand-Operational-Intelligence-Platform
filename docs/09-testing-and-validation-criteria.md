@@ -44,11 +44,12 @@ Reducer :
 
 ## 3bis. Tests de l'environnement Docker
 
-- Démarrage de la stack (`tp-hadoop:3.5.0`, MongoDB, Redis obligatoire en démonstration, image officielle tirée) avec logs observés.
+- Démarrage de la stack (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` avec image officielle tirée, `nyc-mobility-api:dev` future) avec logs observés ; les tags projet `nyc-mobility-*` doivent être construits/tagués avant le démarrage.
 - HDFS : NameNode hors safe mode, DataNode enregistré, `hdfs dfs -ls /` et écriture/lecture d'un fichier.
 - Persistance : recréation des conteneurs sans suppression des volumes → données HDFS et MongoDB conservées ; vérifier le non-reformatage du NameNode.
 - Healthchecks et ordre de démarrage ; MongoDB non exposé publiquement.
 - Test minimal de soumission d'un job Hadoop Streaming (si la Phase 2 n'est pas commencée, au moins `hadoop version` et accès au jar Streaming).
+- **Job pilote WordCount Java** : compiler `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`, API MapReduce Java), charger un corpus texte de test dans HDFS, soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>`, vérifier le comptage attendu (mots et occurrences) et journaliser commande + sortie YARN/HDFS réelles. Ce test valide Java/YARN/HDFS ; il ne remplace pas les tests des agrégats Streaming. À ce jour non compilé/exécuté.
 - Ces tests doivent être réellement exécutés avant toute mention d'environnement « opérationnel ».
 
 ## 4. Tests MongoDB
@@ -91,6 +92,7 @@ Redis étant exigé par le professeur pour la démonstration, ces tests doivent 
 
 Comparer :
 - temps de traitement local de référence vs Hadoop Streaming (même données, même matériel/cluster documenté) ;
+- exécution du job pilote WordCount Java (temps, nombre de tâches map/reduce, sortie) documentée comme preuve technique séparée, pas comme benchmark analytique ;
 - temps de requête MongoDB sans cache vs Redis hit ;
 - nombre de lignes, configuration, ressources, répétitions suffisantes.
 
@@ -101,8 +103,8 @@ Comparer :
 | ID | Critère | Preuve attendue | Statut initial |
 |---|---|---|---|
 | V-01 | Faisabilité des données documentée avec mesures réelles | `03-data-feasibility-report.md` + preuves JSON | **Fait** (2026-12-15) |
-| V-02 | Profilage complet de la période retenue | Rapport par fichier, nulls, distributions, doublons, zones | À faire |
-| V-03 | Schéma canonique et harmonisation validés | Tests de schéma sur les 3 variantes | À faire |
+| V-02 | Profilage complet de la période retenue | Rapport par fichier, nulls, distributions, doublons, zones | **Fait pour 2025** (2026-12-22, 12 fichiers, 48 722 602 lignes) — `reports/data-profile-2026-12-22.md` ; profilage étendu 2022–2025 du 2026-12-20 conservé (différé) |
+| V-03 | Schéma canonique et harmonisation validés | Tests de schéma sur la variante C (2025 ; mapping A/B prêt pour l'extension différée) | À faire |
 | V-04 | Qualité : rejets motivés, aucune perte silencieuse | `raw_rows = valid_rows + rejected_rows` par run | À faire |
 | V-05 | Agrégats Hadoop déterministes et réconciliés | Tests fixtures + comparaison échantillon de référence | À faire |
 | V-06 | Traitements Hadoop retenus documentés et testés (sans nombre figé a priori) | Analyse D-03 + contrats + tests unitaires + architecture réellement exécutée décrite | À faire |
@@ -112,7 +114,7 @@ Comparer :
 | V-10 | Dashboard complet et honnête | 4 pages, filtres, métadonnées, avertissements | À faire |
 | V-11 | Documentation et ADRs cohérents | Liens, statuts, décisions ouvertes mises à jour | À faire (itératif) |
 | V-12 | Sécurité de base | Secrets hors Git, ports non exposés, filtres bornés | À faire |
-| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés | À faire |
+| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés, job pilote WordCount Java exécuté via `hadoop jar` | À faire |
 
 ## 10. Definition of Done d'une fonctionnalité
 

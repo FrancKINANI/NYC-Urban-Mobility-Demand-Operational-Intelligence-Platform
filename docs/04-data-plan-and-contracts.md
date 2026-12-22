@@ -1,22 +1,22 @@
 # Data Plan, schéma canonique et contrats de données
 
-**Statut :** les règles et formats marqués `TBD` restent ouverts (D-05, D-06, D-13, D-14). Les chiffres proviennent des mesures datées du 2026-12-15 (`docs/03-data-feasibility-report.md`, `reports/evidence/`).
+**Statut :** les règles et formats marqués `TBD` restent ouverts (D-05, D-06, D-13, D-14). Les chiffres 2025 proviennent des mesures du 2026-12-15 (métadonnées) et du **profilage complet 2025 du 2026-12-22** (`docs/03-data-feasibility-report.md`, `reports/data-profile-2026-12-22.md`, `reports/evidence/`).
 
 ## 1. Source, périmètre et niveau de preuve
 
 - **Source primaire :** NYC TLC Yellow Taxi Trip Records, fichiers mensuels **Parquet**.
-- **Période candidate :** 2022-01 → 2025-12 (48 fichiers, 167 858 646 lignes, 2,77 GB compressés). Période finale `TBD` (D-01).
+- **Périmètre actif (D-01 tranchée) :** **2025 uniquement** — 2025-01 → 2025-12 (12 fichiers, **48 722 602 lignes**, **829 973 299 octets compressés / 0,83 GB**, 1 292 228 587 octets non compressés, variante **C**). **2022–2024 (36 fichiers) est différé**, hors périmètre de travail actuel.
 - **Référentiel :** Taxi Zone Lookup CSV (265 lignes, IDs 1..265 contigus).
 - **Principe :** les fichiers bruts sont immuables ; toute transformation produit une nouvelle couche avec version de run.
 
 Distinction du niveau de preuve :
-- **Disponibilité des fichiers** : 48/48 URL vérifiées HTTP 200 (mesure 2026-12-15).
-- **Inspection des métadonnées** : footers Parquet des 48 fichiers (lignes, tailles, 3 variantes) — mesure réelle.
-- **Inspection d'échantillons** : 3 fichiers complets (2022-01, 2024-01, 2025-01) — comptages qualité réels sur ces seuls fichiers.
-- **Profilage complet** : **non réalisé** sur les 48 fichiers (doublons, nulls financiers, distributions complètes, zones 264/265).
+- **Disponibilité des fichiers** : 12/12 URL 2025 vérifiées HTTP 200 (mesure 2026-12-15 ; les 48 URL 2022–2025 avaient été vérifiées dans le même contrôle, les 36 hors 2025 étant différées).
+- **Inspection des métadonnées** : footers Parquet des 12 fichiers 2025 (lignes, tailles, 1 variante : C) — mesure réelle.
+- **Inspection d'échantillons (historique)** : 3 fichiers complets (2022-01, 2024-01, 2025-01) — vérification du 2026-12-15 ; les années 2022/2024 sont différées.
+- **Profilage complet 2025** : **réalisé le 2026-12-22** sur les 12 fichiers (doublons, nulls financiers, distributions, quantiles, zones 264/265, DST) — `reports/data-profile-2026-12-22.md`. Le profilage étendu 2022–2025 du 2026-12-20 est conservé comme référence pour les années différées.
 - **Règles de qualité validées** : **aucune** — les règles ci-dessous sont candidates.
 
-Ne pas généraliser les observations des 3 échantillons aux 48 fichiers.
+Ne pas généraliser les observations des 3 échantillons ; seules les mesures du profilage 2025 font foi pour le périmètre actif.
 
 ## 2. Définitions des couches d'enregistrement
 
@@ -32,7 +32,7 @@ Une ligne ne peut être classée que dans **une seule** catégorie finale : vali
 
 ## 3. Schéma canonique proposé
 
-Harmonisation des 3 variantes observées. Les types cibles sont une proposition à confirmer lors de l'implémentation.
+Le périmètre 2025 ne présente qu'une seule variante (C, 20 colonnes). Le schéma canonique reste néanmoins appliqué par robustesse et pour préparer une éventuelle extension à 2022–2024 (variantes A/B). Les types cibles sont une proposition à confirmer lors de l'implémentation.
 
 | Champ source | Nom canonique | Type cible proposé | Requis MVP | Note d'harmonisation |
 |---|---|---|---|---|
@@ -76,7 +76,7 @@ Harmonisation des 3 variantes observées. Les types cibles sont une proposition 
 
 ## 4. Qualité, flags et quarantaine
 
-Les règles suivantes sont **candidates** ; aucun seuil n'est validé avant profilage complet (D-05). Les observations réelles sur les 3 échantillons incluent : durées négatives/nulles, durées > 6 h et > 24 h, distances nulles, vitesses > 60/100 mph, timestamps hors mois du fichier, dates anciennes (2002/2008), `passenger_count` null, `pickup_datetime`/`dropoff_datetime`/distance/LocationID sans nulls dans ces 3 fichiers.
+Les règles suivantes sont **candidates** ; aucun seuil n'est validé malgré le profilage 2025 disponible (D-05). Mesures 2025 (12 fichiers, 48 722 602 lignes) à prendre en compte : 2 235 incohérences dures (dropoff < pickup), **544 069** durées nulles, **1 402 958** distances nulles, **371 657** lignes PU ou DO en zones 264/265, 27 846 lignes extrêmes (durée > 6 h ou distance > 100 mi ou vitesse > 100 mph), **29** pickups hors 2025, **214** pickups hors mois du fichier, **11 611 894** `passenger_count` NULL (égaux aux lignes `payment_type=0`), **2 848 620** fares négatifs, 1 doublon strict (2025-07) / 2 sur clé réduite. Détail dans `reports/data-profile-2026-12-22.md`.
 
 ### Règles bloquantes candidates
 
@@ -158,9 +158,9 @@ Partitionnement proposé : `year=YYYY/month=MM/` pour raw/staging/clean ; agrég
 
 `target_hour`, `pickup_location_id`, `predicted_pickups` (double >= 0), `model_version`, `run_id`, `dataset_version`.
 
-## 9. Profilage complet à produire avant le développement
+## 9. Profilage complet 2025 (réalisé) et suite
 
-Pour chaque fichier et pour le corpus : tailles/répartition des lignes ; schéma exact comparé aux variantes A/B/C ; nulls par colonne ; min/max temporels et timestamps hors mois/période ; cardinalité et validité des LocationID (dont 264/265) ; doublons exacts et quasi-doublons (méthode documentée) ; distributions durées/distances/vitesses (quantiles, seuils candidats) ; rapport daté, versionné, avec commande reproductible. Ce profilage servira à figer D-05, D-06 et D-14.
+Le profilage complet 2025 a été exécuté le 2026-12-22 (DuckDB 2.0.1, aucun échantillonnage, script `scripts/profile_data.py`) : `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json`. Il couvre par fichier et pour le corpus : tailles/répartition des lignes, schéma exact (variante C), nulls par colonne, min/max temporels et pickups hors mois/période, cardinalité et validité des LocationID (dont 264/265), doublons, distributions durées/distances/vitesses (quantiles), heures DST. Il servira à figer D-05, D-06 et D-14, **encore ouvertes**.
 
 ## 10. Versionnement et idempotence
 
@@ -172,4 +172,4 @@ Pour chaque fichier et pour le corpus : tailles/répartition des lignes ; schém
 
 ## 11. Questions ouvertes liées
 
-Voir `10-open-decisions-and-risks.md` : D-01 période, D-05 seuils, D-06 fuseau/DST, D-07 grain/médiane, D-13 format d'échange, D-14 `trip_id`/doublons.
+Voir `10-open-decisions-and-risks.md` : D-01 tranchée (2025 uniquement), D-05 seuils, D-06 fuseau/DST, D-07 grain/médiane, D-13 format d'échange, D-14 `trip_id`/doublons.

@@ -1,12 +1,12 @@
 # ADR-006 — MongoDB pour les agrégats analytiques
 
 - **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-15)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, nommage projet)
 - **Décisions liées :** D-07 (grain/médiane), D-08 (index/requêtes), D-09 (API/UI)
 
 ## Contexte
 
-Le dashboard doit filtrer et consulter des agrégats par période, zone, borough et dimensions opérationnelles. Les données brutes représentent 167,86 M de lignes sur 2022–2025 ; les recopier intégralement dans MongoDB n'est pas nécessaire pour le besoin analytique. L'environnement retenu est Docker avec une image MongoDB 8.0 locale (`mongo:8.0` / `tp04-mongodb:8.0`), non encore démarrée pour le projet.
+Le dashboard doit filtrer et consulter des agrégats par période, zone, borough et dimensions opérationnelles. Les données brutes du périmètre actif 2025 représentent **48 722 602 lignes** (12 fichiers, 0,83 GB compressés) ; les recopier intégralement dans MongoDB n'est pas nécessaire pour le besoin analytique. Le contexte étendu 2022–2025 (167,86 M lignes) est différé. L'environnement retenu est Docker avec une base MongoDB 8.0 locale (`mongo:8.0`) et une image cible projet `nyc-mobility-mongodb:8.0` (nom cible non encore construit/tagué), non encore démarrée pour le projet.
 
 ## Décision proposée
 
@@ -46,8 +46,8 @@ Le nom canonique **`performance_hourly_zone`** est retenu (et non `performance_p
 
 - Documents adaptés aux vues analytiques et aux filtres du dashboard.
 - Publication versionnée et reproductible.
-- Évite de stocker et d'indexer 167 M de lignes brutes dans MongoDB.
-- MongoDB 8.0 est disponible localement en image Docker, sous réserve de test de démarrage.
+- Évite de stocker et d'indexer 48,7 M de lignes brutes (2025) dans MongoDB.
+- La base MongoDB 8.0 est disponible localement (`mongo:8.0`) ; l'image projet `nyc-mobility-mongodb:8.0` reste à construire/taguer et le démarrage à tester.
 
 ## Conséquences
 

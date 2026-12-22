@@ -15,26 +15,26 @@ Construire une plateforme analytique batch qui exploite les historiques **NYC TL
 
 ## État actuel
 
-Ce dépôt contient une **base de cadrage, de conception et de spécification finalisée le 2026-12-15**. Le pipeline n'est pas encore implémenté (aucun code de pipeline écrit).
+Ce dépôt contient une **base de cadrage, de conception et de spécification finalisée le 2026-12-15**, révisée le **2026-12-22** : périmètre de travail **2025 uniquement** (D-01), convention de nommage projet `nyc-mobility-*` et ajout d'un job pilote **WordCount Java**. Le pipeline n'est pas encore implémenté (aucun code de pipeline écrit).
 
-- **Données TLC** : faisabilité **vérifiée le 2026-12-15** sur métadonnées (48/48 fichiers Yellow Taxi 2022–2025, 167 858 646 lignes, 2,77 GB compressés, 3 variantes de schéma) et sur 3 fichiers complets seulement ; le **profilage complet des 48 fichiers n'est pas fait** (voir `docs/03-data-feasibility-report.md`).
-- **Environnement — D-02 tranchée : Docker.** Images locales réellement inspectées le 2026-12-15 : `tp-hadoop:3.5.0` (Apache Hadoop 3.5.0, JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, jar Streaming présent), `apache/hadoop:3.5.0`, `mongo:8.0` et `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`. **Aucune image Redis locale trouvée au 2026-12-15** ; Redis est **obligatoire pour la démonstration (exigence du professeur)** et sera déployé via Docker à partir de l'image officielle à tirer. Aucun conteneur de la stack projet n'a été démarré ni testé : l'environnement est **documenté, pas opérationnel vérifié**. Détails : `docs/12-docker-environment.md`.
-- **Conception MapReduce — D-03 ouverte.** Aucun nombre fixe de mappers, de reducers ou de jobs n'est imposé. L'analyse des transformations, clés et dépendances (Parquet → conversion → agrégats Demande/Performance/OD) est dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. Les sources étant Parquet, une **conversion explicite vers un format d'échange texte** est nécessaire avant Hadoop Streaming (D-13 ouvert).
-- **Qualité, période, fuseau/DST, dimensionnement HDFS, format d'échange, modèles, index, API/dashboard, paramètres Redis (TTL/invalidation/benchmark)** : décisions ouvertes ou `Proposed` dans le registre central `docs/10-open-decisions-and-risks.md`. Le rôle de Redis et son déploiement Docker sont tranchés : Redis est obligatoire en démonstration, mais non critique pour la disponibilité des données.
+- **Données TLC — périmètre 2025 uniquement (D-01 tranchée) :** 12 fichiers mensuels `yellow_tripdata_2025-01` → `2025-12`, **48 722 602 lignes**, **829 973 299 octets compressés (0,83 GB)**, **1 292 228 587 octets non compressés (1,29 GB)**, une seule variante de schéma (**C**, 20 colonnes, avec `cbd_congestion_fee`). Faisabilité vérifiée le 2026-12-15 ; **profilage complet 2025 exécuté le 2026-12-22** (`reports/data-profile-2026-12-22.md`, preuves `reports/evidence/data_profile_2026-12-22.json`, script `scripts/profile_data.py`), sans échantillonnage. Les décisions D-05/D-06/D-14 restent à arbitrer (voir `docs/03-data-feasibility-report.md`). **2022–2024 (36 fichiers) est différé** ; le profilage étendu 2022–2025 du 2026-12-20 est conservé comme référence (`reports/data-profile-2026-12-20.md`), hors périmètre de travail actif.
+- **Environnement — D-02 tranchée : Docker.** Convention projet : images cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev`, Redis via image officielle `redis:<tag à figer>` ; conteneurs/services `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api`. Les tags `nyc-mobility-*` sont des **noms cibles non construits/tagués/testés** ; les bases locales inspectées le 2026-12-15 sont `apache/hadoop:3.5.0` (base de la configuration pseudo-distribuée `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar` et JDK 17 présents), `mongo:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`. **Aucune image Redis locale trouvée au 2026-12-15** ; Redis est **obligatoire pour la démonstration (exigence du professeur)** et sera déployé via Docker à partir de l'image officielle à tirer. Aucun conteneur de la stack projet n'a été démarré ni testé : l'environnement est **documenté, pas opérationnel vérifié**. Détails : `docs/12-docker-environment.md`.
+- **Conception MapReduce — D-03 ouverte.** Aucun nombre fixe de mappers, de reducers ou de jobs n'est imposé. L'analyse des transformations, clés et dépendances (Parquet → conversion → agrégats Demande/Performance/OD) est dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. Les sources étant Parquet, une **conversion explicite vers un format d'échange texte** est nécessaire avant Hadoop Streaming (D-13 ouvert). Un **job pilote WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) est prévu séparément pour valider Java/YARN/HDFS ; il ne produit pas les agrégats analytiques et n'est **ni implémenté, ni compilé, ni exécuté** à ce jour.
+- **Qualité, fuseau/DST, dimensionnement HDFS, format d'échange, modèles, index, API/dashboard, paramètres Redis (TTL/invalidation/benchmark)** : décisions ouvertes ou `Proposed` dans le registre central `docs/10-open-decisions-and-risks.md`. Le rôle de Redis et son déploiement Docker sont tranchés : Redis est obligatoire en démonstration, mais non critique pour la disponibilité des données.
 - **Spec Kit CLI `1.1.0`** : initialisé dans ce dépôt avec l'intégration `opencode` (`.specify/`, `.opencode/commands/speckit.*`, ignorés par Git). Les scripts `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh` ont été exécutés sur `001-core-analytics` ; l'analyse croisée est dans `specs/001-core-analytics/analysis.md`. Le workflow complet `specify workflow run speckit` n'a pas été lancé (son étape `implement` écrirait du code pipeline).
 - **Archify `3.3.5`** : quatre diagrammes initialement générés/validés le 2026-12-15 et exportés en SVG ; leurs **sources JSON éditables sont versionnées dans `diagrams/sources/`** (les HTML interactifs et reçus restent locaux dans `.archify/`, ignoré par Git) ; deux diagrammes complémentaires (Hadoop, Docker) sont des SVG éditables directs. Voir [`diagrams/README.md`](diagrams/README.md).
 - **Rapports de revue** : [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md), [`docs/reviews/documentation-consistency-pass-2026-12-15.md`](docs/reviews/documentation-consistency-pass-2026-12-15.md) et [`docs/reviews/documentation-fixes-2026-12-15.md`](docs/reviews/documentation-fixes-2026-12-15.md).
 
 ## Décisions d'architecture (ADR)
 
-Les ADR sont dans [`docs/adr/`](docs/adr/README.md). **ADR-009 est Accepted pour le choix Docker** et **ADR-007 est Accepted pour le principe Redis obligatoire en démonstration via Docker** (TTL/invalidation/benchmark ouverts) ; les autres restent `Proposed`.
+Les ADR sont dans [`docs/adr/`](docs/adr/README.md). **ADR-001 est Accepted** (D-01 : périmètre 2025 uniquement, 2022–2024 différés), **ADR-009 est Accepted pour le choix Docker** et **ADR-007 est Accepted pour le principe Redis obligatoire en démonstration via Docker** (TTL/invalidation/benchmark ouverts) ; les autres restent `Proposed`.
 
 | ADR | Sujet | Fichier |
 |---|---|---|
 | ADR-001 | Source, périmètre et période | [`docs/adr/ADR-001-data-source-and-scope.md`](docs/adr/ADR-001-data-source-and-scope.md) |
 | ADR-002 | Demande observée vs demande non satisfaite | [`docs/adr/ADR-002-observed-demand-vs-unmet-demand.md`](docs/adr/ADR-002-observed-demand-vs-unmet-demand.md) |
 | ADR-003 | Organisation HDFS, persistance Docker et réplication | [`docs/adr/ADR-003-hdfs-layout-and-replication.md`](docs/adr/ADR-003-hdfs-layout-and-replication.md) |
-| ADR-004 | Conception des traitements Hadoop MapReduce / Streaming | [`docs/adr/ADR-004-mapreduce-job-design.md`](docs/adr/ADR-004-mapreduce-job-design.md) |
+| ADR-004 | Conception des traitements Hadoop MapReduce / Streaming (+ job pilote WordCount Java) | [`docs/adr/ADR-004-mapreduce-job-design.md`](docs/adr/ADR-004-mapreduce-job-design.md) |
 | ADR-005 | Schéma canonique, évolution et traçabilité | [`docs/adr/ADR-005-canonical-schema-and-schema-evolution.md`](docs/adr/ADR-005-canonical-schema-and-schema-evolution.md) |
 | ADR-006 | MongoDB pour les agrégats analytiques | [`docs/adr/ADR-006-mongodb-analytical-store.md`](docs/adr/ADR-006-mongodb-analytical-store.md) |
 | ADR-007 | Redis comme cache de lecture obligatoire en démonstration | [`docs/adr/ADR-007-redis-cache.md`](docs/adr/ADR-007-redis-cache.md) |
@@ -87,18 +87,18 @@ Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/READ
 ├── specs/                    # spécifications Spec Kit
 │   └── 001-core-analytics/
 ├── diagrams/                 # exports SVG + sources JSON versionnées (sources/) + index
-├── reports/                  # preuves de vérification (métadonnées, échantillons)
+├── reports/                  # preuves de vérification (métadonnées, échantillons, profilages 2026-12-20 et 2026-12-22)
 ├── data/                     # données locales non versionnées (raw/, reference/)
 ├── src/                      # code à implémenter (placeholder)
 ├── tests/                    # tests à implémenter (placeholder)
-└── scripts/                  # scripts utilitaires à ajouter (placeholder)
+└── scripts/                  # scripts utilitaires (profile_data.py exécuté)
 ```
 
 ## Technologies cibles (proposition, non figée pour partie)
 
-- **Exécution** : Docker (D-02 tranché) — `tp-hadoop:3.5.0` + MongoDB 8.0 + Redis (image officielle à tirer ; obligatoire en démonstration).
+- **Exécution** : Docker (D-02 tranché) — images cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev` ; Redis via image officielle à tirer (obligatoire en démonstration).
 - **HDFS** : stockage distribué des couches brutes, nettoyées, features et agrégats ; persistance par volumes Docker.
-- **Hadoop MapReduce / Streaming** : traitement des agrégats ; architecture des jobs issue de l'analyse (D-03 ouverte), pas de nombre de mappers/reducers fixé.
+- **Hadoop MapReduce / Streaming** : traitement des agrégats ; architecture des jobs issue de l'analyse (D-03 ouverte), pas de nombre de mappers/reducers fixé. **Job pilote WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) pour valider Java/YARN/HDFS.
 - **MongoDB** : persistance documentaire des agrégats analytiques.
 - **Redis** : cache-aside obligatoire en démonstration (exigence du professeur), déployé via Docker ; jamais source de vérité, non requis pour la disponibilité des données ; image locale non trouvée au 2026-12-15.
 - **Python** : ingestion, profilage, qualité, conversion Parquet→échange, features, prévision.

@@ -15,10 +15,10 @@
 ## Workflow recommandé après validation
 
 1. Relire `001-core-analytics/spec.md` et résoudre les points `NEEDS CLARIFICATION` / décisions ouvertes.
-2. Utiliser `/speckit.clarify` (ou une revue manuelle) pour trancher les décisions D-01 à D-16 listées dans `docs/10-open-decisions-and-risks.md`.
+2. Utiliser `/speckit.clarify` (ou une revue manuelle) pour trancher les décisions encore ouvertes listées dans `docs/10-open-decisions-and-risks.md` (D-01 tranchée : 2025 uniquement ; D-02 Docker et le rôle Redis obligatoire en démonstration sont actés ; D-03, D-04, D-05, D-06, D-07, D-08, D-09, D-11, D-12, D-13, D-14, D-15 restent ouverts).
 3. Compléter `plan.md` avec les choix réellement arrêtés (déploiement Docker, architecture des jobs D-03, format d'échange D-13, schémas/index, framework API/dashboard).
 4. Utiliser `/speckit.tasks` pour affiner `tasks.md` si nécessaire, puis `/speckit.analyze` pour vérifier la cohérence.
-5. Implémenter seulement après validation de la Phase 0 (faisabilité/profilage complet, exigences du professeur).
+5. Implémenter seulement après validation de la Phase 0 (faisabilité et profilage 2025 faits, clarification des exigences du professeur et des décisions bloquantes).
 
 ## Structure
 

@@ -1,15 +1,15 @@
 # ADR-005 — Schéma canonique, évolution des schémas et traçabilité
 
 - **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-15)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, variante C active)
 - **Décisions liées :** D-05 (qualité), D-06 (fuseau/DST), D-13 (échange), D-14 (`trip_id`)
 
 ## Contexte
 
-L'inspection des footers Parquet des 48 fichiers 2022–2025 a révélé 3 variantes :
+L'inspection des footers Parquet des 48 fichiers 2022–2025 a révélé 3 variantes (contexte étendu profilé les 2026-12-15/20). **Le périmètre de travail actif est 2025 uniquement (D-01) et ne contient qu'une seule variante, C** ; les variantes A et B concernent 2022–2024 différé et restent documentées pour une extension future :
 - **Variante A** (2022-01 → 2023-01, 13 mois) : `airport_fee` minuscule, `VendorID`/`PULocationID`/`DOLocationID` int64, `passenger_count`/`RatecodeID` double, `store_and_fwd_flag` string, 19 colonnes.
 - **Variante B** (2023-02 → 2024-12, 23 mois) : `Airport_fee` majuscule, IDs int32, `passenger_count`/`RatecodeID` int64, `store_and_fwd_flag` large_string, 19 colonnes.
-- **Variante C** (2025-01 → 2025-12, 12 mois) : variante B + `cbd_congestion_fee`, 20 colonnes.
+- **Variante C** (2025-01 → 2025-12, 12 mois) : variante B + `cbd_congestion_fee`, 20 colonnes — **seule variante du périmètre actif**.
 
 Sans schéma canonique, les jointures, agrégations et tests dépendraient du millésime. Par ailleurs, le schéma doit clarifier la différence entre enregistrement brut, harmonisé, valide, rejeté et feature calculée afin d'éviter les confusions de comptage.
 
@@ -31,11 +31,11 @@ Définir un **schéma canonique versionné** unique (détail dans `docs/04-data-
 7. **Échange Hadoop** : les enregistrements envoyés aux mappers sont des enregistrements valides sérialisés dans le format d'échange retenu (D-13), pas des lignes Parquet lues directement.
 8. **Évolution** : toute nouvelle variante TLC doit être détectée et provoquer un échec explicite ou un mapping documenté avec incrément de `schema_version`.
 
-Les règles de validité/quarantaine, les seuils et la politique temporelle restent à figer après profilage complet (D-05/D-06). La stratégie `trip_id`/déduplication reste ouverte (D-14).
+Les règles de validité/quarantaine, les seuils et la politique temporelle restent à figer après exploitation du profilage complet 2025 du 2026-12-22 (D-05/D-06). La stratégie `trip_id`/déduplication reste ouverte (D-14).
 
 ## Justification
 
-- Trois variantes sont une contrainte réelle mesurée.
+- Trois variantes sont une contrainte réelle mesurée sur 2022–2025 ; sur 2025 seul, une seule variante (C) est présente, mais le schéma canonique reste appliqué par robustesse et pour préparer l'extension différée.
 - Un schéma canonique rend transformations, tests et requêtes indépendants du millésime.
 - La séparation brut/harmonisé/valide/rejeté/feature rend la réconciliation `raw_rows = valid_rows + rejected_rows` vérifiable et évite les doubles comptages.
 - Conserver les champs financiers et `cbd_congestion_fee` assure la traçabilité sans les intégrer aux KPI cœur.

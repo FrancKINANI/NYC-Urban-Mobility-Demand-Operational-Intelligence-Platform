@@ -12,6 +12,7 @@
 | **Parquet** | Format colonne compressé utilisé par TLC pour les fichiers mensuels. |
 | **HDFS** | Hadoop Distributed File System ; stockage distribué des couches du pipeline. |
 | **Hadoop Streaming** | Interface permettant d'exécuter des scripts mapper/reducer via stdin/stdout dans Hadoop. Standard, elle lit des lignes texte : elle ne lit pas directement des fichiers Parquet sans conversion préalable. |
+| **WordCount Java** | Job pilote MapReduce écrit en Java (API `org.apache.hadoop.mapreduce`), packagé en `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`) et soumis par `hadoop jar`. Il compte les occurrences de mots d'un corpus texte HDFS et sert uniquement à valider la chaîne Java/YARN/HDFS ; il ne produit pas les agrégats analytiques et n'est ni implémenté, ni compilé, ni exécuté à ce jour. |
 | **Fonction logique de mapping** | Transformation élémentaire « un enregistrement → paires clé/valeur » (Demande, Performance, OD), indépendante du nombre de jobs ou de classes mapper. |
 | **Classe `Mapper` Hadoop** | Implémentation (Java ou script déclaré comme mapper) qui matérialise une fonction de mapping dans un job. |
 | **Tâche mapper (map task)** | Exécution parallèle d'un mapper sur un split d'entrée ; un job peut lancer plusieurs tâches mapper. |
@@ -22,7 +23,9 @@
 | **Enregistrement harmonisé** | Ligne convertie au schéma canonique avant décision de validité ; peut contenir des anomalies. |
 | **Enregistrement valide** | Enregistrement harmonisé satisfaisant les règles bloquantes (`is_valid=true`), seul agrégé. |
 | **Feature calculée** | Champ dérivé déterministe (durée, vitesse, heure), distinct des champs sources. |
-| **Docker** | Environnement d'exécution retenu (D-02, tranché) ; images locales Hadoop/MongoDB inspectées ; Redis sera déployé via une image officielle à tirer (absent localement au 2026-12-15) ; stack non encore démarrée/vérifiée. |
+| **Docker** | Environnement d'exécution retenu (D-02, tranché) ; convention projet `nyc-mobility-*` (images cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev`, conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api`) ; bases locales Hadoop/MongoDB inspectées ; Redis sera déployé via une image officielle à tirer (absent localement au 2026-12-15) ; stack non encore démarrée/vérifiée. |
+| **Variante C** | Variante de schéma des fichiers Yellow Taxi 2025 : 20 colonnes, identique à la variante B (2023-02 → 2024-12) avec en plus `cbd_congestion_fee`. Seule variante du périmètre 2025. |
+| **Périmètre 2025** | Périmètre de travail actif (D-01) : 12 fichiers Yellow Taxi 2025, 48 722 602 lignes, 0,83 GB compressés, 1,29 GB non compressés ; 2022–2024 est différé. |
 | **Healthcheck** | Contrôle de santé d'un service Docker utilisé pour l'ordre de démarrage et la disponibilité ; à définir pour la stack. |
 | **`run_id`** | Identifiant unique d'une exécution du pipeline. |
 | **`dataset_version`** | Identifiant d'un ensemble figé de données source et référentiel. |

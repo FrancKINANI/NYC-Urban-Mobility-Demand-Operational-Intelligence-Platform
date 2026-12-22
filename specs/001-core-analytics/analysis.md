@@ -1,6 +1,6 @@
 # Analyse de cohérence — `001-core-analytics`
 
-**Date :** 2026-12-15
+**Date :** 2026-12-15 (complété le 2026-12-22 : périmètre 2025, WordCount Java)
 **Méthode :** passe `speckit.analyze` initiale sur `spec.md`, `plan.md`, `tasks.md` et `.specify/memory/constitution.md` (après exécution de `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks`), puis **revue manuelle de cohérence** lors de la finalisation documentaire afin d'intégrer les décisions D-02 (Docker), D-03 (architecture des jobs non figée), la conversion Parquet → Streaming et les nouveaux documents. La commande `speckit.analyze` n'a pas été relancée comme session interactive séparée ; ne pas prétendre le contraire.
 
 ## Résumé
@@ -20,7 +20,7 @@ Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve
 |---|---|---|
 | FR-001 | T021, T022 | Couvert |
 | FR-002 | T025 | Couvert |
-| FR-003 | T011, T024 | Couvert (profilage complet encore ouvert) |
+| FR-003 | T011, T024 | Couvert (profilage complet 2025 fait le 2026-12-22 ; arbitrage D-05/D-06/D-14 ouvert) |
 | FR-004 | T026 | Couvert |
 | FR-005 | T023 | Couvert |
 | FR-006 | T031, T034 | Couvert |
@@ -40,6 +40,7 @@ Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve
 | FR-020 | T023, T028, T043, T087 | Couvert (traçabilité de bout en bout) |
 | FR-021 | T013, T018, T019, T030, T036 | Couvert (conversion Parquet → échange explicite, D-13) |
 | FR-022 | T025, T026, T029, T081 | Couvert (couches et conditions de réconciliation) |
+| FR-023 | T019a (prérequis T016–T017) | Couvert (job pilote WordCount Java séparé, non analytique) |
 
 ## Couverture des critères de succès
 
@@ -55,6 +56,7 @@ Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve
 | SC-008 | T070–T076 | Couvert |
 | SC-009 | T035, T036, T039 | Couvert (transformation/réduction, architecture décrite) |
 | SC-010 | T008–T015, T085, T088 | Couvert |
+| SC-011 | T019a (prérequis T016–T017) | Couvert (WordCount Java compilé/exécuté avec preuve) |
 
 ## Constats et remédiations
 
@@ -77,3 +79,9 @@ Initialement sans tâche dédiée. **Remédiation :** T087 en Phase 7, complét�
 - Aucun marqueur `[NEEDS CLARIFICATION]` dans la spec ; les inconnues sont des décisions nommées.
 - Les tâches d'implémentation restent non cochées ; seules les tâches documentaires réellement réalisées sont cochées.
 - **T019** restaurée dans la séquence T018 → T020 (décision D-13 après benchmark) ; le saut de numérotation est corrigé.
+
+## Constats de la révision du 2026-12-22
+- **D-01 tranchée** : périmètre **2025 uniquement** (12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C) ; 2022–2024 différé. Spec, plan, tasks, research, quickstart, data-model, docs et diagrammes répercutés.
+- **Profilage complet 2025** exécuté le 2026-12-22 (`reports/data-profile-2026-12-22.md`) ; T011 et V-02 mis à jour.
+- **Job pilote WordCount Java** ajouté (FR-023, SC-011, T019a, ADR-004, ADR-009, `docs/05`, `docs/13`, `docs/12`) : validation Java/YARN/HDFS uniquement, distinct des agrégats Streaming ; non implémenté/compilé/exécuté.
+- **Convention de nommage projet** `nyc-mobility-*` (images/conteneurs cibles, non construits/tagués) répercutée ; distinction maintenue entre bases locales inspectées et tags projet cibles.

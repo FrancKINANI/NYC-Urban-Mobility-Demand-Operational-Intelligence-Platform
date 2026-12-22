@@ -28,14 +28,14 @@ Schémas Archify associés :
 {
   "_id": "run_20261215_001",
   "run_id": "run_20261215_001",
-  "dataset_version": "yellow_2022_2025_v001",
+  "dataset_version": "yellow_2025_v001",
   "started_at": "2026-12-15T10:00:00Z",
   "completed_at": "2026-12-15T10:42:00Z",
   "status": "SUCCEEDED",
   "code_version": "git:abcdef0",
   "config_hash": "sha256:...",
-  "input_files": 48,
-  "raw_rows": 167858646,
+  "input_files": 12,
+  "raw_rows": 48722602,
   "valid_rows": null,
   "flagged_rows": null,
   "rejected_rows": null,
@@ -60,8 +60,8 @@ Schémas Archify associés :
 
 ```json
 {
-  "_id": "yellow_2022_2025_v001|2025-01-01T08:00|161",
-  "dataset_version": "yellow_2022_2025_v001",
+  "_id": "yellow_2025_v001|2025-01-01T08:00|161",
+  "dataset_version": "yellow_2025_v001",
   "run_id": "run_20261215_001",
   "hour_start": "2025-01-01T08:00:00",
   "timezone": "America/New_York",
@@ -75,8 +75,8 @@ Schémas Archify associés :
 
 ```json
 {
-  "_id": "yellow_2022_2025_v001|2025-01-01T08:00|161",
-  "dataset_version": "yellow_2022_2025_v001",
+  "_id": "yellow_2025_v001|2025-01-01T08:00|161",
+  "dataset_version": "yellow_2025_v001",
   "run_id": "run_20261215_001",
   "hour_start": "2025-01-01T08:00:00",
   "timezone": "America/New_York",
@@ -101,8 +101,8 @@ Schémas Archify associés :
 
 ```json
 {
-  "_id": "yellow_2022_2025_v001|day|2025-01-01|161|236",
-  "dataset_version": "yellow_2022_2025_v001",
+  "_id": "yellow_2025_v001|day|2025-01-01|161|236",
+  "dataset_version": "yellow_2025_v001",
   "run_id": "run_20261215_001",
   "period_start": "2025-01-01T00:00:00",
   "period_grain": "day",
@@ -116,8 +116,8 @@ Schémas Archify associés :
 
 ```json
 {
-  "_id": "yellow_2022_2025_v001|model_v1|2025-02-01T08:00|161",
-  "dataset_version": "yellow_2022_2025_v001",
+  "_id": "yellow_2025_v001|model_v1|2025-02-01T08:00|161",
+  "dataset_version": "yellow_2025_v001",
   "run_id": "run_forecast_001",
   "model_version": "model_v1",
   "target_hour": "2025-02-01T08:00:00",
@@ -151,10 +151,10 @@ nyc-mob:{dataset_version}:{endpoint}:{paramètres_normalisés}
 Exemples :
 
 ```text
-nyc-mob:yellow_2022_2025_v001:demand:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
-nyc-mob:yellow_2022_2025_v001:performance:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
-nyc-mob:yellow_2022_2025_v001:overview:borough=manhattan:from=2025-01-01:to=2025-01-31
-nyc-mob:yellow_2022_2025_v001:forecast:from=2025-02-01:model_version=model_v1:to=2025-02-07:zone_id=161
+nyc-mob:yellow_2025_v001:demand:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
+nyc-mob:yellow_2025_v001:performance:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
+nyc-mob:yellow_2025_v001:overview:borough=manhattan:from=2025-01-01:to=2025-01-31
+nyc-mob:yellow_2025_v001:forecast:from=2025-02-01:model_version=model_v1:to=2025-02-07:zone_id=161
 ```
 
 Règles de construction (identiques à `contracts/redis-cache.md`) : `endpoint` = segment final de l'URL (`overview`, `demand`, `performance`, `od-flows`, `forecast`, `zones`) ; granularité paramètre `granularity=hour|day` ; valeurs par défaut appliquées puis paramètres triés alphabétiquement ; chaînes en minuscules ; identifiants sans zéros superflus.
@@ -165,7 +165,7 @@ Valeur JSON contenant la réponse API et des métadonnées :
 ```json
 {
   "cached_at": "2026-12-15T11:00:00Z",
-  "dataset_version": "yellow_2022_2025_v001",
+  "dataset_version": "yellow_2025_v001",
   "run_id": "run_20261215_001",
   "payload": {}
 }
@@ -189,7 +189,7 @@ Valeur JSON contenant la réponse API et des métadonnées :
 ```json
 {
   "meta": {
-    "dataset_version": "yellow_2022_2025_v001",
+    "dataset_version": "yellow_2025_v001",
     "run_id": "run_20261215_001",
     "generated_at": "2026-12-15T11:00:05Z",
     "cached": true,
@@ -232,7 +232,7 @@ Valeur JSON contenant la réponse API et des métadonnées :
 ```json
 {
   "meta": {
-    "dataset_version": "yellow_2022_2025_v001",
+    "dataset_version": "yellow_2025_v001",
     "run_id": "run_20261215_001",
     "generated_at": "2026-12-15T11:00:05Z",
     "cached": false,

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 800" role="img" lang="fr" aria-labelledby="dk-title dk-desc" width="1140" height="800">
   <title id="dk-title">Déploiement Docker envisagé — inventaire et architecture cible</title>
-  <desc id="dk-desc">Schéma du déploiement Docker envisagé : réseau nyc-mob-net ; service tp-hadoop 3.5.0 avec ports loopback, données persistantes NameNode et DataNode ; MongoDB 8.0 avec volume data/db ; client Python pour conversion ; Redis obligatoire en démonstration (image officielle à tirer, absente localement) ; API et dashboard prévus. Aucun conteneur démarré ni testé.</desc>
+  <desc id="dk-desc">Schéma du déploiement Docker envisagé : réseau nyc-mob-net ; service nyc-mobility-hadoop 3.5.0 avec ports loopback, données persistantes NameNode et DataNode et job pilote WordCount Java ; service nyc-mobility-mongodb 8.0 avec volume data/db ; client Python pour conversion 2025 ; service nyc-mobility-redis obligatoire en démonstration (image officielle à tirer, absente localement) ; API et dashboard prévus. Noms nyc-mobility-* cibles non construits/tagués ; aucun conteneur démarré ni testé.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
@@ -26,14 +26,14 @@
 
   <rect class="bg" width="1140" height="800"/>
   <text x="28" y="42" class="title">Déploiement Docker envisagé (D-02 retenu — non testé)</text>
-  <text x="28" y="64" class="subtitle">Inventaire images inspecté le 2026-12-15 · aucun conteneur projet démarré · configuration de développement, pas de cluster distribué</text>
+  <text x="28" y="64" class="subtitle">Bases locales inspectées le 2026-12-15 · images/conteneurs cibles nyc-mobility-* à construire/taguer · aucun conteneur démarré · dev uniquement</text>
 
   <!-- Legend -->
-  <rect x="28" y="82" width="360" height="64" fill="#ffffff" stroke="#cbd5e1" rx="8"/>
+  <rect x="28" y="82" width="640" height="64" fill="#ffffff" stroke="#cbd5e1" rx="8"/>
   <rect x="42" y="96" width="16" height="16" class="box"/>
-  <text x="66" y="109" class="legend-text">Image présente localement (inspectée)</text>
+  <text x="66" y="109" class="legend-text">Composant projet : base locale inspectée, nom cible nyc-mobility-* à taguer</text>
   <rect x="42" y="118" width="16" height="16" class="box-planned"/>
-  <text x="66" y="131" class="legend-text">Prévu / à confirmer — non trouvé localement</text>
+  <text x="66" y="131" class="legend-text">Prévu / à confirmer — absent localement au 2026-12-15</text>
 
   <!-- Network zone -->
   <rect class="zone" x="28" y="166" width="1084" height="500"/>
@@ -41,15 +41,17 @@
 
   <!-- Hadoop service -->
   <rect class="box" x="56" y="216" width="340" height="212"/>
-  <text x="72" y="242" class="box-title">Service hadoop — tp-hadoop:3.5.0</text>
-  <text x="72" y="262" class="box-text">Apache Hadoop 3.5.0 · JDK 17 · jar Streaming 3.5.0 présent</text>
-  <text x="72" y="282" class="box-text">HDFS NameNode + DataNode · YARN ResourceManager/NodeManager</text>
+  <text x="72" y="242" class="box-title">Service nyc-mobility-hadoop — cible :3.5.0</text>
+  <text x="72" y="262" class="box-text">Hadoop 3.5.0 · JDK 17 · jar Streaming 3.5.0 présent</text>
+  <text x="72" y="282" class="box-text">HDFS NameNode + DataNode · YARN RM/NodeManager</text>
   <text x="72" y="302" class="box-text">fs.defaultFS = hdfs://localhost:9000</text>
   <text x="72" y="322" class="box-text">dfs.replication = 1 · dfs.blocksize = 128 MiB</text>
-  <text x="72" y="342" class="box-small">Configuration pseudo-distribuée mono-nœud (image)</text>
-  <text x="72" y="364" class="box-small">Entrypoint : sshd, format NameNode si absent, start-dfs, start-yarn</text>
-  <text x="72" y="384" class="box-small">Ports UI : 9870, 9864, 8088, 8042 → à lier à 127.0.0.1</text>
-  <text x="72" y="404" class="box-small">Healthcheck : à définir (hdfs dfsadmin -report / ports)</text>
+  <text x="72" y="342" class="box-small">Configuration pseudo-distribuée mono-nœud (base inspectée)</text>
+  <text x="72" y="358" class="box-small">Entrypoint : sshd, format NameNode si absent, start-dfs, start-yarn</text>
+  <text x="72" y="374" class="box-small">Ports UI : 9870, 9864, 8088, 8042 → à lier à 127.0.0.1</text>
+  <text x="72" y="392" class="box-text">Job pilote : WordCount Java (nyc-mobility-wordcount.jar)</text>
+  <text x="72" y="408" class="box-small">Validation Java/YARN/HDFS · non compilé/exécuté</text>
+  <text x="72" y="422" class="box-small">Healthcheck : à définir (hdfs dfsadmin -report / ports)</text>
 
   <!-- volumes HDFS -->
   <rect class="volume" x="56" y="452" width="340" height="86"/>
@@ -61,8 +63,8 @@
 
   <!-- MongoDB -->
   <rect class="box" x="446" y="216" width="300" height="212"/>
-  <text x="462" y="242" class="box-title">Service mongodb — mongo:8.0</text>
-  <text x="462" y="262" class="box-text">MongoDB 8.0.38 (ou tp04-mongodb:8.0)</text>
+  <text x="462" y="242" class="box-title">Service nyc-mobility-mongodb — cible :8.0</text>
+  <text x="462" y="262" class="box-text">MongoDB 8.0.38 (base locale mongo:8.0)</text>
   <text x="462" y="282" class="box-text">Agrégats analytiques versionnés</text>
   <text x="462" y="302" class="box-text">Port 27017 interne uniquement</text>
   <text x="462" y="322" class="box-text">Pas d'exposition publique</text>
@@ -80,14 +82,14 @@
   <!-- Python client -->
   <rect class="box" x="790" y="216" width="294" height="120"/>
   <text x="806" y="242" class="box-title">Outillage Python — python:3.14-slim</text>
-  <text x="806" y="262" class="box-text">Ingestion, profilage, qualité, conversion</text>
+  <text x="806" y="262" class="box-text">Ingestion, qualité, conversion (12 fichiers 2025)</text>
   <text x="806" y="282" class="box-text">Parquet → échange texte (pyarrow à installer)</text>
   <text x="806" y="302" class="box-text">Écrit dans HDFS et publie vers MongoDB</text>
   <text x="806" y="322" class="box-small">Image Python seule : dépendances projet non vérifiées</text>
 
   <!-- Redis required for demonstration -->
   <rect class="box-planned" x="790" y="356" width="294" height="116"/>
-  <text x="806" y="382" class="box-title">Service redis — obligatoire en démo</text>
+  <text x="806" y="382" class="box-title">Service nyc-mobility-redis — démo obligatoire</text>
   <text x="806" y="402" class="box-text">Image officielle à tirer (absente localement)</text>
   <text x="806" y="422" class="box-text">Cache-aside, TTL/invalidation : D-10 ouverts</text>
   <text x="806" y="442" class="box-small">Jamais source de vérité ni critique pour la disponibilité</text>
@@ -95,8 +97,8 @@
 
   <!-- API + dashboard planned below network? place inside -->
   <rect class="box-planned" x="446" y="566" width="638" height="80"/>
-  <text x="462" y="592" class="box-title">Services prévus — API backend et dashboard web</text>
-  <text x="462" y="612" class="box-text">API : validation, lecture MongoDB, cache Redis (démo Docker), métadonnées — framework ouvert (D-09)</text>
+  <text x="462" y="592" class="box-title">Services prévus — nyc-mobility-api et dashboard web</text>
+  <text x="462" y="612" class="box-text">API cible nyc-mobility-api:dev : validation, lecture MongoDB, cache Redis (démo), métadonnées — D-09</text>
   <text x="462" y="632" class="box-small">Dashboard : consommation exclusive de l'API, framework ouvert (D-09, apprentissage frontend)</text>
 
   <!-- connections -->
@@ -111,7 +113,7 @@
   <!-- Bottom notes -->
   <rect class="box-planned" x="28" y="690" width="1084" height="92"/>
   <text x="46" y="716" class="box-title">Limites et vérifications restant à faire avant de déclarer l'environnement opérationnel</text>
-  <text x="46" y="738" class="box-text">1. Écrire le compose (dev séparé de démo), tirer l'image Redis et démarrer Hadoop + MongoDB + Redis. 2. Vérifier HDFS/YARN, MongoDB, Redis, healthchecks.</text>
+  <text x="46" y="738" class="box-text">1. Construire/taguer les images cibles, tirer Redis et démarrer la stack. 2. Vérifier HDFS/YARN, MongoDB, Redis, healthchecks, puis compiler/exécuter WordCount Java.</text>
   <text x="46" y="758" class="box-text">3. Tester la persistance après recréation des conteneurs (volumes conservés, NameNode non reformaté). 4. Inventorier CPU/RAM/disque (D-04).</text>
   <text x="46" y="776" class="note">Mono-nœud RF=1 : aucune tolérance aux pannes multi-nœuds ne peut être revendiquée. Aucun conteneur projet n'a été démarré à ce jour.</text>
 </svg>

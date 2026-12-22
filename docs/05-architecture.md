@@ -1,6 +1,6 @@
 # Architecture cible
 
-**Statut :** conception proposée ; environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Aucun composant n'est implémenté ni vérifié en exécution.
+**Statut :** conception proposée ; périmètre **2025 uniquement** (D-01 tranchée), environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Aucun composant n'est implémenté ni vérifié en exécution ; le job pilote WordCount Java est conçu mais non compilé/exécuté.
 
 ## 1. Principes
 
@@ -19,11 +19,12 @@
 1. Ingestion des fichiers TLC Parquet + Taxi Zone Lookup dans HDFS `raw/` / `reference/`.
 2. Profilage, harmonisation des schémas et validation qualité → `staging/`, `clean/`, `quarantine/`.
 3. Conversion explicite **Parquet → format d'échange texte** pour Hadoop Streaming (`features/exchange/`) — le Parquet n'est pas lu directement ligne par ligne par Streaming (D-13 ouvert).
-4. Traitements **Hadoop MapReduce / Streaming** : conception issue de l'analyse des transformations, clés et dépendances (D-03 ouvert). Architecture candidate : agrégats Demande + Performance sur clé commune `(heure, zone de départ)`, et flux OD sur clé `(période, origine, destination)` ; variante en job composite à clés préfixées si une contrainte pédagogique l'exige. Aucun nombre de mappers/reducers/jobs n'est figé a priori.
-5. Publication des agrégats vers MongoDB (upsert idempotent, versionné).
-6. API backend : validation des paramètres, agrégations légères, lecture MongoDB et cache Redis (cache-aside obligatoire en démonstration).
-7. Dashboard web : consommation exclusive de l'API ; framework **ouvert** (D-09), l'utilisateur souhaitant apprendre le frontend.
-8. Prévision : fonctionnalité secondaire après validation du pipeline ; construction des séries, baseline naïve, split chronologique, modèle candidat éventuel (D-11), publication dans MongoDB.
+4. Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) sur un corpus texte HDFS : valide la chaîne Java/YARN/HDFS ; sans rôle analytique.
+5. Traitements **Hadoop MapReduce / Streaming** : conception issue de l'analyse des transformations, clés et dépendances (D-03 ouvert). Architecture candidate : agrégats Demande + Performance sur clé commune `(heure, zone de départ)`, et flux OD sur clé `(période, origine, destination)` ; variante en job composite à clés préfixées si une contrainte pédagogique l'exige. Aucun nombre de mappers/reducers/jobs n'est figé a priori.
+6. Publication des agrégats vers MongoDB (upsert idempotent, versionné).
+7. API backend : validation des paramètres, agrégations légères, lecture MongoDB et cache Redis (cache-aside obligatoire en démonstration).
+8. Dashboard web : consommation exclusive de l'API ; framework **ouvert** (D-09), l'utilisateur souhaitant apprendre le frontend.
+9. Prévision : fonctionnalité secondaire après validation du pipeline ; construction des séries, baseline naïve, split chronologique, modèle candidat éventuel (D-11), publication dans MongoDB.
 
 Diagrammes :
 
@@ -41,11 +42,13 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 ### 3.1 Environnement Docker (D-02)
 
 - **Décision retenue : Docker** pour le développement et l'exécution ; détails dans [`12-docker-environment.md`](12-docker-environment.md) et ADR-009.
-- Images locales inspectées : `tp-hadoop:3.5.0` (Hadoop 3.5.0, JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, streaming jar), `apache/hadoop:3.5.0`, `mongo:8.0` / `tp04-mongodb:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`.
+- Convention projet : images cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev` ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api` (noms cibles non encore construits/tagués/testés).
+- Bases locales inspectées le 2026-12-15 : Hadoop 3.5.0 (JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar`), `apache/hadoop:3.5.0`, `mongo:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`.
 - **Aucune image Redis locale au 2026-12-15** ; Redis est obligatoire pour la démonstration et sera déployé via Docker à partir de l'image officielle à tirer (D-10 : TTL/invalidation/benchmark ouverts). Composant du compose Docker, mais non requis pour la disponibilité des données.
 - Architecture envisagée : réseau bridge dédié, volumes nommés pour NameNode/DataNode HDFS et `/data/db` MongoDB, healthchecks à définir, configurations développement/démonstration séparées.
 - **Limite :** mono-nœud Docker = pas de tolérance aux pannes multi-nœuds ; aucun conteneur projet démarré/testé à ce jour.
 - Composants Hadoop réellement nécessaires : HDFS (NameNode/DataNode), YARN, MapReduce/Streaming ; pas de Hive/Spark/HBase.
+- **Job pilote WordCount Java** : `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`, API `org.apache.hadoop.mapreduce`, JDK 17) à compiler depuis les sources puis soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>` sur un corpus texte HDFS. Preuve de fonctionnement Java/YARN/HDFS ; ne produit pas les agrégats analytiques. Non implémenté/exécuté.
 
 ### 3.2 HDFS
 
@@ -62,6 +65,7 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
   3. **Flux OD** : compteurs par `(period_grain, period_start, origine, destination)`.
 - **Orchestration non figée (D-03)** : l'analyse de `docs/13-processing-and-parquet-analysis.md` compare jobs indépendants, jobs chaînés, clés préfixées, map-only, combiner et skew. Distinguer fonction logique de mapping, classe mapper, tâche mapper, job, reducer logique et tâche reducer.
 - Un job Hadoop Streaming classique a **un** mapper et **un** reducer configurés, mais peut lancer plusieurs tâches mapper et reducer ; le nombre de jobs/scripts ne découle pas d'un nombre imposé de « mappers logiques ».
+- **WordCount Java** est un job pilote séparé (validation technique Java/YARN/HDFS), sans clé analytique ni sortie publiée dans MongoDB ; il ne tranche pas D-03.
 - Réduction déterministe : sommes/comptages, pas de moyenne de moyennes, gestion division par zéro (`mean_speed_mph=null` si `speed_valid_count=0`), format numérique fixé ; attention à la non-associativité des flottants.
 
 ### 3.4 MongoDB
@@ -94,7 +98,7 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 TLC Parquet + Zone Lookup (locaux, non versionnés)
         │  ingestion
         ▼
-   HDFS raw/ + reference/ (immuables, volumes Docker)
+   HDFS raw/ + reference/ (immuables, volumes Docker ; 12 fichiers 2025)
         │  profilage / harmonisation / qualité
         ├──────────────► HDFS quarantine/ (rejets + motifs + provenance)
         ▼
@@ -104,6 +108,8 @@ TLC Parquet + Zone Lookup (locaux, non versionnés)
    HDFS features/exchange/
         │  Hadoop Streaming / MapReduce (architecture D-03)
         │  clé (heure, zone) pour demande+performance ; clé OD séparée
+        │  (en parallèle : job pilote WordCount Java sur corpus texte HDFS,
+        │   validation Java/YARN/HDFS uniquement)
         ▼
    HDFS aggregates/ + runs/{run_id}/manifest
         │

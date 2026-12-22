@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "NYC Urban Mobility — flux de données proposé",
-    "subtitle": "Des fichiers TLC bruts aux agrégats servis par l'API",
+    "title": "NYC Urban Mobility — flux de données proposé (périmètre 2025)",
+    "subtitle": "Des 12 fichiers TLC 2025 aux agrégats servis par l'API",
     "output": ".archify/dataflow-pipeline-20261215-185313/dataflow.html",
     "quality_profile": "showcase",
     "locale": "fr",
@@ -545,10 +545,10 @@
       "id": "tlc",
       "type": "cloud",
       "label": "TLC Yellow Taxi",
-      "sublabel": "48 fichiers Parquet",
+      "sublabel": "12 fichiers Parquet 2025",
       "stage": 0,
       "row": 0,
-      "tag": "2022–2025 vérifié"
+      "tag": "48,7 M lignes · variante C"
     },
     {
       "id": "lookup",
@@ -561,16 +561,16 @@
     {
       "id": "raw",
       "type": "database",
-      "label": "HDFS raw/ + reference/",
-      "sublabel": "originaux immuables",
+      "label": "HDFS raw/ + ref.",
+      "sublabel": "originaux 2025 immuables",
       "stage": 1,
       "row": 0
     },
     {
       "id": "quality",
       "type": "backend",
-      "label": "Harmonisation & qualité",
-      "sublabel": "schéma canonique A/B/C",
+      "label": "Harmonisation",
+      "sublabel": "schéma canonique (variante C)",
       "stage": 2,
       "row": 0,
       "tag": "flags + motifs"
@@ -586,7 +586,7 @@
     {
       "id": "exchange",
       "type": "database",
-      "label": "HDFS clean/ + exchange",
+      "label": "HDFS clean/exchange",
       "sublabel": "trajets valides + features",
       "stage": 2,
       "row": 1
@@ -641,6 +641,15 @@
       "sublabel": "4 vues + avertissements",
       "stage": 4,
       "row": 3
+    },
+    {
+      "id": "wordcount",
+      "type": "backend",
+      "label": "WordCount Java",
+      "sublabel": "corpus texte HDFS",
+      "stage": 3,
+      "row": 2,
+      "tag": "validation Java/YARN/HDFS"
     }
   ],
   "flows": [
@@ -656,6 +665,13 @@
       "from": "lookup",
       "to": "raw",
       "label": "référentiel zones"
+    },
+    {
+      "id": "raw-wordcount",
+      "from": "raw",
+      "to": "wordcount",
+      "label": "corpus texte de validation (hors TLC)",
+      "variant": "dashed"
     },
     {
       "id": "raw-quality",
@@ -676,7 +692,8 @@
       "from": "quality",
       "to": "exchange",
       "label": "trajets valides + flags",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "labelDy": 25
     },
     {
       "id": "exchange-streaming",
@@ -731,13 +748,15 @@
       "items": [
         "Chaque trajet lu est soit valide pour les agrégats, soit conservé en quarantaine avec un motif.",
         "Les agrégats Demand, Performance et OD sont réconciliés avec les trajets valides.",
-        "MongoDB ne contient que des agrégats analytiques versionnés, pas les 167,86 M de lignes brutes."
+        "MongoDB ne contient que des agrégats analytiques versionnés, pas les 48,7 M de lignes brutes 2025.",
+        "Le job pilote WordCount Java valide Java/YARN/HDFS sur un corpus texte HDFS ; sa sortie reste dans HDFS et n'est pas publiée dans MongoDB."
       ]
     },
     {
       "dot": "amber",
       "title": "Contrats & décisions",
       "items": [
+        "Périmètre 2025 uniquement (D-01) ; 2022–2024 différé. La variante C est la seule variante active.",
         "Le format d'échange Hadoop Streaming (JSON Lines ou TSV) reste ouvert : D-13.",
         "La médiane exacte est optionnelle/différée et jamais approximée silencieusement : D-07.",
         "Les seuils qualité et le fuseau horaire restent à figer : D-05 et D-06."
