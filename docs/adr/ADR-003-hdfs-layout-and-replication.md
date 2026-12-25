@@ -21,7 +21,7 @@ Adopter des zones logiques versionnées dans HDFS :
 | Staging | `/data/nyc_mobility/staging/yellow_taxi/` | Schéma harmonisé, types normalisés | Parquet |
 | Clean | `/data/nyc_mobility/clean/yellow_taxi/` | Lignes valides + features + flags | Parquet |
 | Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs + provenance | Parquet ou JSONL (D-13) |
-| Exchange | `/data/nyc_mobility/features/exchange/` | Lignes texte pour Hadoop Streaming (converties depuis Parquet) | JSONL/TSV (D-13) |
+| Exchange | `/data/nyc_mobility/features/exchange/` | Lignes texte pour Hadoop Streaming (converties depuis Parquet) ; inutile si l'Option A Java native est retenue (D-03/D-13) | JSONL/TSV (D-13) |
 | Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/` | Agrégats par run | JSONL/TSV puis publication |
 | Runs | `/data/nyc_mobility/runs/{run_id}/` | Manifest, paramètres, métriques | JSON |
 
@@ -50,7 +50,7 @@ La configuration de l'image (`RF=1`, `128 MiB`, mono-nœud) est une configuratio
 
 - Les chemins et conventions de nommage deviennent des contrats de données.
 - Le dimensionnement définitif devra être refait après mesure des couches dérivées et des ressources Docker.
-- La conversion Parquet→échange ajoute une couche de stockage à dimensions mesurer.
+- La conversion Parquet→échange ajoute une couche de stockage à mesurer : la Mission 002 (2026-12-25) a mesuré sur 100 000 lignes un texte 6,03× (CSV), 6,10× (TSV) ou 23,31× (JSONL) le Parquet ; l'Option A Java native validée par PoC supprimerait cette couche si elle est adoptée (D-03/D-13 ouvertes).
 - Les formats de `quarantine/` et `features/exchange/` restent à confirmer (D-13).
 - Un éventuel répertoire `validation/wordcount/` peut héberger le corpus texte et la sortie du job pilote WordCount Java (validation technique, hors couches analytiques).
 - Une sauvegarde/restauration des volumes et un test de redémarrage sont requis avant toute démo.

@@ -1,6 +1,6 @@
 # Plan d'implémentation
 
-> Ce plan décrit l'implémentation **future**. Aucune phase de pipeline n'a été exécutée à ce stade. Les IDs de tâches renvoient à `specs/001-core-analytics/tasks.md`.
+> Ce plan décrit l'implémentation **future**. Aucune phase de pipeline analytique n'a été exécutée à ce stade ; seuls l'infrastructure Docker (Mission 001) et le **PoC de lecture Parquet map-only** (Mission 002, 2026-12-25, non analytique) ont été exécutés. Les IDs de tâches renvoient à `specs/001-core-analytics/tasks.md`.
 
 ## Phase 0 — Validation, faisabilité et cadrage (partiellement fait)
 
@@ -9,6 +9,7 @@
 Déjà réalisé :
 - Vérification de disponibilité des fichiers Yellow Taxi (contrôle des 48 URL 2022–2025 le 2026-12-15 ; sous-ensemble actif **12 fichiers 2025**), volumes, lignes, variante de schéma C, lookup et échantillons qualité.
 - **Profilage complet 2025** exécuté le 2026-12-22 hors pipeline (DuckDB, aucun échantillonnage) : 12 fichiers, 48 722 602 lignes, `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json`.
+- **Mission 002 — étude et PoC de lecture Parquet** (2026-12-25) : Option A Java MapReduce native (`ParquetInputFormat`/`parquet-hadoop 1.15.2`) validée sur YARN/Hadoop 3.5.0 sur fixture 120 lignes + échantillon réel limité 100 000 lignes (types exacts, projection -9,4 % d'octets lus) ; Option B mesurée sur 100 000 lignes (TSV 6,10× / CSV 6,03× / JSONL 23,31× ; pas de Streaming) ; rapport `docs/reviews/parquet-hadoop-ingestion-study.md`, preuves `reports/evidence/mission002_parquet_poc_2026-12-25.txt`, code `poc/parquet-hadoop/` ; aucune décision D-03/D-13 tranchée.
 - Inventaire des bases Docker locales (2026-12-15) et convention de nommage projet `nyc-mobility-*` : bases Hadoop 3.5.0 et MongoDB 8.0 (`mongo:8.0`) ; **stack de développement construite le 2026-12-23, puis auditée, stabilisée et validée par 10 tests réels le 2026-12-25** : `nyc-mobility-hadoop:3.5.0` reconstruite (`docker/hadoop/Dockerfile` + entrypoint SIGTERM/garde NameNode), `nyc-mobility-mongodb:8.0` taguée, `nyc-mobility-redis` via `redis:8.8` (cache volatile), `docker-compose.dev.yml` ; persistance HDFS/MongoDB vérifiée, Redis volatile attendu (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`).
 - Inventaire hôte du 2026-12-20 : 4 vCPU, ~15,5 GiB RAM, ~139 Go libres sur `/home`.
 - Initialisation de Spec Kit CLI 1.1.0 dans le dépôt.
@@ -24,7 +25,8 @@ Décisions prises :
 - clarifier avec le professeur la contrainte éventuelle sur les jobs/mappers/reducers (D-03) sans l'inventer ;
 - écrire et **exécuter** la configuration Docker (compose, réseau, volumes, healthchecks) et produire les preuves de démarrage ; compléter D-04 ;
 - trancher les décisions ouvertes bloquantes (D-05/D-06/D-14 à partir du profilage 2025 ; D-03 après clarification du professeur ; D-13 après benchmark) ;
-- benchmarker le format d'échange Parquet→Streaming (D-13).
+- valider humainement la recommandation Mission 002 (Option A Java native si Java MapReduce est accepté ; sinon Option B avec TSV) puis compléter le benchmark de parsing Streaming ;
+- benchmarker le format d'échange Parquet→Streaming (D-13) — conversion locale déjà mesurée par la Mission 002, parsing Streaming restant à mesurer.
 
 **Critères de sortie :** rapport de faisabilité validé, déploiement Docker vérifié par exécution, D-01 actée (fait) et D-03 tranchée (ou contrainte professeur documentée), profilage 2025 exploité pour figer D-05/D-06/D-14.
 
@@ -39,7 +41,7 @@ Décisions prises :
 - Harmoniser la variante C (2025) vers le schéma canonique (le mapping des variantes A/B reste défini pour l'extension différée) ; distinguer harmonisé / valide / rejeté / feature.
 - Implémenter les règles qualité, flags et quarantaine avec comptages ; vérifier `raw_rows = valid_rows + rejected_rows` selon les conditions documentées.
 - Produire les features temporelles et de trajet de base.
-- **Convertir Parquet → format d'échange texte** (D-13) avec comptage et tests de contrat.
+- **Convertir Parquet → format d'échange texte** (D-13) avec comptage et tests de contrat — uniquement si Hadoop Streaming/Option B est retenu ; si Option A Java MapReduce native est validée, prévoir la lecture directe Parquet et l'articulation qualité/quarantaine (Python ou Java).
 
 **Critères de sortie :** environnement Docker opérationnel **prouvé par sorties observées** (dont job pilote WordCount Java exécuté avec succès sur YARN/HDFS) ; ingestion rejouable ; égalité de réconciliation vérifiée par run ; rapport qualité par fichier ; quarantaine motivée ; flux d'échange produit depuis Parquet avec `exchange_rows` comptés.
 
@@ -49,7 +51,7 @@ Décisions prises :
 - Finaliser la conception des jobs à partir de l'analyse de `docs/13-processing-and-parquet-analysis.md` et des mesures de profilage (D-03) ; si le professeur impose une contrainte, l'intégrer explicitement.
 - Implémenter les transformations logiques retenues (Demande, Performance, OD) conformément aux contrats de `contracts/mapper-reducer-contracts.md`, indépendamment du nombre de jobs.
 - Implémenter le(s) job(s)/reducer(s) et l'orchestration retenue ; le nombre de tâches reducer est un paramètre d'exécution.
-- Réaliser un benchmark du format d'échange (volume, temps de parsing, taille) et figer D-13.
+- Compléter le benchmark du format d'échange (volume, temps de parsing dans Streaming, taille) — conversion locale déjà mesurée par la Mission 002 — puis figer D-13 ou choisir l'Option A Java native sans échange.
 - Écrire les tests unitaires sur fixtures et un test d'intégration Hadoop Streaming sur échantillon avec résultat réellement journalisé.
 - Réconcilier les agrégats avec un calcul local indépendant (comptages, sommes, moyennes) et vérifier la médiane (omettre explicitement ou calcul exact selon D-07).
 

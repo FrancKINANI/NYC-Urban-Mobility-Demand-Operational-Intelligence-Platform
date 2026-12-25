@@ -1,10 +1,10 @@
 # Contrats des transformations logiques et de la réduction — Hadoop Streaming
 
-**Statut :** proposé. Le format d'échange exact (JSON Lines, TSV ou hybride) reste à trancher (D-13) ; l'architecture des jobs (jobs séparés, composite à clés préfixées, etc.) reste à trancher (D-03). **Aucun nombre de mappers, de classes mapper, de jobs ou de tâches reducer n'est imposé par ce contrat.**
+**Statut :** proposé. Le format d'échange exact (JSON Lines, TSV ou hybride) reste à trancher (D-13) ; l'architecture des jobs (jobs séparés, composite à clés préfixées, etc.) et le langage des traitements (Hadoop Streaming Python vs Java MapReduce natif) restent à trancher (D-03). La Mission 002 (2026-12-25) a validé un PoC Java MapReduce natif lisant directement Parquet sur YARN/Hadoop 3.5.0 et mesuré la conversion sur 100 000 lignes (TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet ; TSV recommandé si Streaming) ; aucune décision n'est actée. **Aucun nombre de mappers, de classes mapper, de jobs ou de tâches reducer n'est imposé par ce contrat.**
 
-## 0. Entrée : format d'échange texte, pas Parquet
+## 0. Entrée : format d'échange texte, pas Parquet (si Hadoop Streaming est retenu)
 
-Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. Les mappers reçoivent le **flux d'échange** produit par conversion explicite (`features/exchange/`), jamais les fichiers Parquet directement. Chaque ligne représente un trajet canonique **valide** (`is_valid=true`) au format texte défini en Phase 1 (D-13).
+Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. Si Streaming est retenu, les mappers reçoivent le **flux d'échange** produit par conversion explicite (`features/exchange/`), jamais les fichiers Parquet directement. Chaque ligne représente un trajet canonique **valide** (`is_valid=true`) au format texte défini en Phase 1 (D-13). Si l'Option A Java MapReduce native est retenue, les mappers Java recevraient les trajets valides directement depuis Parquet via `ParquetInputFormat` (types exacts, projection, clé/valeur logiques inchangées) ; ce contrat devra être révisé en conséquence après validation humaine.
 
 Champs minimaux requis :
 - `pickup_datetime` (timestamp ISO, heure locale NYC sous réserve D-06)

@@ -4,7 +4,7 @@
 
 **Created:** 2026-12-15
 
-**Status:** Draft révisé le 2026-12-25 — périmètre 2025 tranché (D-01), profilage 2025 exécuté, stack Docker de développement stabilisée et validée par 10 tests réels le 2026-12-25, WordCount Java intégré non exécuté ; décisions D-03/D-04/D-05/D-06/D-07/D-08/D-09/D-10/D-11/D-12/D-13/D-14/D-15 ouvertes
+**Status:** Draft révisé le 2026-12-25 — périmètre 2025 tranché (D-01), profilage 2025 exécuté, stack Docker de développement stabilisée et validée par 10 tests réels le 2026-12-25, étude et PoC de lecture Parquet Mission 002 réalisés (Option A Java native validée sur YARN/Hadoop 3.5.0 ; Option B mesurée sur 100 000 lignes ; recommandation soumise à validation humaine, sans décision D-03/D-13), WordCount Java intégré non exécuté ; décisions D-03/D-04/D-05/D-06/D-07/D-08/D-09/D-10/D-11/D-12/D-13/D-14/D-15 ouvertes
 
 **Input:** Projet Big Data & NoSQL — exploiter NYC TLC Yellow Taxi **2025 uniquement** (12 fichiers, 48 722 602 lignes) pour analyser la demande observée et la performance des trajets, avec HDFS, Hadoop Streaming, MongoDB et Redis ; job pilote **WordCount Java** pour valider Java/YARN/HDFS.
 
@@ -81,7 +81,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 ### Edge Cases
 
 - Fichier 2025 variante C (`Airport_fee`, `cbd_congestion_fee` présent) ; absence de `cbd_congestion_fee` et colonne `airport_fee` minuscule hors périmètre actif (2022–2024 différé).
-- Fichier Parquet source non converti : Hadoop Streaming attend un flux texte, d'où l'étape explicite de conversion Parquet → format d'échange (FR-021).
+- Fichier Parquet source non converti : Hadoop Streaming attend un flux texte, d'où l'étape explicite de conversion Parquet → format d'échange (FR-021) si Streaming est retenu ; l'étude Mission 002 (2026-12-25) a validé un PoC Java MapReduce natif lisant directement Parquet (sans échange texte), soumis à validation humaine (D-03/D-13).
 - Ligne avec timestamp de pickup ou dropoff null / hors période cible (dates 2002/2008 observées).
 - Durée nulle ou négative, distance nulle ou négative, vitesse extrême.
 - LocationID absent du lookup ou égal à 264/265 (Unknown / Outside NYC).
@@ -116,7 +116,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **FR-018:** L'API et le dashboard doivent afficher que les volumes représentent des courses enregistrées (demande observée), pas la demande non satisfaite.
 - **FR-019:** Les seuils de qualité, la période et les choix d'infrastructure non tranchés doivent être configurables et documentés, sans valeurs cachées.
 - **FR-020:** Le système doit conserver la traçabilité source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`, `dataset_version`, `schema_version`).
-- **FR-021:** Le système doit convertir les enregistrements valides depuis Parquet vers un format d'échange texte compatible Hadoop Streaming (D-13), avec un comptage `exchange_rows` réconcilié et des tests de contrat ; les mappers ne lisent pas directement les fichiers Parquet.
+- **FR-021:** Le système doit convertir les enregistrements valides depuis Parquet vers un format d'échange texte compatible Hadoop Streaming (D-13), avec un comptage `exchange_rows` réconcilié et des tests de contrat ; les mappers ne lisent pas directement les fichiers Parquet. *(Si Hadoop Streaming est retenu ; l'étude Mission 002 du 2026-12-25 a validé un PoC Java MapReduce natif `ParquetInputFormat` sans échange texte, recommandé si les jobs passent en Java — alternative soumise à validation humaine, D-03/D-13 non tranchées.)*
 - **FR-022:** Le système doit distinguer explicitement enregistrement brut, harmonisé, valide, rejeté/en quarantaine et feature calculée, et documenter les conditions de vérification de `raw_rows = valid_rows + rejected_rows`.
 - **FR-023:** Le système doit fournir un job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) exécuté sur un corpus texte HDFS pour valider Java/YARN/HDFS ; il reste distinct des agrégats Hadoop Streaming et ne produit aucune donnée analytique publiée.
 
@@ -165,7 +165,7 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - La contrainte éventuelle du professeur sur les jobs/mappers/reducers sera clarifiée (D-03) sans être inventée.
 - **Redis est obligatoire** pour la démonstration (exigence du professeur) et déployé via Docker (`redis:8.8`, conteneur `nyc-mobility-redis`, **cache volatile sans persistance AOF/RDB**, vérifié les 2026-12-23 et 2026-12-25 : `PONG`, `SET`/`GET`/expiration). Son fallback applicatif, son TTL, sa politique d'invalidation et le benchmark restent à implémenter/tester (D-10) ; il n'est pas requis pour la disponibilité du cœur applicatif.
 - Les timestamps TLC sont traités comme heure locale NYC sous réserve de confirmation (D-06).
-- Les sources Parquet nécessitent une conversion explicite vers un format d'échange texte pour Hadoop Streaming (D-13).
+- Les sources Parquet nécessitent une conversion explicite vers un format d'échange texte pour Hadoop Streaming (D-13) ; l'alternative Java MapReduce natif (Option A) est validée par le PoC Mission 002 (2026-12-25) et recommandée si les jobs passent en Java, sans décision tranchée.
 - Le périmètre de travail actif est **2025 uniquement** (12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C).
 
 ## Out of Scope

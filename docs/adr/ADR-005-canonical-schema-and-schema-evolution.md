@@ -28,7 +28,7 @@ Définir un **schéma canonique versionné** unique (détail dans `docs/04-data-
    - **enregistrement rejeté/en quarantaine** : `is_valid=false`, jamais agrégé, écrit avec au moins un motif dans `quarantine/` ;
    - **feature calculée** : champ dérivé (heure, durée, vitesse, etc.) ajouté après harmonisation/validation et documenté comme tel.
 6. **Provenance** : chaque enregistrement conserve le fichier source, la position de ligne, le `run_id` et la version du schéma ; les sorties d'agrégats conservent `run_id` et `dataset_version`.
-7. **Échange Hadoop** : les enregistrements envoyés aux mappers sont des enregistrements valides sérialisés dans le format d'échange retenu (D-13), pas des lignes Parquet lues directement.
+7. **Échange Hadoop** : si Hadoop Streaming est retenu, les enregistrements envoyés aux mappers sont des enregistrements valides sérialisés dans le format d'échange retenu (D-13), pas des lignes Parquet lues directement. L'alternative Java MapReduce natif (Option A, `ParquetInputFormat`/`parquet-hadoop 1.15.2`, validée par le PoC Mission 002 le 2026-12-25 sur YARN/Hadoop 3.5.0) lirait directement les Parquet valides sans échange texte ; son adoption éventuelle modifierait ce point 7 et nécessite une validation humaine (D-03/D-13 ouvertes).
 8. **Évolution** : toute nouvelle variante TLC doit être détectée et provoquer un échec explicite ou un mapping documenté avec incrément de `schema_version`.
 
 Les règles de validité/quarantaine, les seuils et la politique temporelle restent à figer après exploitation du profilage complet 2025 du 2026-12-22 (D-05/D-06). La stratégie `trip_id`/déduplication reste ouverte (D-14).

@@ -1,8 +1,9 @@
 # ADR-004 — Conception des traitements Hadoop MapReduce / Streaming
 
 - **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-25 : étude et PoC de lecture Parquet Mission 002)
 - **Décisions liées :** D-03 (architecture des jobs), D-07 (grain/médiane), D-13 (format d'échange)
+- **Étude liée :** `docs/reviews/parquet-hadoop-ingestion-study.md` ; preuves `reports/evidence/mission002_parquet_poc_2026-12-25.txt` ; code `poc/parquet-hadoop/`
 
 ## Contexte
 
@@ -14,11 +15,13 @@ Le barème exact du professeur n'est pas connu à ce jour ; aucune contrainte p�
 
 Le porteur a acté le 2026-12-22 deux éléments : le périmètre de travail est **2025 uniquement** (D-01, 12 fichiers, 48 722 602 lignes, variante C) et un **job pilote WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) est prévu pour valider Java/YARN/HDFS. Ce job pilote est technique, non analytique, et distinct des agrégats Streaming ; il n'est ni implémenté, ni compilé, ni exécuté.
 
+**Mise à jour Mission 002 (2026-12-25, aucune décision tranchée).** L'étude comparative et le PoC de lecture ont été réalisés : l'Option A (Java MapReduce natif `ParquetInputFormat`/`GroupReadSupport`, `parquet-hadoop 1.15.2`) a lu avec succès sur YARN/Hadoop 3.5.0 une fixture synthétique de 120 lignes et un échantillon réel limité de 100 000 lignes (NULL, timestamps micros et 400 000 doubles vérifiés bit à bit ; projection 11/20 colonnes = -9,4 % d'octets lus) ; l'Option B (conversion préalable) mesurée sur 100 000 lignes produit 6,03× (CSV), 6,10× (TSV) ou 23,31× (JSONL) le volume Parquet, avec round-trip exact sous conventions explicites. L'Option A est techniquement validée et recommandée si les traitements MapReduce passent en Java ; l'Option B reste nécessaire si Hadoop Streaming/Python est conservé (TSV recommandé parmi les formats mesurés). **D-03, D-13 et le présent ADR restent ouverts/`Proposed`** en attendant la validation humaine et la clarification de la contrainte pédagogique.
+
 ## Décision proposée
 
 1. **Ne fixer aucun nombre de mappers, de reducers ou de jobs a priori.** La conception découle des transformations nécessaires, des clés de regroupement, des dépendances entre agrégations, de la cardinalité, du volume, des contraintes Hadoop/Docker et des exigences pédagogiques confirmées.
 2. **Distinguer strictement** fonction logique de mapping, classe `Mapper`, tâche mapper, job MapReduce, fonction logique de réduction et tâche reducer (voir `docs/13-processing-and-parquet-analysis.md`).
-3. **Convertir Parquet vers un format ligne par ligne** avant Hadoop Streaming (voir ADR-005 et `docs/13-processing-and-parquet-analysis.md`). Le format d'échange reste ouvert (D-13) ; un InputFormat Java Parquet n'est pas retenu sans besoin démontré.
+3. **Convertir Parquet vers un format ligne par ligne si Hadoop Streaming est retenu** avant Hadoop Streaming (voir ADR-005 et `docs/13-processing-and-parquet-analysis.md`). Le format d'échange reste ouvert (D-13). L'InputFormat Java Parquet (Option A) est désormais **techniquement validé** par le PoC Mission 002 ; son adoption éventuelle à la place de la conversion dépend d'une validation humaine (D-03) et n'est pas actée ici.
 4. **Prévoir un job pilote WordCount Java séparé** (validation Java/YARN/HDFS uniquement) : classe `org.nycmobility.WordCount`, jar `nyc-mobility-wordcount.jar`, entrée = corpus texte HDFS, soumission `hadoop jar nyc-mobility-wordcount.jar org.nycmobility.WordCount <input> <output>` ; aucune sortie publiée dans MongoDB, aucun rôle dans les KPI. Il ne compte pas dans le nombre de jobs analytiques et ne tranche pas D-03.
 5. **Retenir comme architecture candidate, non définitive (agrégats analytiques via Hadoop Streaming) :**
    - **Hors Hadoop** : profilage, harmonisation, qualité/quarantaine, features, conversion Parquet→échange ;
@@ -43,7 +46,7 @@ Le porteur a acté le 2026-12-22 deux éléments : le périmètre de travail est
 - Le mode d'orchestration réellement exécuté devra être décrit sans ambiguïté dans le rapport final.
 - La conversion Parquet→échange doit produire des comptages vérifiables et respecter la quarantaine.
 - La réconciliation doit distinguer les agrégats dont la portée diffère (ex. OD excluant certaines lignes valides).
-- Un éventuel InputFormat Parquet Java ou un autre moteur nécessite une nouvelle ADR.
+- L'Option A (InputFormat Parquet Java) a été validée techniquement par le PoC Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) ; son adoption éventuelle nécessite une validation humaine et une révision/nouvelle ADR, car elle change la prémisse « conversion obligatoire » et sort du schéma Hadoop Streaming par stdin.
 - Le job pilote WordCount Java est tracé séparément (exécution, sortie observée) et ne doit pas être présenté comme un traitement analytique ou comme la preuve que D-03 est tranchée.
 
 ## Alternatives
@@ -51,8 +54,11 @@ Le porteur a acté le 2026-12-22 deux éléments : le périmètre de travail est
 - **Trois jobs indépendants** : valide mais relit le flux trois fois ; à comparer par mesure.
 - **Un seul mapper monolithique** : rejeté comme conception par défaut ; un mapper enveloppe reste une seule classe physique et doit être justifié par une contrainte réelle.
 - **Traitement local pandas** : rejeté pour la démonstration Hadoop.
-- **Lecture directe Parquet par le mapper** : rejetée (non conforme au contrat Streaming standard).
+- **Lecture directe Parquet par le mapper Streaming** : rejetée (non conforme au contrat Streaming standard).
+- **Option A — MapReduce Java natif Parquet** : validée par PoC sur Hadoop 3.5.0 (lecture directe, types exacts, projection, aucun échange texte) ; alternative crédible à la conversion si les jobs analytiques passent en Java.
+- **Option B — conversion préalable CSV/JSONL/TSV** : mesurée sur 100 000 lignes ; obligatoire si Hadoop Streaming/Python est conservé ; TSV recommandé parmi les formats mesurés.
+- **Option C — Spark/Hive/DuckDB** : non retenue ; Spark/Hive absents de l'image et non justifiés ; DuckDB reste un outil local de profilage.
 
 ## Questions ouvertes
 
-D-03 (architecture finale après profilage/barème), D-07 (grain OD/médiane), D-13 (format d'échange), D-02/D-04 (ressources Docker/HDFS).
+D-03 (architecture finale après profilage/barème et clarification Streaming vs Java MapReduce), D-07 (grain OD/médiane), D-13 (format d'échange ; benchmark Mission 002 partiel réalisé, validation humaine requise), D-02/D-04 (ressources Docker/HDFS).

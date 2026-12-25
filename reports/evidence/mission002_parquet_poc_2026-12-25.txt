@@ -1,0 +1,151 @@
+# Mission 002 — preuves d'exécution : étude et PoC d'ingestion Parquet avec Hadoop
+Date d'exécution : 2026-12-25 09:37 UTC
+Hôte / stack : 4 vCPU, 15,5 GiB RAM, Docker 29.10.1, Compose 5.8.1 ; conteneur nyc-mobility-hadoop (image nyc-mobility-hadoop:3.5.0) healthy.
+Environnement Hadoop : Hadoop 3.5.0, OpenJDK 17.0.18 (Temurin) dans le conteneur.
+Outils de build / test hors conteneur : OpenJDK 17.0.21.1 + Maven 3.9.11 (téléchargés dans /tmp/opencode/mission002-tools), Python 3.12.14 + pyarrow 17.0.0 (venv /tmp/opencode/mission002-venv).
+Périmètre : aucune lecture des 12 fichiers 2025 complets ; fixture synthétique 120 lignes + échantillon limité de 100 000 lignes (1 seul fichier, row groups 0 et 3) ; aucune analyse métier, aucune API/dashboard, aucun choix de nombre de mappers/reducers.
+
+================ 1. Sources et empreintes ================
+
+$ sha256sum poc/parquet-hadoop/pom.xml poc/parquet-hadoop/src/main/java/org/nycmobility/poc/ParquetReadPoC.java poc/parquet-hadoop/generate_fixture.py poc/parquet-hadoop/verify_poc.py poc/parquet-hadoop/benchmark_conversion.py poc/parquet-hadoop/target/nyc-mobility-parquet-poc.jar
+2580b9e2a1acfd12261fba01bd419bfd007420efe2b7d23cfd4a53ad953c2e92  poc/parquet-hadoop/pom.xml
+b590c0e7b3f3feb7624800fd754e437405e66bca5f1958769761886d3ff21e75  poc/parquet-hadoop/src/main/java/org/nycmobility/poc/ParquetReadPoC.java
+0bcf315eaec908ad312e952688f767f0131efde56d87ed93be6a9ed6e585208d  poc/parquet-hadoop/generate_fixture.py
+79b90f3c6e343bb67029f626f47cd4145486a42574407c58ffb0df70ab0bc821  poc/parquet-hadoop/verify_poc.py
+e6aecbe836a515d8032a5df6bee4133357dbce6214775e1e67e476a8796436ec  poc/parquet-hadoop/benchmark_conversion.py
+a8ebf13b3e11be769d488b1d66322125980b81ca5ff1bfbe7b9987faa02784a8  poc/parquet-hadoop/target/nyc-mobility-parquet-poc.jar (15 Mo, shaded)
+
+================ 2. Dépendances et build ================
+
+$ mvn -q package  (dans poc/parquet-hadoop, JDK 17, Maven 3.9.11)
+BUILD SUCCESS ; jar target/nyc-mobility-parquet-poc.jar (15 Mo).
+
+$ mvn dependency:tree  (extraits pertinents)
+org.nycmobility:nyc-mobility-parquet-poc:jar:0.1.0
++- org.apache.parquet:parquet-hadoop:jar:1.15.2:compile
+|  +- org.apache.parquet:parquet-column:jar:1.15.2:compile
+|  |  \- org.apache.parquet:parquet-encoding:jar:1.15.2:compile
+|  +- org.apache.parquet:parquet-format-structures:jar:1.15.2:compile
+|  |  \- javax.annotation:javax.annotation-api:jar:1.3.2:compile   [exclu du jar shaded, fourni par Hadoop]
+|  +- org.apache.parquet:parquet-common:jar:1.15.2:compile
+|  +- org.apache.parquet:parquet-jackson:jar:1.15.2:runtime
+|  +- org.xerial.snappy:snappy-java:jar:1.1.10.7:compile            [exclu du jar shaded, Hadoop fournit 1.1.10.4]
+|  +- io.airlift:aircompressor:jar:2.0.2:compile
+|  +- commons-pool:commons-pool:jar:1.6:compile
+|  \- com.github.luben:zstd-jni:jar:1.5.6-6:compile                [embarqué ; codec ZSTD des fichiers TLC 2025]
++- org.apache.hadoop:hadoop-client:jar:3.5.0:provided
+|  +- ... (jars Hadoop fournis par l'image, non embarqués)
++- org.slf4j:slf4j-api:jar:1.7.36:provided
+
+Contrôle des jars Hadoop de l'image (non modifiés) :
+- /opt/hadoop/share/hadoop/common/lib/snappy-java-1.1.10.4.jar
+- /opt/hadoop/share/hadoop/common/lib/avro-1.11.5.jar (non utilisé : GroupReadSupport, pas d'Avro)
+- /opt/hadoop/share/hadoop/common/lib/guava-33.4.8-jre.jar, jackson-* 2.18.6, slf4j-api-1.7.36.jar
+- /opt/hadoop/share/hadoop/yarn/lib/javax.annotation-api-1.3.2.jar
+- /opt/hadoop/share/hadoop/tools/lib/zstd-jni-1.5.6-4.jar (pas sur le classpath MapReduce par défaut ; zstd-jni 1.5.6-6 embarqué dans le jar du PoC)
+Le jar shaded contient : org/apache/parquet (1.15.2), shaded/parquet/* (parquet-jackson), io/airlift/compress, commons-pool, com/github/luben/zstd-jni, org/nycmobility/poc. Aucun jar Hadoop, Avro, Guava ou Jackson non shaded n'est embarqué.
+
+================ 3. Fixture synthétique et schéma réel ================
+
+$ python poc/parquet-hadoop/generate_fixture.py --out /tmp/opencode/mission002-poc/final/fixture_parquet_2025_synthetic.parquet --reference-parquet data/raw/yellow_taxi/yellow_tripdata_2025-01.parquet
+{
+  "path": "/tmp/opencode/mission002-poc/final/fixture_parquet_2025_synthetic.parquet",
+  "rows": 120,
+  "row_groups": 3,
+  "bytes": 25838,
+  "sha256": "d1f07e00c607f5fc79a542cec4d34eb3fdeec8f9762eb6a436ebb876a2eae48a",
+  "compression": "ZSTD",
+  "reference_parquet": "data/raw/yellow_taxi/yellow_tripdata_2025-01.parquet",
+  "arrow_schema_equal_to_reference": true,
+  "parquet_schema_equal_to_reference": true
+}
+La fixture reprend les 20 colonnes exactes de la variante C 2025 (int32/int64/double, timestamps microsecondes sans fuseau, string BYTE_ARRAY) et inclut : NULL sur colonnes optionnelles (passenger_count, trip_distance, store_and_fwd_flag, fare_amount, total_amount, cbd_congestion_fee), timestamps DST printemps/automne, bornes d'année, date 2007, valeurs négatives et doubles 0.30000000000000004 / 1e-7.
+Aucun fichier 2025 complet n'a été lu : seule la métadonnée de schéma d'un fichier a été ouverte par pyarrow pour comparer le schéma.
+
+================ 4. PoC YARN — fixture synthétique (120 lignes) ================
+
+Dépôt HDFS temporaire : /tmp/mission002-2026-12-25/input_synthetic/fixture_parquet_2025_synthetic.parquet
+Commande :
+$ hadoop jar nyc-mobility-parquet-poc.jar org.nycmobility.poc.ParquetReadPoC /tmp/mission002-2026-12-25/input_synthetic /tmp/mission002-2026-12-25/output_synthetic
+
+Extraits de sortie :
+2026-12-25 09:33:25 INFO  JobSubmitter:203 - number of splits:1
+2026-12-25 09:33:26 INFO  YarnClientImpl:356 - Submitted application application_1798188482141_0006
+2026-12-25 09:33:26 INFO  Job:1726 - Running job: job_1798188482141_0006
+2026-12-25 09:34:00 INFO  Job:1765 - Job job_1798188482141_0006 completed successfully
+Launched map tasks=1
+Map input records=120
+Map output records=120
+HDFS: Number of bytes read=16434
+File Input Format Counters: Bytes Read=16275
+File Output Format Counters: Bytes Written=21218
+parquet: bytesread=7815, bytestotal=7815, timeread=119
+Peak Map Physical memory (bytes)=236695552
+real 0m48.341s (dont démarrage/ordonnancement YARN ; le contenu du fichier fait 25 838 octets)
+Statut : SUCCEEDED, _SUCCESS présent, sortie part-m-00000 = 120 lignes, 13 champs.
+
+$ python poc/parquet-hadoop/verify_poc.py fixture_parquet_2025_synthetic.parquet actual_output.tsv
+OK: 120 lignes, 13 colonnes, valeurs et NULL conformes à la lecture pyarrow indépendante
+NULL par colonne: {'passenger_count': 38, 'trip_distance': 11, 'store_and_fwd_flag': 23, 'fare_amount': 10, 'total_amount': 10, 'cbd_congestion_fee': 39}
+Doubles non nuls vérifiés bit à bit (IEEE 754): 410
+SHA-256 de la sortie : 6b7b6bc1a610e70f2f66bd80ac5b6e241c635b4083b07f9fd506970c272bb8d8
+Lecture vérifiée : pickups/dropoffs en microsecondes + ISO (ex. 2025-03-09T02:30:00.123456, 2025-11-02T01:30:00.000001), NULL explicites \N, valeurs numériques comparées par bits IEEE 754 (ex. 0.30000000000000004[3fd3333333333334], 1.0E-7[3e7ad7f29abcaf48]).
+
+================ 5. PoC YARN — échantillon réel limité (100 000 lignes) ================
+
+Échantillon : premier 75 000 lignes du row group 0 (sans NULL) + premier 25 000 lignes du row group 3 (colonnes optionnelles NULL) de yellow_tripdata_2025-01.parquet, réécrit en Parquet ZSTD même schéma (row groups 50 000), 1 964 369 octets, SHA-256 2484e802e896be3e0bb9c5e37b54b401c360cee837ffdf02df976be88d0bb6d8.
+Aucun autre fichier 2025 n'a été lu ; 0,205 % des 48 722 602 lignes.
+
+Commande :
+$ hadoop jar nyc-mobility-parquet-poc.jar org.nycmobility.poc.ParquetReadPoC /tmp/mission002-2026-12-25/input_real_sample /tmp/mission002-2026-12-25/output_real_sample
+
+Extraits de sortie :
+2026-12-25 09:34:18 INFO  JobSubmitter:203 - number of splits:1
+2026-12-25 09:34:19 INFO  YarnClientImpl:356 - Submitted application application_1798188482141_0007
+2026-12-25 09:34:19 INFO  Job:1726 - Running job: job_1798188482141_0007
+2026-12-25 09:34:52 INFO  Job:1765 - Job job_1798188482141_0007 completed successfully
+Launched map tasks=1
+Map input records=100000
+Map output records=100000
+HDFS: Number of bytes read=1776393
+File Input Format Counters: Bytes Read=1776239
+File Output Format Counters: Bytes Written=18105271
+parquet: bytesread=1769605, bytestotal=1769605, timeread=88
+Peak Map Physical memory (bytes)=334680064
+real 0m46.809s
+Statut : SUCCEEDED, _SUCCESS présent, sortie part-m-00000 = 100 000 lignes.
+
+$ python poc/parquet-hadoop/verify_poc.py sample_100k.parquet final_real_sample.tsv
+OK: 100000 lignes, 13 colonnes, valeurs et NULL conformes à la lecture pyarrow indépendante
+NULL par colonne: {'passenger_count': 25000, 'store_and_fwd_flag': 25000}
+Doubles non nuls vérifiés bit à bit (IEEE 754): 400000
+SHA-256 de la sortie : 2cd1f3f8b74e8684f973f838af161295164b0dd4b6d72ff542b86e3e4ac06d54
+
+Projection de colonnes (11 colonnes source sur 20, config parquet.read.schema) :
+- même échantillon sans projection (test antérieur, job ..._0003) : parquet.bytesread=1 953 372 octets ;
+- avec projection (job final ..._0007) : parquet.bytesread=1 769 605 octets, soit -9,4 % d'octets Parquet lus ; sortie identique vérifiée.
+- fixture synthétique : 11 194 -> 7 815 octets lus (-30,2 %).
+
+================ 6. Option B — conversion d'un échantillon limité (périmètre mesuré) ================
+
+Commande (script reproductible poc/parquet-hadoop/benchmark_conversion.py, 3 passes par format, hôte 4 vCPU) :
+$ python benchmark_conversion.py data/raw/yellow_taxi/yellow_tripdata_2025-01.parquet /tmp/opencode/mission002-poc/final/option_b_bench
+Résultat JSON (extrait) :
+- échantillon : 100 000 lignes (75k row group 0 + 25k row group 3) ; Parquet ZSTD de référence : 1 964 369 octets
+- NULL dans l'échantillon : passenger_count, RatecodeID, store_and_fwd_flag, congestion_surcharge, Airport_fee = 25 000 chacun
+- JSON Lines : 45 789 473 octets (23,31 x Parquet), médiane 2,69 s (3 passes : 2,69 / 2,93 / 2,35 s), ~37 100 lignes/s ; round-trip exact sous conventions documentées = true ; SHA-256 c932cf58...
+- TSV (NULL = \N) : 11 989 761 octets (6,10 x Parquet), médiane 2,26 s (2,31 / 1,83 / 2,26 s), ~44 200 lignes/s ; round-trip exact = true ; SHA-256 f9518da2...
+- CSV (NULL = champ vide) : 11 839 762 octets (6,03 x Parquet), médiane 2,68 s (2,24 / 2,91 / 2,68 s), ~37 300 lignes/s ; round-trip exact = true ; SHA-256 2b053ee7...
+- Variabilité observée : une passe antérieure sur la même machine a donné des médianes de 3,97–5,11 s (~19 600–25 200 lignes/s) selon la charge de l'hôte ; les débits ne doivent pas être extrapolés à 48,7 M de lignes.
+- chaînes vides dans la source : 0 ligne (mais CSV ne distingue pas structurellement une chaîne vide d'un NULL sans convention supplémentaire)
+- Limites : conversion mesurée localement (pyarrow), pas exécutée dans Hadoop Streaming pendant cette mission ; le round-trip exact suppose des conventions explicites (ISO microsecondes, repr décimal, \N) et un schéma de parsing côté consommateur.
+Extrapolation indicative (non mesurée sur 48,7 M) à partir des ratios d'octets et des 829 973 299 octets Parquet 2025 : CSV/TSV ~5,0–5,1 Go, JSONL ~19,3 Go de texte intermédiaire.
+
+================ 7. Nettoyage et état final ================
+
+$ docker exec -u ubuntu nyc-mobility-hadoop bash -lc 'hdfs dfs -rm -r -f /tmp/mission002-2026-12-25 && hdfs dfs -ls /'
+Deleted /tmp/mission002-2026-12-25
+Found 1 items (seul /tmp subsiste à la racine HDFS)
+$ docker exec nyc-mobility-hadoop bash -lc 'rm -rf /tmp/mission002-run'
+Nettoyage exécuté le 2026-12-25 (~09:38 UTC) ; contrôle final : `hdfs dfs -ls /tmp/mission002-2026-12-25` absent, `docker ps` : 3 conteneurs healthy ; seules les données temporaires /tmp/... de la mission ont été supprimées (aucun volume, aucune donnée métier, aucun conteneur supprimé).
+Les sorties et logs de preuve restent dans /tmp/opencode/mission002-poc/final/ (hors dépôt, non versionnés) ; les scripts, sources et le poids du jar sont dans poc/parquet-hadoop/ (target/ ignoré par Git).

@@ -53,7 +53,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Ingestion des fichiers TLC en Parquet.
 - Profilage, nettoyage, validation et enrichissement par Taxi Zone Lookup.
 - Features temporelles et de trajet.
-- Traitements Hadoop MapReduce/Streaming conçus à partir de l'analyse des transformations, clés et dépendances (D-03), sans nombre prédéfini de mappers, de jobs ou de reducers ; conversion explicite Parquet → format d'échange texte (D-13).
+- Traitements Hadoop MapReduce/Streaming conçus à partir de l'analyse des transformations, clés et dépendances (D-03), sans nombre prédéfini de mappers, de jobs ou de reducers ; si Hadoop Streaming est retenu, conversion explicite Parquet → format d'échange texte (D-13), sinon alternative Java MapReduce natif lisant Parquet (Option A, PoC Mission 002 validé sur YARN/Hadoop 3.5.0 le 2026-12-25, non adoptée — D-03/D-13 ouvertes).
 - Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) pour valider Java/YARN/HDFS ; non implémenté/exécuté, sans rôle analytique.
 - Persistance des agrégats dans MongoDB.
 - Cache Redis de requêtes analytiques répétées.

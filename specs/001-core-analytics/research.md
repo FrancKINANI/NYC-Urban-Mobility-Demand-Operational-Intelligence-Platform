@@ -40,17 +40,17 @@
 
 **Job pilote WordCount Java :** conçu (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, `hadoop jar ... org.nycmobility.WordCount <input> <output>`) pour valider Java/YARN/HDFS ; non implémenté, non compilé, non exécuté ; non analytique.
 
-**Limites :** configuration mono-nœud RF=1 → pas de tolérance aux pannes ; la stack est validée en exécution le 2026-12-25 (10 tests), un job d'exemple Hadoop fourni (`wordcount`) a réussi comme test d'infrastructure uniquement, mais le job pilote WordCount Java et les jobs Hadoop Streaming analytiques ne sont pas encore exécutés ; repli applicatif Redis non testable sans API.
+**Limites :** configuration mono-nœud RF=1 → pas de tolérance aux pannes ; la stack est validée en exécution le 2026-12-25 (10 tests), un job d'exemple Hadoop fourni (`wordcount`) et un PoC Java map-only de lecture Parquet (Mission 002, fixture 120 lignes + échantillon réel limité 100 000 lignes) ont réussi sur YARN, mais le job pilote WordCount Java et les jobs Hadoop Streaming analytiques ne sont pas encore exécutés ; repli applicatif Redis non testable sans API.
 
 ## 3. Parquet et Hadoop Streaming
 
-Hadoop Streaming standard lit des **lignes texte** via stdin ; il ne lit pas directement un fichier Parquet colonne. Options évaluées (`docs/13-processing-and-parquet-analysis.md`) :
-- **A. Conversion préalable Parquet → format d'échange texte** (Python/pyarrow) : simple, compatible mappers Python, reproductible ; coût de stockage/I/O et de conversion ; **candidat principal**.
-- **B. InputFormat Parquet Java** : performant mais complexité/build Java, sort du schéma Streaming simple ; écarté sauf besoin démontré.
-- **C. Moteur tiers (Hive/Spark)** : hors technologies prévues ; non retenu.
-- **D. Lecture Parquet dans le mapper** : non conforme au contrat Streaming ; rejeté.
+Hadoop Streaming standard lit des **lignes texte** via stdin ; il ne lit pas directement un fichier Parquet colonne. Options évaluées (Mission 002, 2026-12-25 ; `docs/13-processing-and-parquet-analysis.md`, rapport détaillé `docs/reviews/parquet-hadoop-ingestion-study.md`) :
+- **A. InputFormat Parquet Java natif** (`parquet-hadoop 1.15.2` / `ParquetInputFormat` + `GroupReadSupport`) : **PoC validé en exécution réelle sur Hadoop 3.5.0/YARN** (fixture 120 lignes + échantillon réel limité 100 000 lignes ; NULL, timestamps micros et 400 000 doubles vérifiés bit à bit ; projection 11/20 colonnes = -9,4 % d'octets lus). Coût : build Maven hors image (pas de Maven dans l'image), jar shaded ~15 Mo, dépendances à gouverner (snappy/javax fournis par Hadoop, zstd-jni embarqué), et suppose des jobs Java MapReduce. **Recommandé si Java MapReduce est retenu** ; non adopté à ce stade.
+- **B. Conversion préalable Parquet → format d'échange texte** (Python/pyarrow) : compatible mappers Python/Streaming ; mesurée sur 100 000 lignes (conversion locale, pas Streaming) : TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet ; round-trip exact sous conventions explicites ; CSV ambigu vide/NULL. **Obligatoire si Hadoop Streaming est conservé** ; TSV recommandé parmi les formats mesurés ; candidat historique principal, désormais à valider humainement.
+- **C. Moteur tiers (Hive/Spark, DuckDB local)** : Spark/Hive absents de l'image et hors technologies prévues ; DuckDB reste un outil local de profilage ; non retenu.
+- **D. Lecture Parquet dans le mapper Streaming** : non conforme au contrat Streaming ; rejeté.
 
-Conséquence : l'étape de conversion fait partie du pipeline (`features/exchange/`), avec comptage `exchange_rows` et test de contrat. Le format d'échange reste **ouvert (D-13)**.
+Conséquence : si Option B/Streaming est retenu, l'étape de conversion fait partie du pipeline (`features/exchange/`), avec comptage `exchange_rows` et test de contrat ; si Option A/Java est retenu, le Parquet est lu directement sans échange texte. Le choix D-03/D-13 reste **ouvert** après validation humaine ; aucun format imposé.
 
 ## 4. Architecture Hadoop (D-03 ouverte)
 
@@ -67,11 +67,11 @@ Analyse complète dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. 
 | Critère | JSON Lines | TSV | Hybride `clé\tvaleur_json` |
 |---|---|---|---|
 | Lisibilité / évolution | Élevée | Faible (schéma figé) | Moyenne |
-| Volume / vitesse | Plus lourd | Plus léger | Intermédiaire |
-| Typage | Explicite | Parsing manuel | Clé texte + valeur typée |
-| Risque d'erreur | Séparateurs robustes | Tabulations/échappement | Double sérialisation |
+| Volume / vitesse | Plus lourd (23,31× le Parquet mesuré ; ~37k lignes/s locaux) | Plus léger (6,10× ; ~44k lignes/s locaux) | Intermédiaire (non mesuré) |
+| Typage | Explicite | Parsing manuel (conventions ISO micros, `repr`, `\N`) | Clé texte + valeur typée |
+| Risque d'erreur | Séparateurs robustes | Tabulations/échappement ; CSV ambigu vide/NULL | Double sérialisation |
 
-**Décision ouverte** ; benchmark sur échantillon après profilage. Aucun format imposé avant analyse.
+**Mesures Mission 002 (2026-12-25, 100 000 lignes, conversion locale pyarrow, hors Streaming)** : CSV 6,03× et ambigu vide/NULL ; TSV 6,10× et round-trip exact avec `\N` ; JSONL 23,31× et round-trip exact avec `null`. Extrapolation indicative 2025 (non mesurée) : ~5,0–5,1 GB CSV/TSV, ~19,3 GB JSONL. **Décision ouverte (D-13)** : TSV recommandé si l'Option B/Streaming est retenue ; l'Option A (lecture native Java sans échange texte) est validée techniquement et recommandée si les jobs passent en Java MapReduce. Aucun format imposé avant validation humaine et test de parsing Streaming (T018/T019).
 
 ## 6. Modèle MongoDB (D-07, D-08)
 

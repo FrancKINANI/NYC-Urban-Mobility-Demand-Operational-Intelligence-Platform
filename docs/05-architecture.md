@@ -1,6 +1,6 @@
 # Architecture cible
 
-**Statut :** conception proposée ; périmètre **2025 uniquement** (D-01 tranchée), environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Seule l'infrastructure Docker de développement est implémentée et validée en exécution le 2026-12-25 (Mission 001, 10 tests réels) ; le pipeline, les agrégats, l'API/dashboard, le cache applicatif Redis et le job pilote WordCount Java ne sont pas implémentés ni exécutés.
+**Statut :** conception proposée ; périmètre **2025 uniquement** (D-01 tranchée), environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Seules l'infrastructure Docker de développement (Mission 001, 10 tests réels le 2026-12-25) et le **PoC de lecture Parquet map-only** (Mission 002, 2026-12-25 : Option A Java native validée sur YARN/Hadoop 3.5.0 ; Option B mesurée sur 100 000 lignes) sont implémentés et exécutés ; le pipeline analytique, les agrégats, l'API/dashboard, le cache applicatif Redis et le job pilote WordCount Java ne sont pas implémentés ni exécutés. Recommandation Mission 002 soumise à validation humaine (`docs/reviews/parquet-hadoop-ingestion-study.md`).
 
 ## 1. Principes
 
@@ -18,7 +18,7 @@
 
 1. Ingestion des fichiers TLC Parquet + Taxi Zone Lookup dans HDFS `raw/` / `reference/`.
 2. Profilage, harmonisation des schémas et validation qualité → `staging/`, `clean/`, `quarantine/`.
-3. Conversion explicite **Parquet → format d'échange texte** pour Hadoop Streaming (`features/exchange/`) — le Parquet n'est pas lu directement ligne par ligne par Streaming (D-13 ouvert).
+3. Lecture Parquet pour Hadoop — **deux options évaluées par l'étude Mission 002 (2026-12-25)** : **Option A** Java MapReduce natif (`ParquetInputFormat`/`parquet-hadoop 1.15.2`, validée par PoC sur YARN/Hadoop 3.5.0, sans échange texte) si les jobs passent en Java ; **Option B** conversion explicite **Parquet → format d'échange texte** (`features/exchange/`) pour Hadoop Streaming, car Streaming ne lit pas Parquet directement. D-03/D-13 ouvertes, validation humaine requise.
 4. Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) sur un corpus texte HDFS : valide la chaîne Java/YARN/HDFS ; sans rôle analytique.
 5. Traitements **Hadoop MapReduce / Streaming** : conception issue de l'analyse des transformations, clés et dépendances (D-03 ouvert). Architecture candidate : agrégats Demande + Performance sur clé commune `(heure, zone de départ)`, et flux OD sur clé `(période, origine, destination)` ; variante en job composite à clés préfixées si une contrainte pédagogique l'exige. Aucun nombre de mappers/reducers/jobs n'est figé a priori.
 6. Publication des agrégats vers MongoDB (upsert idempotent, versionné).
@@ -57,7 +57,7 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 
 ### 3.3 Hadoop MapReduce / Hadoop Streaming
 
-- Les entrées Streaming sont des lignes texte issues de la conversion Parquet ; le format d'échange est ouvert (D-13).
+- Si Hadoop Streaming est retenu, les entrées sont des lignes texte issues de la conversion Parquet ; le format d'échange est ouvert (D-13 ; Mission 002 : TSV recommandé parmi les formats mesurés). Si les jobs passent en Java MapReduce, l'Option A (lecture native Parquet validée par PoC Mission 002) supprime l'échange texte ; décision non tranchée.
 - **Responsabilités analytiques retenues** (chacune testable indépendamment) :
   1. **Demande observée** : compteurs de pickups par `(hour_start, pickup_location_id)`.
   2. **Performance** : statistiques additives par `(hour_start, pickup_location_id)` (count, sommes durée/distance, compteurs vitesse valide et flags) ; moyennes dérivées après réduction ; vitesse calculée par trajet puis agrégée ; médiane non additive (D-07).
@@ -102,12 +102,16 @@ TLC Parquet + Zone Lookup (locaux, non versionnés)
         ├──────────────► HDFS quarantine/ (rejets + motifs + provenance)
         ▼
    HDFS staging/ (harmonisé) → clean/ (valide + flags + features)
-        │  conversion explicite Parquet → échange texte (D-13)
-        ▼
-   HDFS features/exchange/
-        │  Hadoop Streaming / MapReduce (architecture D-03)
-        │  clé (heure, zone) pour demande+performance ; clé OD séparée
-        │  (en parallèle : job pilote WordCount Java sur corpus texte HDFS,
+        │
+        ├─ Option B (Streaming, D-13) : conversion explicite Parquet → échange texte
+        │                               → HDFS features/exchange/
+        │                               → Hadoop Streaming Python (D-03)
+        │
+        ├─ Option A (Java, D-03) : lecture directe Parquet (PoC validé 2026-12-25)
+        │                          → Hadoop MapReduce Java
+        │
+        │  (les deux options : clé (heure, zone) demande+performance ; clé OD séparée ;
+        │   en parallèle job pilote WordCount Java sur corpus texte HDFS,
         │   validation Java/YARN/HDFS uniquement)
         ▼
    HDFS aggregates/ + runs/{run_id}/manifest
@@ -146,8 +150,8 @@ Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_
 | Sujet | Candidats | Décision / statut |
 |---|---|---|
 | Environnement | Docker (retenu) ; cluster école ; local natif | **D-02 : Docker** — stack de développement stabilisée et validée le 2026-12-25 ; dimensionnement D-04 et démonstration à venir |
-| Architecture Hadoop | jobs indépendants, chaînés, composite à clés préfixées, map-only | D-03 ouvert, analyse dans `docs/13-processing-and-parquet-analysis.md` |
-| Format d'échange Streaming | JSON Lines, TSV, hybride | D-13 ouvert (benchmark) |
+| Architecture Hadoop | jobs indépendants, chaînés, composite à clés préfixées, map-only ; Java MapReduce natif (Option A) vs Streaming Python + conversion (Option B) | D-03 ouvert ; Mission 002 : PoC Option A validé sur YARN, Option B mesurée sur 100 000 lignes ; validation humaine requise |
+| Format d'échange Streaming (si Option B) | JSON Lines, TSV, hybride ; ou aucun échange si Option A | D-13 ouvert ; benchmark Mission 002 partiel (TSV recommandé si Streaming) |
 | Block size / replication | 64/128/256 MiB, RF 1 (dev)/2/3 | D-04 ouvert après inventaire |
 | Persistance analytique | MongoDB agrégats vs lignes brutes | ADR-006 proposé (agrégats) |
 | Cache | Redis cache-aside ciblé (déployé via Docker, cache volatile) | **Décidé** : Redis obligatoire en démonstration (ADR-007 Accepted pour le principe) ; fallback applicatif, TTL/invalidation/benchmark ouverts (D-10) |

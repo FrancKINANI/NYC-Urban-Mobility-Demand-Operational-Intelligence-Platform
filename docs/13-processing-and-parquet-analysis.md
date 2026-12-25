@@ -1,8 +1,8 @@
 # Analyse du traitement Parquet et conception des jobs Hadoop
 
-**Date :** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java)
-**Statut :** analyse de conception — décisions D-03 (architecture MapReduce), D-07 (grain/médiane) et D-13 (format d'échange) encore ouvertes.
-**Portée :** aucune implémentation ni exécution de job Hadoop n'a été réalisée. Ce document sert à fonder la conception avant le développement. Le job pilote **WordCount Java** est décrit en §7 : conçu mais non compilé/exécuté.
+**Date :** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-25 : étude et PoC de lecture Parquet, Mission 002)
+**Statut :** analyse de conception — décisions D-03 (architecture MapReduce), D-07 (grain/médiane) et D-13 (format d'échange) encore ouvertes. L'étude Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) et son PoC de lecture natif Parquet sont **réalisés** ; aucune décision n'est tranchée pour autant.
+**Portée :** aucun job Hadoop **analytique** ni job pilote WordCount Java n'a été implémenté ou exécuté. Le seul job Hadoop exécuté est le **PoC de lecture Parquet map-only** de la Mission 002 (fixture synthétique 120 lignes + échantillon réel limité 100 000 lignes, YARN/Hadoop 3.5.0), qui valide la lecture et non les agrégats. Le job pilote **WordCount Java** est décrit en §7 : conçu mais non compilé/exécuté.
 
 ## 1. Prérequis terminologiques
 
@@ -27,24 +27,27 @@ Les fichiers sources TLC sont au format **Parquet** (colonne, compressé, avec f
 
 ### 2.2 Options d'intégration
 
-| Option | Description | Simplicité | Coût | Compatibilité | Reproductibilité | Statut |
+| Option | Description | Simplicité | Coût | Compatibilité | Reproductibilité | Statut (2026-12-25) |
 |---|---|---|---|---|---|---|
-| **A. Conversion préalable Parquet → format d'échange en lignes** | Étape Python/pyarrow hors Hadoop lit les Parquet de `staging/`/`clean/`, applique le schéma canonique et écrit un format texte ligne par ligne dans HDFS (`features/exchange/`). Hadoop Streaming consomme ensuite ce texte. | Élevée | Stockage supplémentaire + temps de conversion + I/O | Compatible Streaming standard, mappers Python sans dépendance Parquet | Bonne si format, tri et précision documentés ; conversion rejouable | **Candidat principal** à évaluer par benchmark |
-| **B. InputFormat Parquet natif (Java)** | Job MapReduce Java avec `ParquetInputFormat`/Parquet-MR, ou composant tiers ; le mapper lit des colonnes. | Faible | Dépendances Java et build plus lourds | Sort du Streaming « script stdin » | Bonne mais complexité accrue | À écarter sauf besoin de performance démontré ou exigence explicite |
-| **C. Autre moteur Hadoop (Hive, Spark)** | Lire Parquet directement avec un moteur tiers. | Moyenne | Introduction d'une technologie non prévue | Hors contrainte Hadoop Streaming du cours | Dépend de l'outil | Non retenu pour le MVP ; ne pas multiplier les technologies |
-| **D. Lecture Parquet dans le mapper** | Le script mapper lirait lui-même les fichiers Parquet. | Faible en apparence | Non standard : le mapper reçoit des lignes, pas des fichiers ; chaque tâche devrait connaître les chemins et gérer les splits, ce qui contourne le streaming | Mauvaise | Mauvaise | Rejeté |
+| **A. InputFormat Parquet natif (Java)** | Job MapReduce Java avec `ParquetInputFormat`/parquet-hadoop (`GroupReadSupport` ou `ReadSupport` typé) ; le mapper lit directement les colonnes Parquet. | Faible (dépendances/build Java) | Aucun stockage intermédiaire ; projection de colonnes ; jar shaded ~15 Mo ; build Maven hors image | **Validée en exécution réelle sur Hadoop 3.5.0/YARN** (Mission 002) ; sort du Streaming « script stdin » | Bonne : types/NULL/timestamps/doubles préservés au bit près (PoC) ; dépendances à gouverner | **PoC validé** ; recommandé si les jobs passent en Java MapReduce ; décision non prise (D-03/D-13) |
+| **B. Conversion préalable Parquet → format d'échange en lignes** | Étape Python/pyarrow lit les Parquet de `staging/`/`clean/`, applique le schéma canonique et écrit un format texte ligne par ligne dans HDFS (`features/exchange/`). Hadoop Streaming consomme ensuite ce texte. | Élevée | Stockage intermédiaire (6,0–23,3× le Parquet sur l'échantillon mesuré) + conversion + I/O | Compatible Streaming standard, mappers Python sans dépendance Parquet | Bonne si format, tri et précision documentés ; conversion rejouable ; round-trip exact sous conventions explicites | **Mesurée sur 100 000 lignes** (TSV/CSV/JSONL locaux, pas de test Streaming) ; **obligatoire si Streaming Python est conservé** ; TSV recommandé parmi les formats mesurés ; D-13 ouverte |
+| **C. Autre moteur Hadoop (Hive, Spark, autre)** | Lire Parquet directement avec un moteur tiers (Spark, Hive) ou un outil local (DuckDB). | Moyenne | Introduction d'une technologie non prévue / nouvelle image | Spark/Hive absents de l'image actuelle et non testés ; DuckDB ne tourne pas sur YARN/HDFS | Dépend de l'outil | Non retenu pour le MVP ; ne pas multiplier les technologies ; DuckDB reste un outil local de profilage |
+| **D. Lecture Parquet dans le mapper Streaming** | Le script mapper lirait lui-même les fichiers Parquet. | Faible en apparence | Non standard : le mapper reçoit des lignes, pas des fichiers ; chaque tâche devrait connaître les chemins et gérer les splits, ce qui contourne le streaming | Mauvaise | Mauvaise | Rejeté |
 
-### 2.3 Conséquences retenues (sous réserve D-13)
+Référence complète de l'étude et des mesures : `docs/reviews/parquet-hadoop-ingestion-study.md` et `reports/evidence/mission002_parquet_poc_2026-12-25.txt`.
 
-- Une **étape de conversion explicite** est nécessaire entre Parquet et Hadoop Streaming. Elle fait partie du pipeline (et non du mapper).
-- La conversion doit :
+### 2.3 Conséquences retenues (sous réserve D-13 et validation humaine)
+
+- Si l'architecture reste **Hadoop Streaming avec mappers Python**, une **étape de conversion explicite** est nécessaire entre Parquet et Streaming. Elle fait partie du pipeline (et non du mapper). Si les concurrents sont **Java MapReduce**, l'Option A supprime cette couche texte et lit directement le Parquet (PoC validé le 2026-12-25).
+- La conversion (Option B) doit :
   - n'écrire que des trajets valides (`is_valid=true`) ; les rejets restent en `quarantine/` et aucune ligne invalide n'est envoyée aux mappers (contrat `specs/001-core-analytics/contracts/mapper-reducer-contracts.md`) ;
   - respecter le schéma canonique et la politique temporelle (D-06) ;
   - être déterministe et compter les lignes émises (`exchange_rows`) pour la réconciliation ;
   - être séparée de la qualité afin de pouvoir être rejouée indépendamment.
-- Le format d'échange (JSON Lines, TSV ou hybride `clé\tvaleur_json`) reste **ouvert (D-13)**. Il sera tranché après benchmark sur un échantillon et selon les contraintes de volume et de sérialisation des nombres (voir `specs/001-core-analytics/research.md`).
+- Benchmark Mission 002 (100 000 lignes, conversion locale) : JSONL 23,31× le Parquet, TSV 6,10×, CSV 6,03× ; round-trip exact sous conventions explicites ; CSV ambigu vide/NULL. **TSV** est le candidat recommandé si Option B est retenue, mais le format d'échange (JSON Lines, TSV, hybride `clé\tvaleur_json`) reste **ouvert (D-13)** jusqu'à validation humaine et test de parsing/clause Streaming.
+- Si Option A est retenue, la projection `parquet.read.schema` (11/20 colonnes dans le PoC) réduit déjà les octets lus (-9,4 % sur l'échantillon réel) et aucun échange texte n'est écrit ; la qualité/quarantaine restent à situer (Python avant Parquet propre relu par Java, ou portage Java — D-03).
 - Les lignes invalides ne sont pas envoyées aux mappers ; la trace de quarantaine reste dans `quarantine/` et dans le manifest de run.
-- Le périmètre actif est **2025 uniquement** (12 fichiers, 48 722 602 lignes) ; le flux d'échange est produit pour ces 12 fichiers. Le profilage 2025 du 2026-12-22 fournit les volumes et anomalies à prendre en compte pour D-03/D-05/D-07/D-13.
+- Le périmètre actif est **2025 uniquement** (12 fichiers, 48 722 602 lignes) ; le flux d'échange (si Option B) est produit pour ces 12 fichiers. Le profilage 2025 du 2026-12-22 fournit les volumes et anomalies à prendre en compte pour D-03/D-05/D-07/D-13.
 
 ## 3. Traitements analytiques candidats
 
@@ -144,24 +147,25 @@ Pertinent lorsqu'aucune réduction n'est nécessaire : projection/filtrage, harm
 
 Sur la base de l'analyse ci-dessus, l'architecture **candidate** est :
 
-1. **Hors Hadoop (Python)** : profilage, harmonisation, qualité/quarantaine, features et **conversion Parquet → échange texte** ; manifest de run.
-2. **Job MapReduce A (candidat)** : traite `Demand` + `Performance` sur la clé `(hour_start, pickup_location_id)` (deux sorties logiques ou un document combiné publié en deux collections distinctes) ; combiner candidat ; reducer(s) paramétrables.
+1. **Hors Hadoop (Python)** : profilage, harmonisation, qualité/quarantaine, features ; manifest de run ; **conversion Parquet → échange texte uniquement si l'Option B/Hadoop Streaming est retenue** (si l'Option A Java native est retenue, la qualité produit un Parquet propre relu directement par Java, ou est portée en Java — D-03).
+2. **Job MapReduce A (candidat)** : traite `Demand` + `Performance` sur la clé `(hour_start, pickup_location_id)` (deux sorties logiques ou un document combiné publié en deux collections distinctes) ; combiner candidat ; reducer(s) paramétrables ; lit les trajets valides depuis le flux d'échange (Option B) ou directement depuis Parquet (Option A).
 3. **Job MapReduce B (candidat)** : traite `OD` sur la clé `(period_grain, period_start, origin, destination)`.
-4. **Option C** : si une contrainte du professeur impose un seul job/un seul reducer, regrouper A et B dans un job composite à clés préfixées, sans changer les contrats logiques.
+4. **Variante composite** : si une contrainte du professeur impose un seul job/un seul reducer, regrouper A et B dans un job composite à clés préfixées, sans changer les contrats logiques.
 5. **Médiane exacte** : omise ou job séparé selon D-07, jamais approximée silencieusement.
 
 Ce nombre de deux jobs (ou un job composite) est une **hypothèse de conception issue de l'analyse**, pas une décision validée. La conception finale reste **D-03 ouverte** jusqu'à :
 - l'examen des exigences exactes du professeur (sans en inventer) ;
 - le profilage de la période retenue (volumes, cardinalité, skew) ;
 - l'inventaire des ressources de l'environnement Docker (D-04/D-02) ;
-- le benchmark du format d'échange (D-13).
+- le benchmark du format d'échange (D-13) — conversion locale mesurée par la Mission 002 (100 000 lignes), parsing Streaming restant à mesurer ;
+- le choix du langage des jobs (Hadoop Streaming Python soumis à la conversion vs Java MapReduce natif lisant Parquet, PoC validé par la Mission 002) — validation humaine requise.
 
 Aucune architecture ne doit être retenue uniquement parce qu'elle « paraît plus simple sur le papier ».
 
 ## 6. Réconciliation et traçabilité
 
 Quel que soit le découpage retenu :
-- chaque mapper reçoit exactement les trajets valides du flux d'échange ;
+- chaque mapper reçoit exactement les trajets valides du flux d'échange (Option B/Streaming) ou lit directement exactement les trajets valides depuis Parquet (Option A/Java) ;
 - `sum(demand.pickup_count) = sum(performance.trip_count) = sum(od.trip_count) = valid_rows` (à condition que toutes les lignes valides soient émises et qu'aucun filtrage supplémentaire ne soit appliqué dans les mappers) ;
 - si une règle métier explicite conduit à exclure une ligne valide d'un traitement (cas exceptionnel, à décider et documenter), la condition d'égalité n'est plus vraie : le motif doit être documenté et le comptage spécifique ajouté au manifest. Les champs requis du schéma canonique (dont `dropoff_location_id`) étant bloquants, un dropoff manquant ne constitue pas une ligne valide ;
 - la réconciliation `raw_rows = valid_rows + rejected_rows` est vérifiable si et seulement si chaque ligne brute est classée exactement une fois (valide ou rejetée), sans filtrage silencieux, sur le même périmètre de fichiers et avec les mêmes règles. Les lignes hors période ou dupliquées doivent être soit rejetées avec motif, soit comptées séparément, jamais ignorées.
@@ -181,3 +185,5 @@ En complément des agrégats analytiques (Hadoop Streaming, Python), un **job pi
 | Statut | **Non implémenté, non compilé, non exécuté** ; à réaliser en Phase 1 (T019a) |
 
 Ce job est **distinct** des traitements Hadoop Streaming : il ne consomme pas le flux d'échange Parquet et ne produit ni `demand_hourly_zone`, ni `performance_hourly_zone`, ni `od_flows`. Il ne tranche pas D-03 et ne compte pas comme un job analytique. Son exécution réussie (sortie observée + statut YARN) sera archivée comme preuve d'environnement, séparément des benchmarks analytiques.
+
+**PoC de lecture Parquet (Mission 002, 2026-12-25)** : job Java map-only distinct, `org.nycmobility.poc.ParquetReadPoC` (`poc/parquet-hadoop/`, `ParquetInputFormat`/`GroupReadSupport`, `parquet-hadoop 1.15.2`, jar shaded 15 Mo compilé hors image), exécuté avec succès sur YARN/Hadoop 3.5.0 sur une fixture synthétique de 120 lignes et un échantillon réel limité de 100 000 lignes (NULL, timestamps microsecondes et doubles vérifiés bit à bit, projection 11/20 colonnes = -9,4 % d'octets lus). Il valide la lecture Parquet native (Option A) et **aucun agrégat** ; il ne remplace ni le WordCount Java ni un job analytique. Rapport : `docs/reviews/parquet-hadoop-ingestion-study.md` ; preuves : `reports/evidence/mission002_parquet_poc_2026-12-25.txt`.

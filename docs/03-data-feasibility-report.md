@@ -196,6 +196,6 @@ Notes :
 
 Avant de figer les seuils et le dimensionnement :
 - exploiter le profilage complet 2025 (`reports/data-profile-2026-12-22.md`) et trancher D-05/D-06/D-14 ;
-- déployer et tester réellement la stack Docker (HDFS/YARN, MongoDB, Redis obligatoire en démonstration), exécuter le job pilote **WordCount Java** (`hadoop jar`) puis mesurer les couches dérivées pour D-04 ;
-- benchmarker la conversion Parquet → format d'échange Hadoop Streaming (D-13) ;
-- clarifier avec l'enseignant la contrainte éventuelle sur les jobs/mappers/reducers (D-03), sans inventer de contrainte.
+- ~~déployer et tester réellement la stack Docker~~ **fait le 2026-12-25 (Mission 001, 10 tests réels)** ; restent à exécuter le job pilote **WordCount Java** (`hadoop jar`) puis à mesurer les couches dérivées pour D-04 ;
+- benchmarker la conversion Parquet → format d'échange Hadoop Streaming (D-13) : **partiel — Mission 002 (2026-12-25), conversion locale mesurée sur 100 000 lignes (TSV/CSV/JSONL ; pas de parsing Streaming) ; l'Option A Java MapReduce native a été validée par PoC sur YARN/Hadoop 3.5.0** (`docs/reviews/parquet-hadoop-ingestion-study.md`) ;
+- clarifier avec l'enseignant la contrainte éventuelle sur les jobs/mappers/reducers (D-03, notamment Hadoop Streaming Python vs Java MapReduce), sans inventer de contrainte.

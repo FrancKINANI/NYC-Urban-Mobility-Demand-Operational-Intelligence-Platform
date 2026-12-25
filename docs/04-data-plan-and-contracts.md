@@ -121,7 +121,7 @@ Cette égalité est **vérifiable** si et seulement si :
 
 ## 6. Parquet → Hadoop Streaming
 
-Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. Une **étape de conversion explicite** (Python/pyarrow) est donc nécessaire entre `clean/` et `features/exchange/`. Le format d'échange est ouvert (D-13) : JSON Lines, TSV ou hybride `clé\tvaleur_json`. Aucun format n'est imposé avant benchmark. Comparaison détaillée dans `docs/13-processing-and-parquet-analysis.md`. Les mappers ne lisent pas directement les fichiers Parquet.
+Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. **Si Hadoop Streaming Python est retenu**, une **étape de conversion explicite** (Python/pyarrow) est nécessaire entre `clean/` et `features/exchange/`. Le format d'échange est ouvert (D-13) : JSON Lines, TSV ou hybride `clé\tvaleur_json` ; la Mission 002 (2026-12-25) a mesuré sur 100 000 lignes TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet et recommande TSV si cette voie est retenue, sans trancher. **Alternative évaluée** : l'Option A (Java MapReduce natif `ParquetInputFormat`, `parquet-hadoop 1.15.2`) a été validée par un PoC sur YARN/Hadoop 3.5.0 et lit directement les Parquet sans échange texte ; elle est recommandée si les jobs passent en Java, sous réserve de validation humaine (décisions D-03/D-13 ouvertes). Comparaison détaillée : `docs/13-processing-and-parquet-analysis.md` et `docs/reviews/parquet-hadoop-ingestion-study.md`. Les mappers Streaming Python ne lisent pas directement les fichiers Parquet.
 
 ## 7. Couches HDFS et contrats d'E/S
 
@@ -132,7 +132,7 @@ Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. Une *
 | Staging | `/data/nyc_mobility/staging/yellow_taxi/` | Schéma harmonisé | Parquet |
 | Clean | `/data/nyc_mobility/clean/yellow_taxi/` | Lignes valides + features + flags | Parquet |
 | Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs | Parquet/JSONL (D-13) |
-| Exchange | `/data/nyc_mobility/features/exchange/` | Enregistrements texte Streaming | D-13 |
+| Exchange | `/data/nyc_mobility/features/exchange/` | Enregistrements texte Streaming (si Option B retenue ; inutile si Option A Java native) | D-13 |
 | Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/` | Agrégats produits | JSONL/TSV puis publication |
 | Runs | `/data/nyc_mobility/runs/{run_id}/` | Manifest, paramètres, métriques | JSON |
 

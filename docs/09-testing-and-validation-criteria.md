@@ -15,7 +15,7 @@
 - Intégrité référentielle : LocationID dans 1..265 ; zones 264/265 classées explicitement.
 - Détection des doublons (méthode documentée) et `trip_id` technique.
 - Distinction explicite des couches : brut, harmonisé, valide, rejeté/quarantaine, feature calculée ; une ligne brute est classée exactement une fois.
-- Conversion Parquet → format d'échange : types, champs requis, échappement des séparateurs, déterminisme, comptage `exchange_rows`, absence de lignes invalides dans le flux d'échange (seuls les trajets `is_valid=true` sont envoyés aux mappers).
+- Conversion Parquet → format d'échange (Option B, si Streaming retenu) : types, champs requis, échappement des séparateurs, déterminisme, comptage `exchange_rows`, absence de lignes invalides dans le flux d'échange (seuls les trajets `is_valid=true` sont envoyés aux mappers). Si Option A Java native : lecture directe Parquet, types/NULL/timestamps/doubles préservés (PoC Mission 002 : 410 puis 400 000 doubles vérifiés bit à bit), projection de colonnes, absence de lignes invalides.
 - Réconciliation des comptages entre étapes : `raw_rows = valid_rows + rejected_rows` et agrégats vs échantillon de référence.
 
 ### Conditions de vérification de `raw_rows = valid_rows + rejected_rows`
@@ -44,13 +44,13 @@ Reducer :
 
 ## 3bis. Tests de l'environnement Docker
 
-**État au 2026-12-25 :** les tests d'infrastructure ci-dessous ont été exécutés avec succès dans la Mission 001 (10 tests réels, `reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) ; restent non exécutés le job pilote WordCount Java, un job Hadoop Streaming et les tests applicatifs Redis (cache-aside/fallback avec l'API).
+**État au 2026-12-25 :** les tests d'infrastructure ci-dessous ont été exécutés avec succès dans la Mission 001 (10 tests réels, `reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) ; la Mission 002 a en outre exécuté avec succès sur YARN un job Java map-only de lecture Parquet (fixture 120 lignes + échantillon réel limité 100 000 lignes, `reports/evidence/mission002_parquet_poc_2026-12-25.txt`, rapport `docs/reviews/parquet-hadoop-ingestion-study.md`). Restent non exécutés le job pilote WordCount Java, un job Hadoop Streaming, tout job analytique et les tests applicatifs Redis (cache-aside/fallback avec l'API).
 
 - Démarrage de la stack (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` image officielle `redis:8.8` locale en cache volatile, `nyc-mobility-api:dev` future) avec logs observés : **fait le 2026-12-25** (3 services `healthy`, aucun formatage NameNode) ; les images/tags projet `nyc-mobility-*` sont construits/tagués.
 - HDFS : NameNode hors safe mode, DataNode enregistré, `hdfs dfs -ls /` et écriture/lecture d'un fichier.
 - Persistance : recréation des conteneurs sans suppression des volumes → données HDFS et MongoDB conservées ; vérifier le non-reformatage du NameNode. **Fait le 2026-12-25** (`VERSION` SHA-256 identique, HDFS/MongoDB relus ; Redis volatile attendu, clé absente).
 - Healthchecks et ordre de démarrage ; MongoDB/Redis non exposés publiquement (loopback uniquement). **Fait le 2026-12-25** (healthchecks JMX/REST YARN, `mongosh ping`, `redis-cli ping` ; ports sur `127.0.0.1`).
-- Test minimal de soumission d'un job Hadoop Streaming (si la Phase 2 n'est pas commencée, au moins `hadoop version` et accès au jar Streaming) : **non exécuté à ce jour** ; seul un job d'exemple Hadoop fourni (`wordcount`) a réussi le 2026-12-25 comme test d'infrastructure.
+- Test minimal de soumission d'un job Hadoop Streaming (si la Phase 2 n'est pas commencée, au moins `hadoop version` et accès au jar Streaming) : **non exécuté à ce jour** ; un job d'exemple Hadoop fourni (`wordcount`) et le PoC Java map-only de lecture Parquet (Mission 002, 2026-12-25) ont réussi comme tests d'infrastructure/lecture.
 - **Job pilote WordCount Java** : compiler `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`, API MapReduce Java), charger un corpus texte de test dans HDFS, soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>`, vérifier le comptage attendu (mots et occurrences) et journaliser commande + sortie YARN/HDFS réelles. Ce test valide Java/YARN/HDFS ; il ne remplace pas les tests des agrégats Streaming. À ce jour non compilé/exécuté (le job d'exemple `wordcount` du 2026-12-25 ne le remplace pas).
 - Les tests d'infrastructure Docker sont réellement exécutés le 2026-12-25 ; les tests restants (WordCount Java, Streaming, cache applicatif) doivent l'être avant de déclarer l'environnement complet et le pipeline opérationnels.
 
@@ -114,9 +114,9 @@ Comparer :
 | V-08 | Cache Redis démontré avec mesures (obligatoire) | Service Docker, hit/miss, TTL, invalidation, fallback, latences | Partiel : service Docker et tests infra validés le 2026-12-25 (`PONG`, `SET`/`GET`, expiration, volatilité) ; cache-aside, fallback et benchmark avec l'API à faire |
 | V-09 | Prévision évaluée vs baseline sur split temporel | MAE/RMSE globaux et par zone, absence de leakage | À faire |
 | V-10 | Dashboard complet et honnête | 4 pages, filtres, métadonnées, avertissements | À faire |
-| V-11 | Documentation et ADRs cohérents | Liens, statuts, décisions ouvertes mises à jour | Partiel / itératif : docs mises à jour le 2026-12-25 (Mission 001) ; cahier des charges Markdown/PDF non régénéré |
+| V-11 | Documentation et ADRs cohérents | Liens, statuts, décisions ouvertes mises à jour | Partiel / itératif : docs mises à jour le 2026-12-25 (Missions 001 et 002 : étude/PoC Parquet) ; cahier des charges Markdown/PDF non régénéré |
 | V-12 | Sécurité de base | Secrets hors Git, ports non exposés, filtres bornés | Partiel : ports publiés sur loopback uniquement (validé 2026-12-25) ; authentification MongoDB/Redis (D-15) et secrets API à faire |
-| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés, job pilote WordCount Java exécuté via `hadoop jar` | Partiel : infrastructure Docker validée par 10 tests réels le 2026-12-25 (démarrage, HDFS/MongoDB, persistance, redémarrage, Redis infra ; `reports/evidence/mission001_docker_2026-12-25.txt`) ; job pilote WordCount Java (T019a) non exécuté |
+| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés, job pilote WordCount Java exécuté via `hadoop jar` | Partiel : infrastructure Docker validée par 10 tests réels le 2026-12-25 (démarrage, HDFS/MongoDB, persistance, redémarrage, Redis infra ; `reports/evidence/mission001_docker_2026-12-25.txt`) ; PoC Java map-only de lecture Parquet exécuté sur YARN (Mission 002) ; job pilote WordCount Java (T019a) non exécuté |
 
 ## 10. Definition of Done d'une fonctionnalité
 

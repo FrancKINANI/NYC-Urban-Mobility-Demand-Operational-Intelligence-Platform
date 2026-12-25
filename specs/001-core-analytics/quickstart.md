@@ -2,21 +2,21 @@
 
 **Statut :** squelette de démarrage futur. Le pipeline n'est **pas encore implémenté** ; aucune commande ci-dessous n'a été exécutée en tant que pipeline. Ne pas inventer de commandes non testées.
 
-## 1. État actuel vérifié (2026-12-22, stack Docker validée le 2026-12-25)
+## 1. État actuel vérifié (2026-12-22, stack Docker validée le 2026-12-25, PoC lecture Parquet Mission 002 exécuté le 2026-12-25)
 
 - Dépôt documentaire finalisé + Spec Kit CLI 1.1.0 initialisé (fichiers `.specify/`/`.opencode/` ignorés par Git).
 - **Périmètre de travail acté (D-01) : 2025 uniquement** — 12 fichiers mensuels, 48 722 602 lignes, 829 973 299 octets compressés (0,83 GB), variante C unique ; **2022–2024 différé**.
 - Faisabilité vérifiée le 2026-12-15 sur métadonnées et 3 fichiers complets ; **profilage complet 2025 exécuté le 2026-12-22** (`reports/data-profile-2026-12-22.md`, `reports/evidence/data_profile_2026-12-22.json`). Le profilage étendu 2022–2025 du 2026-12-20 est conservé pour les années différées. Seuils et politiques D-05/D-06/D-14 encore ouverts.
-- Aucun code de pipeline, aucune API, aucun dashboard, aucun modèle. **Job pilote WordCount Java non implémenté, non compilé, non exécuté.**
+- Aucun code de pipeline analytique, aucune API, aucun dashboard, aucun modèle. **Job pilote WordCount Java non implémenté, non compilé, non exécuté.** Seul le PoC isolé de lecture Parquet map-only de la Mission 002 existe (`poc/parquet-hadoop/`, non analytique ; rapport `docs/reviews/parquet-hadoop-ingestion-study.md`).
 - **Docker retenu (D-02) ; stack de développement stabilisée et validée par 10 tests réels le 2026-12-25** : `docker compose -f docker-compose.dev.yml up -d` démarre `nyc-mobility-hadoop` (`nyc-mobility-hadoop:3.5.0`, HDFS/YARN), `nyc-mobility-mongodb` (`nyc-mobility-mongodb:8.0`) et `nyc-mobility-redis` (`redis:8.8`, **cache volatile sans persistance**), tous `healthy` ; persistance HDFS/MongoDB vérifiée après `down`/`up --force-recreate` sans `-v`, Redis volatile attendu (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`). Données 2025 non encore chargées dans HDFS ; `nyc-mobility-api:dev` future.
 - Données locales non versionnées dans `data/raw/yellow_taxi/` (48 fichiers mensuels présents localement 2022–2025, dont **12 fichiers 2025 actifs** ; les 36 fichiers 2022–2024 sont différés) et `data/reference/taxi_zone_lookup.csv`.
 
 ## 2. Décisions à trancher avant de démarrer
 
 1. D-01 : **tranchée** (2025 uniquement, 2022–2024 différé).
-2. D-03 : architecture des jobs/mappers/reducers (analyse faite ; clarification du professeur et profilage requis, aucun nombre figé).
+2. D-03 : architecture des jobs/mappers/reducers (analyse faite ; clarification du professeur — Hadoop Streaming Python vs Java MapReduce — requise ; Mission 002 : PoC Java natif Parquet validé, recommandation soumise à validation ; aucun nombre figé).
 3. D-05/D-06 : seuils qualité, zones 264/265 et politique temporelle/DST.
-4. D-13 : format d'échange Parquet → Hadoop Streaming (benchmark).
+4. D-13 : format d'échange Parquet → Hadoop Streaming (ou lecture native Java sans échange) ; conversion locale mesurée par la Mission 002 sur 100 000 lignes (TSV recommandé si Streaming), validation humaine et parsing Streaming requis.
 5. D-09 : framework API/dashboard ; D-10 : TTL/invalidation/tag d'image/benchmark Redis (Redis étant obligatoire en démonstration via Docker) ; D-11 : prévision.
 6. D-04 : dimensionnement HDFS après inventaire des ressources Docker (inventaire fait ; décision en attente des couches dérivées).
 

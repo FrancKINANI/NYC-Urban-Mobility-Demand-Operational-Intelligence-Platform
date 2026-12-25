@@ -61,7 +61,7 @@ flowchart LR
 | Composant | Rôle | Statut |
 |---|---|---|
 | HDFS / YARN | Stockage distribué et exécution Hadoop | Stack Docker opérationnelle |
-| Hadoop Streaming / MapReduce | Ingestion de données, agrégats et réconciliation | Conception en cours |
+| Hadoop Streaming / MapReduce | Ingestion de données, agrégats et réconciliation | Conception en cours ; PoC de lecture Parquet Java validé sur YARN (Mission 002) |
 | MongoDB | Source analytique documentaire des agrégats | Conteneur validé |
 | Redis | Cache-aside obligatoire de démonstration | Conteneur validé, cache volatile |
 | Python / DuckDB | Profilage, qualité, conversion et préparation | Profilage reproductible disponible |
@@ -99,6 +99,7 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 
 - Profilage complet des données 2025, sans échantillonnage ;
 - Stack Docker de développement démarrée, auditée et validée ;
+- Étude comparative et PoC de lecture Parquet sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel limité 100 000 lignes ; conversion Option B mesurée localement) ;
 - HDFS, YARN, MongoDB et Redis fonctionnels ;
 - Healthchecks et persistance HDFS/MongoDB vérifiés ;
 - Architecture documentaire, spécifications, contrats et ADR ;
@@ -113,6 +114,7 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 | Profilage 2025 | Implémenté |
 | Stack Docker | Implémenté |
 | Chargement HDFS des données 2025 | À réaliser |
+| PoC lecture Parquet Java (Mission 002) | Validé sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel 100 000 lignes ; non analytique) |
 | Job pilote WordCount Java | Conçu, non compilé ni exécuté |
 | Jobs de qualité et d'agrégation | À implémenter |
 | MongoDB | Infrastructure disponible, publication des agrégats à implémenter |
@@ -260,6 +262,8 @@ Le point d'entrée documentaire est [docs/README.md](docs/README.md).
 - [Schémas et API](docs/06-data-schemas-and-api.md)
 - [Environnement Docker](docs/12-docker-environment.md)
 - [Analyse Hadoop / Parquet](docs/13-processing-and-parquet-analysis.md)
+- [Étude et PoC de lecture Parquet avec Hadoop (Mission 002)](docs/reviews/parquet-hadoop-ingestion-study.md)
+- [Rapport d'audit et de stabilisation Docker (Mission 001)](docs/reviews/audit-infrastructure-docker-2026-12-25.md)
 - [Décisions et risques ouverts](docs/10-open-decisions-and-risks.md)
 - [Index des ADR](docs/adr/README.md)
 - [Spécification Core Analytics](specs/001-core-analytics/spec.md)
@@ -282,7 +286,7 @@ Les ADR permettent de distinguer les décisions retenues des propositions encore
 | [ADR-008](docs/adr/ADR-008-forecasting-scope.md) | Périmètre de la prévision | Proposed |
 | [ADR-009](docs/adr/ADR-009-execution-environment-and-orchestration.md) | Docker comme environnement de développement | Acceptée |
 
-Les sujets encore ouverts incluent les seuils de qualité, la politique temporelle, le format d'échange Parquet, le dimensionnement HDFS, le modèle de prévision et les paramètres Redis.
+Les sujets encore ouverts incluent les seuils de qualité, la politique temporelle, l'architecture Hadoop (Streaming Python + conversion vs Java MapReduce natif Parquet) et le format d'échange Parquet, le dimensionnement HDFS, le modèle de prévision et les paramètres Redis.
 
 ---
 
@@ -290,7 +294,8 @@ Les sujets encore ouverts incluent les seuils de qualité, la politique temporel
 
 - Le périmètre actif est limité à 2025 ;
 - les données 2025 ne sont pas encore chargées dans HDFS ;
-- Hadoop Streaming ne lit pas directement Parquet ;
+- Hadoop Streaming ne lit pas directement Parquet : si Streaming est retenu, une conversion préalable est nécessaire (D-13 ouverte ; TSV recommandé parmi les formats mesurés) ; l'Option A Java MapReduce native lisant directement Parquet est validée par PoC sur YARN (Mission 002) mais non adoptée (D-03 ouverte) ;
+- les 12 fichiers 2025 n'ont pas été lus intégralement : le PoC de lecture Parquet porte sur une fixture synthétique (120 lignes) et un échantillon réel limité (100 000 lignes, 0,205 %) ;
 - aucun modèle de prévision ni API n'est encore disponible ;
 - l'environnement Docker est mono-nœud ;
 - Redis est un cache volatile : ses données sont perdues au redémarrage ;
