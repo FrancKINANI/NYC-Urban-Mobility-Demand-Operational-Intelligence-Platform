@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax
+        run: python -m compileall -q scripts src
+
+      - name: Check shell syntax
+        run: bash -n docker/hadoop/entrypoint.sh
+
+      - name: Check README links
+        run: python .github/scripts/check_readme_links.py
+
+      - name: Validate Docker Compose configuration
+        run: docker compose -f docker-compose.dev.yml config --quiet

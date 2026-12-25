@@ -8,7 +8,7 @@
 - **Ville :** New York City
 - **Source primaire :** NYC Taxi & Limousine Commission (TLC), Yellow Taxi Trip Records
 - **Source officielle :** https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
-- **Statut :** cadrage et conception — pipeline non implémenté ; Docker retenu (D-02), période 2025 actée (D-01), seuils à valider
+- **Statut :** cadrage et conception — infrastructure Docker, ingestion HDFS 2025 et job pilote WordCount Java réalisés (Missions 001/004, 2026-12-25) ; pipeline analytique (qualité, agrégats, API, dashboard) non implémenté ; Docker retenu (D-02), période 2025 actée (D-01), seuils à valider
 
 ## 2. Contexte
 
@@ -54,7 +54,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Profilage, nettoyage, validation et enrichissement par Taxi Zone Lookup.
 - Features temporelles et de trajet.
 - Traitements Hadoop MapReduce/Streaming conçus à partir de l'analyse des transformations, clés et dépendances (D-03), sans nombre prédéfini de mappers, de jobs ou de reducers ; si Hadoop Streaming est retenu, conversion explicite Parquet → format d'échange texte (D-13), sinon alternative Java MapReduce natif lisant Parquet (Option A, PoC Mission 002 validé sur YARN/Hadoop 3.5.0 le 2026-12-25, non adoptée — D-03/D-13 ouvertes).
-- Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) pour valider Java/YARN/HDFS ; non implémenté/exécuté, sans rôle analytique.
+- Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) pour valider Java/YARN/HDFS ; **implémenté, compilé et exécuté avec succès sur YARN/HDFS le 2026-12-25 (Mission 004, T019a)**, sans rôle analytique.
 - Persistance des agrégats dans MongoDB.
 - Cache Redis de requêtes analytiques répétées.
 - Dashboard : Overview, Demand, Performance, Forecast.
@@ -97,7 +97,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Les performances locales d'un pseudo-cluster ne démontrent pas à elles seules un passage à l'échelle en production.
 - L'environnement Docker est retenu (D-02 tranchée) et la **stack de développement a été construite, démarrée et vérifiée le 2026-12-23, puis auditée, stabilisée et validée par 10 tests réels le 2026-12-25** (Mission 001) : `nyc-mobility-hadoop:3.5.0` (HDFS/YARN), `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` (image officielle `redis:8.8`, **cache volatile sans persistance**) sains ; persistance HDFS/MongoDB vérifiée après `down`/`up --force-recreate` sans `-v`, NameNode non reformaté (preuves : `reports/evidence/docker_stack_2026-12-23.txt`, `reports/evidence/mission001_docker_2026-12-25.txt` ; rapport : `docs/reviews/audit-infrastructure-docker-2026-12-25.md`). `nyc-mobility-api:dev` reste future. Redis est obligatoire en démonstration ; la configuration est mono-nœud (RF=1), le dimensionnement D-04 et le nombre de nœuds restent à confirmer.
 - Le calendrier exact et les livrables du professeur restent à confirmer ; la contrainte éventuelle sur jobs/mappers/reducers (D-03) reste à clarifier.
-- Le job pilote WordCount Java n'est ni implémenté, ni compilé, ni exécuté ; il ne remplace pas les agrégats Hadoop Streaming.
+- Le job pilote WordCount Java est implémenté, compilé et exécuté (Mission 004, `application_1798188482141_0008` `SUCCEEDED`) ; il ne remplace pas les agrégats Hadoop Streaming.
 
 ## 11. Parties prenantes et validation
 

@@ -1,6 +1,6 @@
 # Data Plan, schéma canonique et contrats de données
 
-**Statut :** les règles et formats marqués `TBD` restent ouverts (D-05, D-06, D-13, D-14). Les chiffres 2025 proviennent des mesures du 2026-12-15 (métadonnées) et du **profilage complet 2025 du 2026-12-22** (`docs/03-data-feasibility-report.md`, `reports/data-profile-2026-12-22.md`, `reports/evidence/`).
+**Statut :** les règles et formats marqués `TBD` restent ouverts (D-05, D-06, D-13, D-14). Les chiffres 2025 proviennent des mesures du 2026-12-15 (métadonnées) et du **profilage complet 2025 du 2026-12-22** (`docs/03-data-feasibility-report.md`, `reports/data-profile-2026-12-22.md`, `reports/evidence/`). L'architecture d'exécution du pipeline (étapes A–F, préparation par lots, publication MongoDB, formats proposés) est décrite dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (Mission 003, conception seule, recommandations soumises à validation) ; ce document reste la référence du plan de données et des contrats.
 
 ## 1. Source, périmètre et niveau de preuve
 

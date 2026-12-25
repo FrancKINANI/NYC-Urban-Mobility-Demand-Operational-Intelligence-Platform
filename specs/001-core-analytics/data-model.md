@@ -11,7 +11,7 @@
 - **Rejeté/quarantaine** : `is_valid=false`, au moins un motif, jamais agrégé.
 - **Feature calculée** : champ dérivé déterministe (durée, vitesse, heure), documenté comme tel.
 - Chaque enregistrement conserve `source_file`, `source_row_number`, `run_id`, `schema_version` ; les agrégats conservent `run_id` et `dataset_version`.
-- Si Hadoop Streaming est retenu, les mappers reçoivent des enregistrements **valides sérialisés en texte** (format d'échange D-13), jamais des Parquet lus directement. L'alternative Java MapReduce natif (Option A, validée par le PoC Mission 002 du 2026-12-25 sur YARN/Hadoop 3.5.0) lirait directement les Parquet valides ; décision D-03/D-13 ouverte, non actée.
+- Si Hadoop Streaming est retenu, les mappers reçoivent des enregistrements **valides sérialisés en texte** (format d'échange D-13), jamais des Parquet lus directement. L'alternative Java MapReduce natif (Option A, validée par le PoC Mission 002 du 2026-12-25 sur YARN/Hadoop 3.5.0) lirait directement les Parquet valides ; décision D-03/D-13 ouverte, non actée. La Mission 003 (2026-12-25, `docs/14-analytical-pipeline-architecture.md`) recommande une préparation Python/PyArrow par lots et la séparation B/C (`clean/` unique entrée des jobs) ; recommandation soumise à validation, sans modifier les règles de ce modèle.
 - Le job pilote **WordCount Java** ne consomme pas ce modèle de trajet : il lit un corpus texte HDFS et produit des comptages de mots, hors agrégats analytiques.
 
 ## 1. Entité Trip canonique

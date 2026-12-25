@@ -1,6 +1,6 @@
 # Architecture cible
 
-**Statut :** conception proposée ; périmètre **2025 uniquement** (D-01 tranchée), environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Seules l'infrastructure Docker de développement (Mission 001, 10 tests réels le 2026-12-25) et le **PoC de lecture Parquet map-only** (Mission 002, 2026-12-25 : Option A Java native validée sur YARN/Hadoop 3.5.0 ; Option B mesurée sur 100 000 lignes) sont implémentés et exécutés ; le pipeline analytique, les agrégats, l'API/dashboard, le cache applicatif Redis et le job pilote WordCount Java ne sont pas implémentés ni exécutés. Recommandation Mission 002 soumise à validation humaine (`docs/reviews/parquet-hadoop-ingestion-study.md`).
+**Statut :** conception proposée ; périmètre **2025 uniquement** (D-01 tranchée), environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Sont implémentés et exécutés : l'infrastructure Docker de développement (Mission 001, 10 tests réels le 2026-12-25), le **PoC de lecture Parquet map-only** (Mission 002, 2026-12-25 : Option A Java native validée sur YARN/Hadoop 3.5.0 ; Option B mesurée sur 100 000 lignes), **l'ingestion HDFS des 12 fichiers 2025 + lookup** et le **job pilote WordCount Java** (Mission 004, 2026-12-25 : manifeste vérifié, idempotence, T019a `SUCCEEDED`). Ne sont pas implémentés ni exécutés : préparation/qualité B, agrégats analytiques C, publication MongoDB, API/dashboard, cache applicatif Redis et prévision. Recommandation Mission 002 soumise à validation humaine (`docs/reviews/parquet-hadoop-ingestion-study.md`). **Mission 003 (2026-12-25)** : architecture complète du pipeline analytique A–F formalisée dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (étude/conception ; étape A réalisée par la Mission 004, B–F non implémentées ; recommandations soumises à validation humaine, D-03 à D-15 inchangées).
 
 ## 1. Principes
 
@@ -16,12 +16,14 @@
 
 ## 2. Vue logique
 
-1. Ingestion des fichiers TLC Parquet + Taxi Zone Lookup dans HDFS `raw/` / `reference/`.
-2. Profilage, harmonisation des schémas et validation qualité → `staging/`, `clean/`, `quarantine/`.
+> **Architecture détaillée (Mission 003) :** le découpage complet du pipeline en étapes A (ingestion HDFS), B (préparation/qualité par lots Python/PyArrow), C (jobs Hadoop MapReduce/Streaming), D (rôle Python : orchestration, HDFS, validation, prévision), E (publication HDFS → MongoDB) et F (flux API/Redis/dashboard), avec comparaison des options Java/YARN vs Python/PyArrow, dimensionnement, gestion des erreurs et recommandations, est dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md). Cette vue reste la synthèse de référence ; la Mission 003 n'a implémenté aucun composant et n'a tranché aucune décision ouverte.
+
+1. Ingestion des fichiers TLC Parquet + Taxi Zone Lookup dans HDFS `raw/` / `reference/` (étape A ; contrôles d'intégrité et manifeste, originaux immuables).
+2. Profilage, harmonisation des schémas et validation qualité par lots (Python/PyArrow recommandé dans `docs/14` §4.B, sans décision actée) → `staging/`, `clean/`, `quarantine/` ; seules les lignes valides alimentent les agrégats.
 3. Lecture Parquet pour Hadoop — **deux options évaluées par l'étude Mission 002 (2026-12-25)** : **Option A** Java MapReduce natif (`ParquetInputFormat`/`parquet-hadoop 1.15.2`, validée par PoC sur YARN/Hadoop 3.5.0, sans échange texte) si les jobs passent en Java ; **Option B** conversion explicite **Parquet → format d'échange texte** (`features/exchange/`) pour Hadoop Streaming, car Streaming ne lit pas Parquet directement. D-03/D-13 ouvertes, validation humaine requise.
 4. Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) sur un corpus texte HDFS : valide la chaîne Java/YARN/HDFS ; sans rôle analytique.
-5. Traitements **Hadoop MapReduce / Streaming** : conception issue de l'analyse des transformations, clés et dépendances (D-03 ouvert). Architecture candidate : agrégats Demande + Performance sur clé commune `(heure, zone de départ)`, et flux OD sur clé `(période, origine, destination)` ; variante en job composite à clés préfixées si une contrainte pédagogique l'exige. Aucun nombre de mappers/reducers/jobs n'est figé a priori.
-6. Publication des agrégats vers MongoDB (upsert idempotent, versionné).
+5. Traitements **Hadoop MapReduce / Streaming** : conception issue de l'analyse des transformations, clés et dépendances (D-03 ouvert). Architecture candidate : agrégats Demande + Performance sur clé commune `(heure, zone de départ)`, et flux OD sur clé `(période, origine, destination)` ; variante en job composite à clés préfixées si une contrainte pédagogique l'exige. Aucun nombre de mappers/reducers/jobs n'est figé a priori. Détails, dimensionnement mesuré/à mesurer et candidats de jobs : `docs/14` §4.C.
+6. Publication des agrégats vers MongoDB (upsert idempotent, versionné) par Python après validation des sorties HDFS ; un run non `SUCCEEDED` n'est pas activé (`docs/14` §4.E et §9).
 7. API backend : validation des paramètres, agrégations légères, lecture MongoDB et cache Redis (cache-aside obligatoire en démonstration).
 8. Dashboard web : consommation exclusive de l'API ; framework **ouvert** (D-09), l'utilisateur souhaitant apprendre le frontend.
 9. Prévision : fonctionnalité secondaire après validation du pipeline ; construction des séries, baseline naïve, split chronologique, modèle candidat éventuel (D-11), publication dans MongoDB.
@@ -34,6 +36,7 @@ Diagrammes :
 - Déploiement Docker (envisagé) : [SVG](../diagrams/docker-deployment.svg)
 - Modèle MongoDB : [SVG](../diagrams/mongodb-collections.svg)
 - Séquence cache-aside Redis : [SVG](../diagrams/cache-aside-sequence.svg)
+- Pipeline analytique détaillé (étapes A–F) : [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) §5 (diagramme Mermaid ; non exporté en SVG à ce stade)
 
 Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et limites.
 
@@ -45,9 +48,9 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 - Convention projet : images `nyc-mobility-hadoop:3.5.0` (construite), `nyc-mobility-mongodb:8.0` (tag de `mongo:8.0`), `redis:8.8` (image officielle), `nyc-mobility-api:dev` (future) ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` (vérifiés les 2026-12-23 et 2026-12-25) et `nyc-mobility-api` (future).
 - Stack de développement réalisée et stabilisée (`docker-compose.dev.yml`, `docker/hadoop/Dockerfile`, entrypoint) : réseau `nyc-mob-net`, volumes nommés `hadoop_namenode`, `hadoop_datanode`, `hadoop_yarn_local`, `hadoop_logs`, `hadoop_yarn_log`, `mongo_data` montés et `redis_data` conservé non monté (Redis cache volatile), healthchecks en place (HDFS+YARN via JMX/REST, `mongosh ping`, `redis-cli ping`), `restart: unless-stopped`, limites mémoire 8g/2g/512m ; Hadoop pseudo-distribué mono-nœud (`hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar`), MongoDB 8.0.38, Redis 8.8 sans persistance AOF/RDB ; ports publiés sur loopback uniquement.
 - **Vérifié le 2026-12-23 et validé par 10 tests réels le 2026-12-25** (Mission 001) : services `healthy`, HDFS/YARN opérationnels (job d'exemple Hadoop `wordcount` `SUCCEEDED`, test d'infrastructure), écriture/lecture MongoDB et Redis + expiration, communication inter-conteneurs, persistance HDFS/MongoDB après `down`/`up --force-recreate` sans `-v` (NameNode non reformaté), Redis volatile attendu, Redis arrêté sans impact infrastructure (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`).
-- **Limite :** mono-nœud Docker = pas de tolérance aux pannes multi-nœuds ; données 2025 pas encore chargées dans HDFS ; configurations démonstration/API à venir.
+- **Limite :** mono-nœud Docker = pas de tolérance aux pannes multi-nœuds ; données 2025 + lookup chargés et vérifiés dans HDFS le 2026-12-25 (Mission 004), étapes B–F non implémentées ; configurations démonstration/API à venir.
 - Composants Hadoop réellement nécessaires : HDFS (NameNode/DataNode), YARN, MapReduce/Streaming ; pas de Hive/Spark/HBase.
-- **Job pilote WordCount Java** : `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`, API `org.apache.hadoop.mapreduce`, JDK 17) à compiler depuis les sources puis soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>` sur un corpus texte HDFS. Preuve de fonctionnement Java/YARN/HDFS ; ne produit pas les agrégats analytiques. Non implémenté/exécuté.
+- **Job pilote WordCount Java** : `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`, API `org.apache.hadoop.mapreduce`, JDK 17) compilé depuis `poc/wordcount/` et soumis via `hadoop jar ... org.nycmobility.WordCount <input> <output>` sur un corpus texte HDFS ; **exécuté le 2026-12-25 (Mission 004, T019a)** : `application_1798188482141_0008` `SUCCEEDED`, sortie conforme. Preuve de fonctionnement Java/YARN/HDFS ; ne produit pas les agrégats analytiques.
 
 ### 3.2 HDFS
 
@@ -127,6 +130,8 @@ TLC Parquet + Zone Lookup (locaux, non versionnés)
         └──────────────► Séries horaires → baseline → modèle candidat → MongoDB forecast
 ```
 
+**Frontière orchestration/exécution (Mission 003) :** Python orchestre, soumet et surveille les jobs, lit/valide HDFS et publie ; YARN/Hadoop exécute les agrégats ; le dashboard ne consomme que l'API et ne déclenche jamais MapReduce. Détails : `docs/14` §4.D–4.F.
+
 ## 5. Observabilité et reproductibilité
 
 Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_runs` :
@@ -150,7 +155,8 @@ Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_
 | Sujet | Candidats | Décision / statut |
 |---|---|---|
 | Environnement | Docker (retenu) ; cluster école ; local natif | **D-02 : Docker** — stack de développement stabilisée et validée le 2026-12-25 ; dimensionnement D-04 et démonstration à venir |
-| Architecture Hadoop | jobs indépendants, chaînés, composite à clés préfixées, map-only ; Java MapReduce natif (Option A) vs Streaming Python + conversion (Option B) | D-03 ouvert ; Mission 002 : PoC Option A validé sur YARN, Option B mesurée sur 100 000 lignes ; validation humaine requise |
+| Architecture Hadoop | jobs indépendants, chaînés, composite à clés préfixées, map-only ; Java MapReduce natif (Option A) vs Streaming Python + conversion (Option B) | D-03 ouvert ; Mission 002 : PoC Option A validé sur YARN, Option B mesurée sur 100 000 lignes ; Mission 003 : architecture complète `docs/14`, recommandation Option A si Java accepté sinon Option B/TSV, validation humaine requise |
+| Préparation/qualité | Java MapReduce HDFS vs Python/PyArrow par lots (fichier/row group/lot) | D-03 non tranchée ; recommandation `docs/14` : Python/PyArrow par lots pour B (séparé de C), alternative Java non retenue par défaut ; aucune implémentation |
 | Format d'échange Streaming (si Option B) | JSON Lines, TSV, hybride ; ou aucun échange si Option A | D-13 ouvert ; benchmark Mission 002 partiel (TSV recommandé si Streaming) |
 | Block size / replication | 64/128/256 MiB, RF 1 (dev)/2/3 | D-04 ouvert après inventaire |
 | Persistance analytique | MongoDB agrégats vs lignes brutes | ADR-006 proposé (agrégats) |
@@ -158,4 +164,4 @@ Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_
 | API / UI | FastAPI/Flask, React/Vue/Svelte/Streamlit/etc. | D-09 ouvert (apprentissage frontend) |
 | Prévision | baseline puis modèle candidat | ADR-008 proposé, D-11 ouvert |
 
-Seuls le déploiement Docker de développement et ses tests d'infrastructure sont réalisés et validés (2026-12-25) ; le pipeline, les agrégats, l'API/dashboard, le repli applicatif Redis et le dimensionnement D-04 ne sont pas encore implémentés ou validés. Les autres options restent ouvertes.
+Sont réalisés et validés : le déploiement Docker de développement et ses tests d'infrastructure (Mission 001, 2026-12-25), le PoC de lecture Parquet map-only (Mission 002, 2026-12-25, non analytique), l'ingestion HDFS des 12 fichiers 2025 + lookup et le job pilote WordCount Java (Mission 004, 2026-12-25) ; la Mission 003 est une étude/conception (`docs/14`) sans implémentation. Les étapes B–F du pipeline, les agrégats, l'API/dashboard, le repli applicatif Redis et le dimensionnement D-04 ne sont pas encore implémentés ou validés. Les autres options restent ouvertes.

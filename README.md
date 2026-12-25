@@ -5,6 +5,7 @@
 [![Statut](https://img.shields.io/badge/status-en%20développement-orange)](#etat-du-projet)
 [![Périmètre](https://img.shields.io/badge/data-2025-blue)](#perimetre-des-donnees)
 [![Stack Docker](https://img.shields.io/badge/docker-validé-success)](#demarrage-rapide)
+[![CI](https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform/actions/workflows/ci.yml)
 [![Hadoop](https://img.shields.io/badge/Hadoop-3.5.0-yellow)](docs/12-docker-environment.md)
 
 ---
@@ -60,8 +61,8 @@ flowchart LR
 
 | Composant | Rôle | Statut |
 |---|---|---|
-| HDFS / YARN | Stockage distribué et exécution Hadoop | Stack Docker opérationnelle |
-| Hadoop Streaming / MapReduce | Ingestion de données, agrégats et réconciliation | Conception en cours ; PoC de lecture Parquet Java validé sur YARN (Mission 002) |
+| HDFS / YARN | Stockage distribué et exécution Hadoop | Stack Docker opérationnelle ; **12 fichiers 2025 + lookup ingérés et vérifiés dans HDFS (Mission 004)** |
+| Hadoop Streaming / MapReduce | Ingestion de données, agrégats et réconciliation | Ingestion HDFS réalisée ; PoC lecture Parquet Java et job pilote WordCount validés sur YARN ; agrégats à concevoir (D-03/D-13 ouvertes) |
 | MongoDB | Source analytique documentaire des agrégats | Conteneur validé |
 | Redis | Cache-aside obligatoire de démonstration | Conteneur validé, cache volatile |
 | Python / DuckDB | Profilage, qualité, conversion et préparation | Profilage reproductible disponible |
@@ -99,6 +100,8 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 
 - Profilage complet des données 2025, sans échantillonnage ;
 - Stack Docker de développement démarrée, auditée et validée ;
+- **Ingestion HDFS 2025 validée (Mission 004)** : 12 fichiers Parquet + Taxi Zone Lookup, 48 722 602 lignes, 829 973 299 octets, SHA-256 source = HDFS, manifeste d'ingestion, idempotence et refus d'écrasement vérifiés ;
+- **Job pilote WordCount Java (T019a)** compilé et exécuté sur YARN/HDFS (`SUCCEEDED`, sortie conforme) ;
 - Étude comparative et PoC de lecture Parquet sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel limité 100 000 lignes ; conversion Option B mesurée localement) ;
 - HDFS, YARN, MongoDB et Redis fonctionnels ;
 - Healthchecks et persistance HDFS/MongoDB vérifiés ;
@@ -113,9 +116,10 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 |---|---|
 | Profilage 2025 | Implémenté |
 | Stack Docker | Implémenté |
-| Chargement HDFS des données 2025 | À réaliser |
+| Chargement HDFS des données 2025 | **Implémenté et vérifié (Mission 004, 2026-12-25)** : 12 fichiers + lookup, 48 722 602 lignes, 829 973 299 octets, manifeste `SUCCEEDED`, vérification indépendante 31/31 ; code `src/ingestion/`, rapport `docs/reviews/mission004-hdfs-ingestion-report.md` |
 | PoC lecture Parquet Java (Mission 002) | Validé sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel 100 000 lignes ; non analytique) |
-| Job pilote WordCount Java | Conçu, non compilé ni exécuté |
+| Architecture pipeline analytique (Mission 003) | Conçue et documentée (`docs/14`) ; **étape A ingestion réalisée (Mission 004)** ; étapes B–F non implémentées, recommandations soumises à validation |
+| Job pilote WordCount Java | **Implémenté, compilé et exécuté sur YARN/HDFS (T019a, 2026-12-25)** : `application_1798188482141_0008` `SUCCEEDED`, sortie conforme, code `poc/wordcount/` |
 | Jobs de qualité et d'agrégation | À implémenter |
 | MongoDB | Infrastructure disponible, publication des agrégats à implémenter |
 | Redis | Infrastructure disponible, TTL et benchmark à définir |
@@ -189,6 +193,43 @@ Le script lit tous les fichiers du répertoire, sans échantillonnage. Il produi
 
 L'exécution 2025 de référence est documentée dans [reports/data-profile-2026-12-22.md](reports/data-profile-2026-12-22.md).
 
+### 5. Charger et vérifier l'ingestion HDFS 2025
+
+Préflight sans écriture HDFS, puis ingestion réelle (12 Parquet + lookup) et vérification indépendante :
+
+```bash
+uv run --with pyarrow==17.0.0 --python 3.12 \
+  python -m src.ingestion.ingest_hdfs --preflight-only
+
+uv run --with pyarrow==17.0.0 --python 3.12 \
+  python -m src.ingestion.ingest_hdfs \
+  --data-dir data/raw/yellow_taxi \
+  --lookup data/reference/taxi_zone_lookup.csv
+
+uv run --with pyarrow==17.0.0 --python 3.12 \
+  python -m src.ingestion.verify_hdfs
+```
+
+L'ingestion est idempotente (seconde exécution = `ALREADY_INGESTED`, aucun écrasement) et refuse tout fichier final divergent. Elle écrit sous `/data/nyc_mobility/` (ADR-003) : `raw/yellow_taxi/year=2025/month=MM/`, `reference/taxi_zone_lookup/` et `runs/{run_id}/ingestion_manifest.json`. Détails et limites : [src/ingestion/README.md](src/ingestion/README.md) et [rapport Mission 004](docs/reviews/mission004-hdfs-ingestion-report.md).
+
+### 6. Job pilote WordCount Java (T019a)
+
+Compilation hors conteneur (JDK 17 + Maven), puis soumission sur YARN avec un corpus texte contrôlé :
+
+```bash
+cd poc/wordcount && mvn -q package && cd ../..
+docker cp poc/wordcount/target/nyc-mobility-wordcount.jar nyc-mobility-hadoop:/tmp/nyc-mobility-wordcount.jar
+docker cp poc/wordcount/corpus.txt nyc-mobility-hadoop:/tmp/nyc-mobility-wordcount-corpus.txt
+docker exec -u ubuntu nyc-mobility-hadoop bash -lc \
+  'hdfs dfs -mkdir -p /data/nyc_mobility/validation/wordcount/input && \
+   hdfs dfs -put /tmp/nyc-mobility-wordcount-corpus.txt /data/nyc_mobility/validation/wordcount/input/corpus.txt && \
+   hadoop jar /tmp/nyc-mobility-wordcount.jar org.nycmobility.WordCount \
+     /data/nyc_mobility/validation/wordcount/input /data/nyc_mobility/validation/wordcount/output && \
+   hdfs dfs -cat /data/nyc_mobility/validation/wordcount/output/part-r-*'
+```
+
+Sortie attendue : `hadoop 4`, `hdfs 2`, `java 1`, `mapreduce 2`, `mobility 1`, `nyc 1`, `wordcount 1`, `yarn 2`. Voir [poc/wordcount/README.md](poc/wordcount/README.md).
+
 ---
 
 ## Structure du dépôt
@@ -201,8 +242,9 @@ L'exécution 2025 de référence est documentée dans [reports/data-profile-2026
 ├── data/
 │   ├── raw/yellow_taxi/        # Parquet locaux, non versionnés selon .gitignore
 │   └── reference/              # Référentiel des zones TLC
+├── poc/                        # PoC et jobs pilotes (parquet-hadoop/, wordcount/)
 ├── scripts/                    # Profilage et outils reproductibles
-├── src/                        # Code applicatif à implémenter
+├── src/                        # Code applicatif (src/ingestion/ implémenté Mission 004)
 ├── tests/                      # Tests à implémenter
 ├── docs/
 │   ├── adr/                    # Décisions d'architecture
@@ -233,6 +275,8 @@ L'exécution 2025 de référence est documentée dans [reports/data-profile-2026
 
 Les règles de validation sont documentées dans [docs/09-testing-and-validation-criteria.md](docs/09-testing-and-validation-criteria.md).
 
+À chaque pull request et à chaque mise à jour de `main`, GitHub Actions vérifie la syntaxe des scripts Python et Bash, la présence des liens locaux du README et la validité de la configuration Docker Compose. Ces contrôles ne téléchargent pas les fichiers TLC et ne démarrent pas la stack. Les tests métier et d'intégration seront ajoutés avec l'implémentation du pipeline.
+
 Les contrôles prévus couvrent notamment :
 
 - l'intégrité des clés et du schéma ;
@@ -262,6 +306,8 @@ Le point d'entrée documentaire est [docs/README.md](docs/README.md).
 - [Schémas et API](docs/06-data-schemas-and-api.md)
 - [Environnement Docker](docs/12-docker-environment.md)
 - [Analyse Hadoop / Parquet](docs/13-processing-and-parquet-analysis.md)
+- [Architecture complète du pipeline analytique (Mission 003)](docs/14-analytical-pipeline-architecture.md)
+- [Rapport d'ingestion HDFS 2025 (Mission 004)](docs/reviews/mission004-hdfs-ingestion-report.md)
 - [Étude et PoC de lecture Parquet avec Hadoop (Mission 002)](docs/reviews/parquet-hadoop-ingestion-study.md)
 - [Rapport d'audit et de stabilisation Docker (Mission 001)](docs/reviews/audit-infrastructure-docker-2026-12-25.md)
 - [Décisions et risques ouverts](docs/10-open-decisions-and-risks.md)
@@ -293,7 +339,7 @@ Les sujets encore ouverts incluent les seuils de qualité, la politique temporel
 ## Limites connues
 
 - Le périmètre actif est limité à 2025 ;
-- les données 2025 ne sont pas encore chargées dans HDFS ;
+- les données 2025 et le lookup sont chargés et vérifiés dans HDFS (Mission 004, 2026-12-25) ; aucune analyse métier ni agrégation n'a encore été exécutée ;
 - Hadoop Streaming ne lit pas directement Parquet : si Streaming est retenu, une conversion préalable est nécessaire (D-13 ouverte ; TSV recommandé parmi les formats mesurés) ; l'Option A Java MapReduce native lisant directement Parquet est validée par PoC sur YARN (Mission 002) mais non adoptée (D-03 ouverte) ;
 - les 12 fichiers 2025 n'ont pas été lus intégralement : le PoC de lecture Parquet porte sur une fixture synthétique (120 lignes) et un échantillon réel limité (100 000 lignes, 0,205 %) ;
 - aucun modèle de prévision ni API n'est encore disponible ;

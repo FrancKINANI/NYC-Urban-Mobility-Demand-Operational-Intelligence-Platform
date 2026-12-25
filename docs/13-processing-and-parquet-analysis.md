@@ -1,8 +1,8 @@
 # Analyse du traitement Parquet et conception des jobs Hadoop
 
-**Date :** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-25 : étude et PoC de lecture Parquet, Mission 002)
-**Statut :** analyse de conception — décisions D-03 (architecture MapReduce), D-07 (grain/médiane) et D-13 (format d'échange) encore ouvertes. L'étude Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) et son PoC de lecture natif Parquet sont **réalisés** ; aucune décision n'est tranchée pour autant.
-**Portée :** aucun job Hadoop **analytique** ni job pilote WordCount Java n'a été implémenté ou exécuté. Le seul job Hadoop exécuté est le **PoC de lecture Parquet map-only** de la Mission 002 (fixture synthétique 120 lignes + échantillon réel limité 100 000 lignes, YARN/Hadoop 3.5.0), qui valide la lecture et non les agrégats. Le job pilote **WordCount Java** est décrit en §7 : conçu mais non compilé/exécuté.
+**Date :** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-25 : étude et PoC de lecture Parquet, Mission 002 ; révisé le 2026-12-25 : architecture complète du pipeline, Mission 003)
+**Statut :** analyse de conception — décisions D-03 (architecture MapReduce), D-07 (grain/médiane) et D-13 (format d'échange) encore ouvertes. L'étude Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) et son PoC de lecture natif Parquet sont **réalisés** ; la Mission 003 (`14-analytical-pipeline-architecture.md`) formalise l'architecture complète A–F et ses recommandations soumises à validation ; aucune décision n'est tranchée pour autant.
+**Portée :** aucun job Hadoop **analytique** n'a été implémenté ou exécuté. Le **PoC de lecture Parquet map-only** de la Mission 002 (fixture synthétique 120 lignes + échantillon réel limité 100 000 lignes, YARN/Hadoop 3.5.0) valide la lecture et non les agrégats. Le job pilote **WordCount Java** (§7) a été implémenté, compilé et exécuté sur YARN/HDFS le 2026-12-25 (Mission 004, T019a : `application_1798188482141_0008` `SUCCEEDED`) ; il reste une validation technique Java/YARN/HDFS sans rôle analytique.
 
 ## 1. Prérequis terminologiques
 
@@ -162,6 +162,8 @@ Ce nombre de deux jobs (ou un job composite) est une **hypothèse de conception 
 
 Aucune architecture ne doit être retenue uniquement parce qu'elle « paraît plus simple sur le papier ».
 
+**Complément Mission 003 (2026-12-25) :** l'architecture complète du pipeline A–F est dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (§3–§5, §7, §12). Elle précise la préparation/qualité par lots Python/PyArrow comparée à Java MapReduce HDFS (§4.B), recommande de séparer B (validité/quarantaine, `clean/` unique entrée de C) de C (agrégats), et place l'orchestration/validation/publication en Python sans transférer l'exécution des agrégats hors de Hadoop/YARN. Ces éléments restent des recommandations soumises à validation, sans trancher D-03/D-13.
+
 ## 6. Réconciliation et traçabilité
 
 Quel que soit le découpage retenu :
@@ -174,16 +176,33 @@ Quel que soit le découpage retenu :
 
 En complément des agrégats analytiques (Hadoop Streaming, Python), un **job pilote WordCount Java** valide la chaîne d'exécution Java → compilation → YARN → HDFS dans l'image `nyc-mobility-hadoop:3.5.0`.
 
-| Élément | Valeur prévue |
+| Élément | Valeur |
 |---|---|
 | Rôle | Validation technique de Java/YARN/HDFS (job MapReduce classique) ; **aucun rôle analytique** |
 | Classe | `org.nycmobility.WordCount` (API `org.apache.hadoop.mapreduce`, JDK 17) |
-| Jar | `nyc-mobility-wordcount.jar` |
-| Entrée | Corpus texte de validation chargé dans HDFS (par ex. sous `validation/wordcount/input/`) |
-| Sortie | Répertoire HDFS de sortie (par ex. `validation/wordcount/output/`) : paires `mot\toccurrences` |
-| Commande prévue | `hadoop jar nyc-mobility-wordcount.jar org.nycmobility.WordCount <input_hdfs> <output_hdfs>` |
-| Statut | **Non implémenté, non compilé, non exécuté** ; à réaliser en Phase 1 (T019a) |
+| Sources | `poc/wordcount/` (`pom.xml`, `src/main/java/org/nycmobility/WordCount.java`, `corpus.txt`) |
+| Jar | `nyc-mobility-wordcount.jar` (shaded, construit hors image) |
+| Entrée | Corpus texte de validation chargé dans HDFS sous `validation/wordcount/input/` |
+| Sortie | Répertoire HDFS de sortie `validation/wordcount/output/` : paires `mot\toccurrences` |
+| Commande exécutée | `hadoop jar /tmp/nyc-mobility-wordcount.jar org.nycmobility.WordCount <input_hdfs> <output_hdfs>` |
+| Statut | **Implémenté, compilé et exécuté avec succès sur YARN/HDFS le 2026-12-25 (T019a)** — statut YARN `SUCCEEDED`, compteurs et sortie vérifiés ; preuves : `reports/evidence/mission004_hdfs_ingestion_2025.txt` (§7) ; rapport : `docs/reviews/mission004-hdfs-ingestion-report.md` |
 
-Ce job est **distinct** des traitements Hadoop Streaming : il ne consomme pas le flux d'échange Parquet et ne produit ni `demand_hourly_zone`, ni `performance_hourly_zone`, ni `od_flows`. Il ne tranche pas D-03 et ne compte pas comme un job analytique. Son exécution réussie (sortie observée + statut YARN) sera archivée comme preuve d'environnement, séparément des benchmarks analytiques.
+Ce job est **distinct** des traitements Hadoop Streaming : il ne consomme pas le flux d'échange Parquet et ne produit ni `demand_hourly_zone`, ni `performance_hourly_zone`, ni `od_flows`. Il ne tranche pas D-03 et ne compte pas comme un job analytique. Son exécution réussie (sortie observée + statut YARN) est archivée comme preuve d'environnement, séparément des benchmarks analytiques.
 
 **PoC de lecture Parquet (Mission 002, 2026-12-25)** : job Java map-only distinct, `org.nycmobility.poc.ParquetReadPoC` (`poc/parquet-hadoop/`, `ParquetInputFormat`/`GroupReadSupport`, `parquet-hadoop 1.15.2`, jar shaded 15 Mo compilé hors image), exécuté avec succès sur YARN/Hadoop 3.5.0 sur une fixture synthétique de 120 lignes et un échantillon réel limité de 100 000 lignes (NULL, timestamps microsecondes et doubles vérifiés bit à bit, projection 11/20 colonnes = -9,4 % d'octets lus). Il valide la lecture Parquet native (Option A) et **aucun agrégat** ; il ne remplace ni le WordCount Java ni un job analytique. Rapport : `docs/reviews/parquet-hadoop-ingestion-study.md` ; preuves : `reports/evidence/mission002_parquet_poc_2026-12-25.txt`.
+
+
+---
+
+## 8. Architecture complète du pipeline analytique (Mission 003 — conception, sans implémentation)
+
+La Mission 003 (2026-12-25) formalise dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) le pipeline complet de bout en bout :
+
+- **A — Ingestion HDFS** : 12 Parquet 2025 + lookup dans `raw/`/`reference/`, originaux immuables, contrôles taille/schéma/lignes/checksums, manifeste — **implémentée et exécutée le 2026-12-25 (Mission 004)** : `hdfs://localhost:9000/data/nyc_mobility/raw/yellow_taxi/year=2025/month=MM/` (12 fichiers, 829 973 299 octets, 48 722 602 lignes), `reference/taxi_zone_lookup/` (265 lignes), manifeste `runs/run_20261225T225052Z_3b7f14/ingestion_manifest.json` `SUCCEEDED` vérifié indépendamment (31 checks PASS) ; détail et preuves dans `docs/reviews/mission004-hdfs-ingestion-report.md` et `reports/evidence/mission004_hdfs_ingestion_2025.txt`.
+- **B — Préparation/qualité par lots** : Python/PyArrow lit/écrit fichier par fichier, row group par row group, lot par lot (jamais 48,7 M de lignes en RAM) ; alternative Java MapReduce HDFS comparée dans `docs/14` §4.B.1 ; recommandation (soumise à validation) : séparer B de C, `clean/` étant l'unique entrée des jobs analytiques.
+- **C — Jobs Hadoop** : architecture candidate Job A Demande+Performance / Job B OD conservée, sans figer nombre de mappers/reducers ; dimensionnement par mesure uniquement (mesures disponibles : PoC Mission 002 ; protocole dans `docs/14` §4.C.4 et §10.3).
+- **D — Python** : orchestration/soumission/suivi YARN (WebHDFS + CLI, sans `libhdfs` par défaut), validation HDFS, prévision, préparation applicative ; Python n'exécute pas MapReduce.
+- **E — Publication MongoDB** : validation complète des sorties HDFS, upserts idempotents/versionnés, activation d'un run seulement après succès ; Redis indisponible sans impact.
+- **F — Flux frontend** : API → Redis (cache-aside) → MongoDB, dashboard sans MapReduce lourd à l'interaction.
+
+Ce document reste l'analyse de référence pour Parquet, Streaming, les contrats logiques et le PoC ; il ne remplace pas `docs/14` pour l'architecture d'exécution, les erreurs, performances/mémoire et les prochaines étapes. Aucune implémentation n'a été réalisée par la Mission 003.

@@ -1,0 +1,613 @@
+MISSION 004 — PREUVES D'INGESTION HDFS DES DONNÉES NYC TLC YELLOW TAXI 2025
+=========================================================================
+Date d'exécution : 2026-12-25 (UTC)
+Périmètre : 12 fichiers Parquet Yellow Taxi 2025 + Taxi Zone Lookup
+Hôte : Linux x86_64, 4 vCPU, ~15,5 GiB RAM ; Docker 29.10.1
+Conteneur Hadoop : nyc-mobility-hadoop (image nyc-mobility-hadoop:3.5.0, healthy)
+Contiennent aussi : nyc-mobility-mongodb healthy, nyc-mobility-redis healthy
+Aucun commit ni push Git effectué. Aucune analyse métier, aucun nettoyage D-05,
+aucune agrégation, aucun API/dashboard, aucune modification de l'infrastructure Docker.
+
+Organisation HDFS retenue (ADR-003 / docs/14, identique au contrat existant) :
+  /data/nyc_mobility/raw/yellow_taxi/year=2025/month=MM/yellow_tripdata_2025-MM.parquet
+  /data/nyc_mobility/reference/taxi_zone_lookup/taxi_zone_lookup.csv
+  /data/nyc_mobility/runs/{run_id}/ingestion_manifest.json
+  /data/nyc_mobility/validation/wordcount/{input,output}/ (preuve technique T019a)
+
+Runs d'ingestion :
+  run_20261225T224900Z_94f26c : FAILED (tentative réelle avant correction du script ; aucune
+      donnée publiée dans raw/reference, répertoire temporaire nettoyé, manifeste FAILED conservé)
+  run_20261225T225052Z_3b7f14 : SUCCEEDED outcome=LOADED (12 fichiers + lookup, manifeste vérifié)
+  run_20261225T230044Z_d1875a : ALREADY_INGESTED outcome=ALREADY_INGESTED (0 transfert,
+      12 fichiers déjà présents identiques, mtimes HDFS inchangés)
+
+
+==========================================================================================
+[1] AUDIT LOCAL PRÉALABLE (métadonnées footer Parquet, tailles, schéma, lookup)
+==========================================================================================
+
+AUDIT LOCAL 2025 — 2026-12-25T22:38:43.382030+00:00
+count 12
+yellow_tripdata_2025-01.parquet size=59158238 rows=3475226 row_groups=4 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-02.parquet size=60343086 rows=3577543 row_groups=4 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-03.parquet size=69964745 rows=4145257 row_groups=4 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-04.parquet size=67352824 rows=3970553 row_groups=4 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-05.parquet size=77837865 rows=4591845 row_groups=5 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-06.parquet size=73542954 rows=4322960 row_groups=5 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-07.parquet size=66943728 rows=3898963 row_groups=4 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-08.parquet size=62293743 rows=3574091 row_groups=4 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-09.parquet size=72432945 rows=4251015 row_groups=5 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-10.parquet size=75267589 rows=4428699 row_groups=5 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-11.parquet size=71134255 rows=4181444 row_groups=4 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+yellow_tripdata_2025-12.parquet size=73701327 rows=4305006 row_groups=5 cols=20 schema_same=True created_by='parquet-cpp-arrow version 16.1.0'
+TOTAL size 829973299 rows 48722602 row_groups 53
+SCHEMA columns:
+0 VendorID int32 nullable=True
+1 tpep_pickup_datetime timestamp[us] nullable=True
+2 tpep_dropoff_datetime timestamp[us] nullable=True
+3 passenger_count int64 nullable=True
+4 trip_distance double nullable=True
+5 RatecodeID int64 nullable=True
+6 store_and_fwd_flag large_string nullable=True
+7 PULocationID int32 nullable=True
+8 DOLocationID int32 nullable=True
+9 payment_type int64 nullable=True
+10 fare_amount double nullable=True
+11 extra double nullable=True
+12 mta_tax double nullable=True
+13 tip_amount double nullable=True
+14 tolls_amount double nullable=True
+15 improvement_surcharge double nullable=True
+16 total_amount double nullable=True
+17 congestion_surcharge double nullable=True
+18 Airport_fee double nullable=True
+19 cbd_congestion_fee double nullable=True
+data/reference/taxi_zone_lookup.csv size=12331 sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed lines=266 mtime=2026-12-15T19:04:19.202091+00:00
+
+
+==========================================================================================
+[2] PRÉFLIGHT DU SCRIPT D'INGESTION (--preflight-only, aucune écriture HDFS)
+==========================================================================================
+
+RUN_ID run_20261225T224615Z_c78af8
+STARTED_AT 2026-12-25T22:46:15.120736+00:00
+PREFLIGHT local des 12 fichiers 2025 et du lookup...
+PREFLIGHT_OK files=12 rows=48722602 bytes=829973299 row_groups=53 schema_fingerprint=ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d lookup_rows=265
+PREFLIGHT_FILE yellow_tripdata_2025-01.parquet size=59158238 rows=3475226 row_groups=4 sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a
+PREFLIGHT_FILE yellow_tripdata_2025-02.parquet size=60343086 rows=3577543 row_groups=4 sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3
+PREFLIGHT_FILE yellow_tripdata_2025-03.parquet size=69964745 rows=4145257 row_groups=4 sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186
+PREFLIGHT_FILE yellow_tripdata_2025-04.parquet size=67352824 rows=3970553 row_groups=4 sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28
+PREFLIGHT_FILE yellow_tripdata_2025-05.parquet size=77837865 rows=4591845 row_groups=5 sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c
+PREFLIGHT_FILE yellow_tripdata_2025-06.parquet size=73542954 rows=4322960 row_groups=5 sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6
+PREFLIGHT_FILE yellow_tripdata_2025-07.parquet size=66943728 rows=3898963 row_groups=4 sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef
+PREFLIGHT_FILE yellow_tripdata_2025-08.parquet size=62293743 rows=3574091 row_groups=4 sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89
+PREFLIGHT_FILE yellow_tripdata_2025-09.parquet size=72432945 rows=4251015 row_groups=5 sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7
+PREFLIGHT_FILE yellow_tripdata_2025-10.parquet size=75267589 rows=4428699 row_groups=5 sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3
+PREFLIGHT_FILE yellow_tripdata_2025-11.parquet size=71134255 rows=4181444 row_groups=4 sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab
+PREFLIGHT_FILE yellow_tripdata_2025-12.parquet size=73701327 rows=4305006 row_groups=5 sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1
+PREFLIGHT_LOOKUP taxi_zone_lookup.csv size=12331 rows=265 sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed
+PREFLIGHT_ONLY mode: aucune écriture HDFS effectuée.
+
+
+==========================================================================================
+[3] INGESTION RÉELLE RÉUSSIE — run_20261225T225052Z_3b7f14 (log complet)
+==========================================================================================
+
+RUN_ID run_20261225T225052Z_3b7f14
+STARTED_AT 2026-12-25T22:50:52.163932+00:00
+PREFLIGHT local des 12 fichiers 2025 et du lookup...
+PREFLIGHT_OK files=12 rows=48722602 bytes=829973299 row_groups=53 schema_fingerprint=ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d lookup_rows=265
+PREFLIGHT_FILE yellow_tripdata_2025-01.parquet size=59158238 rows=3475226 row_groups=4 sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a
+PREFLIGHT_FILE yellow_tripdata_2025-02.parquet size=60343086 rows=3577543 row_groups=4 sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3
+PREFLIGHT_FILE yellow_tripdata_2025-03.parquet size=69964745 rows=4145257 row_groups=4 sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186
+PREFLIGHT_FILE yellow_tripdata_2025-04.parquet size=67352824 rows=3970553 row_groups=4 sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28
+PREFLIGHT_FILE yellow_tripdata_2025-05.parquet size=77837865 rows=4591845 row_groups=5 sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c
+PREFLIGHT_FILE yellow_tripdata_2025-06.parquet size=73542954 rows=4322960 row_groups=5 sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6
+PREFLIGHT_FILE yellow_tripdata_2025-07.parquet size=66943728 rows=3898963 row_groups=4 sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef
+PREFLIGHT_FILE yellow_tripdata_2025-08.parquet size=62293743 rows=3574091 row_groups=4 sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89
+PREFLIGHT_FILE yellow_tripdata_2025-09.parquet size=72432945 rows=4251015 row_groups=5 sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7
+PREFLIGHT_FILE yellow_tripdata_2025-10.parquet size=75267589 rows=4428699 row_groups=5 sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3
+PREFLIGHT_FILE yellow_tripdata_2025-11.parquet size=71134255 rows=4181444 row_groups=4 sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab
+PREFLIGHT_FILE yellow_tripdata_2025-12.parquet size=73701327 rows=4305006 row_groups=5 sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1
+PREFLIGHT_LOOKUP taxi_zone_lookup.csv size=12331 rows=265 sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed
+TRANSFER yellow_tripdata_2025-01.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-01.parquet size_ok=True sha_ok=True meta_ok=True rows=3475226 row_groups=4
+RESULT yellow_tripdata_2025-01.parquet action=transferred status=OK sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a transfer_s=7.453436 throughput_Bps=7937041.97 total_s=25.24847
+TRANSFER yellow_tripdata_2025-02.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-02.parquet size_ok=True sha_ok=True meta_ok=True rows=3577543 row_groups=4
+RESULT yellow_tripdata_2025-02.parquet action=transferred status=OK sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3 transfer_s=8.151167 throughput_Bps=7402999.83 total_s=21.210643
+TRANSFER yellow_tripdata_2025-03.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-03.parquet size_ok=True sha_ok=True meta_ok=True rows=4145257 row_groups=4
+RESULT yellow_tripdata_2025-03.parquet action=transferred status=OK sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186 transfer_s=5.316379 throughput_Bps=13160224.03 total_s=16.451475
+TRANSFER yellow_tripdata_2025-04.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-04.parquet size_ok=True sha_ok=True meta_ok=True rows=3970553 row_groups=4
+RESULT yellow_tripdata_2025-04.parquet action=transferred status=OK sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28 transfer_s=6.119254 throughput_Bps=11006704.51 total_s=21.93008
+TRANSFER yellow_tripdata_2025-05.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-05.parquet size_ok=True sha_ok=True meta_ok=True rows=4591845 row_groups=5
+RESULT yellow_tripdata_2025-05.parquet action=transferred status=OK sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c transfer_s=7.084448 throughput_Bps=10987146.34 total_s=17.99296
+TRANSFER yellow_tripdata_2025-06.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-06.parquet size_ok=True sha_ok=True meta_ok=True rows=4322960 row_groups=5
+RESULT yellow_tripdata_2025-06.parquet action=transferred status=OK sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6 transfer_s=6.420688 throughput_Bps=11454060.84 total_s=18.360421
+TRANSFER yellow_tripdata_2025-07.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-07.parquet size_ok=True sha_ok=True meta_ok=True rows=3898963 row_groups=4
+RESULT yellow_tripdata_2025-07.parquet action=transferred status=OK sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef transfer_s=4.943426 throughput_Bps=13541970.82 total_s=17.070737
+TRANSFER yellow_tripdata_2025-08.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-08.parquet size_ok=True sha_ok=True meta_ok=True rows=3574091 row_groups=4
+RESULT yellow_tripdata_2025-08.parquet action=transferred status=OK sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89 transfer_s=6.837121 throughput_Bps=9111107.71 total_s=21.343743
+TRANSFER yellow_tripdata_2025-09.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-09.parquet size_ok=True sha_ok=True meta_ok=True rows=4251015 row_groups=5
+RESULT yellow_tripdata_2025-09.parquet action=transferred status=OK sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7 transfer_s=7.338866 throughput_Bps=9869773.82 total_s=22.325454
+TRANSFER yellow_tripdata_2025-10.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-10.parquet size_ok=True sha_ok=True meta_ok=True rows=4428699 row_groups=5
+RESULT yellow_tripdata_2025-10.parquet action=transferred status=OK sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3 transfer_s=8.848854 throughput_Bps=8505913.7 total_s=24.574942
+TRANSFER yellow_tripdata_2025-11.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-11.parquet size_ok=True sha_ok=True meta_ok=True rows=4181444 row_groups=4
+RESULT yellow_tripdata_2025-11.parquet action=transferred status=OK sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab transfer_s=7.883045 throughput_Bps=9023702.84 total_s=23.701313
+TRANSFER yellow_tripdata_2025-12.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-12.parquet size_ok=True sha_ok=True meta_ok=True rows=4305006 row_groups=5
+RESULT yellow_tripdata_2025-12.parquet action=transferred status=OK sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1 transfer_s=7.822118 throughput_Bps=9422170.55 total_s=22.871041
+TRANSFER_LOOKUP taxi_zone_lookup.csv ...
+RESULT_LOOKUP taxi_zone_lookup.csv action=transferred status=OK sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed rows=265
+MANIFEST_HDFS /data/nyc_mobility/runs/run_20261225T225052Z_3b7f14/ingestion_manifest.json size=57153 sha256=db931c5a901a6834ab0d332854dd47ff4065bcb2df2d8116a0fd300dc30b733a upload_put_s=4.03553189199738
+SUMMARY status=SUCCEEDED outcome=LOADED files_transferred=12 files_already_present=0 rows=48722602 bytes=829973299 duration_s=424.523521 peak_rss_self_mib=57.723 peak_rss_children_mib=57.723
+FINAL_FILE 2025-01 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet size=59158238 rows=3475226 sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a status=OK
+FINAL_FILE 2025-02 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.parquet size=60343086 rows=3577543 sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3 status=OK
+FINAL_FILE 2025-03 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.parquet size=69964745 rows=4145257 sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186 status=OK
+FINAL_FILE 2025-04 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.parquet size=67352824 rows=3970553 sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28 status=OK
+FINAL_FILE 2025-05 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.parquet size=77837865 rows=4591845 sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c status=OK
+FINAL_FILE 2025-06 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.parquet size=73542954 rows=4322960 sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6 status=OK
+FINAL_FILE 2025-07 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.parquet size=66943728 rows=3898963 sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef status=OK
+FINAL_FILE 2025-08 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.parquet size=62293743 rows=3574091 sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89 status=OK
+FINAL_FILE 2025-09 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.parquet size=72432945 rows=4251015 sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7 status=OK
+FINAL_FILE 2025-10 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.parquet size=75267589 rows=4428699 sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3 status=OK
+FINAL_FILE 2025-11 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.parquet size=71134255 rows=4181444 sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab status=OK
+FINAL_FILE 2025-12 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.parquet size=73701327 rows=4305006 sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1 status=OK
+EXIT_CODE=0
+
+
+==========================================================================================
+[4] VÉRIFICATION INDÉPENDANTE (src/ingestion/verify_hdfs.py, run SUCCEEDED, 31 checks PASS)
+==========================================================================================
+
+VERIFY run_id=run_20261225T225052Z_3b7f14 manifest=/data/nyc_mobility/runs/run_20261225T225052Z_3b7f14/ingestion_manifest.json
+VERIFY manifest_status=SUCCEEDED outcome=LOADED
+CHECK manifest_required_fields PASS
+CHECK manifest_status_accepted PASS SUCCEEDED
+CHECK manifest_config_hash PASS
+CHECK manifest_files_12 PASS 12
+CHECK manifest_source_names_exact PASS
+CHECK manifest_no_duplicate_paths PASS
+CHECK manifest_no_errors PASS []
+CHECK manifest_reference_present PASS
+CHECK hdfs_raw_exactly_12_expected_files PASS count=12
+CHECK hdfs_reference_lookup_exact PASS ['/data/nyc_mobility/reference/taxi_zone_lookup/taxi_zone_lookup.csv']
+CHECK hdfs_no_tmp_or_partial_residuals PASS none
+CHECK hdfs_manifest_exists PASS /data/nyc_mobility/runs/run_20261225T225052Z_3b7f14/ingestion_manifest.json
+CHECK file_2025-01_all_checks PASS sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a
+FILE 2025-01 source_name=yellow_tripdata_2025-01.parquet exists=PASS size=59158238 rows=3475226 row_groups=4 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a status=OK
+CHECK file_2025-02_all_checks PASS sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3
+FILE 2025-02 source_name=yellow_tripdata_2025-02.parquet exists=PASS size=60343086 rows=3577543 row_groups=4 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3 status=OK
+CHECK file_2025-03_all_checks PASS sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186
+FILE 2025-03 source_name=yellow_tripdata_2025-03.parquet exists=PASS size=69964745 rows=4145257 row_groups=4 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186 status=OK
+CHECK file_2025-04_all_checks PASS sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28
+FILE 2025-04 source_name=yellow_tripdata_2025-04.parquet exists=PASS size=67352824 rows=3970553 row_groups=4 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28 status=OK
+CHECK file_2025-05_all_checks PASS sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c
+FILE 2025-05 source_name=yellow_tripdata_2025-05.parquet exists=PASS size=77837865 rows=4591845 row_groups=5 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c status=OK
+CHECK file_2025-06_all_checks PASS sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6
+FILE 2025-06 source_name=yellow_tripdata_2025-06.parquet exists=PASS size=73542954 rows=4322960 row_groups=5 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6 status=OK
+CHECK file_2025-07_all_checks PASS sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef
+FILE 2025-07 source_name=yellow_tripdata_2025-07.parquet exists=PASS size=66943728 rows=3898963 row_groups=4 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef status=OK
+CHECK file_2025-08_all_checks PASS sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89
+FILE 2025-08 source_name=yellow_tripdata_2025-08.parquet exists=PASS size=62293743 rows=3574091 row_groups=4 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89 status=OK
+CHECK file_2025-09_all_checks PASS sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7
+FILE 2025-09 source_name=yellow_tripdata_2025-09.parquet exists=PASS size=72432945 rows=4251015 row_groups=5 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7 status=OK
+CHECK file_2025-10_all_checks PASS sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3
+FILE 2025-10 source_name=yellow_tripdata_2025-10.parquet exists=PASS size=75267589 rows=4428699 row_groups=5 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3 status=OK
+CHECK file_2025-11_all_checks PASS sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab
+FILE 2025-11 source_name=yellow_tripdata_2025-11.parquet exists=PASS size=71134255 rows=4181444 row_groups=4 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab status=OK
+CHECK file_2025-12_all_checks PASS sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1
+FILE 2025-12 source_name=yellow_tripdata_2025-12.parquet exists=PASS size=73701327 rows=4305006 row_groups=5 sha256_match=PASS parquet_metadata_match=PASS source_unchanged=PASS sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1 status=OK
+CHECK lookup_all_checks PASS sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed
+LOOKUP source_name=taxi_zone_lookup.csv size=12331 rows=265 sha256_match=PASS source_unchanged=PASS sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed status=OK
+CHECK files_verified_12 PASS
+CHECK total_rows_48722602 PASS 48722602
+CHECK total_bytes_829973299 PASS 829973299
+CHECK total_row_groups_53 PASS 53
+CHECK all_schemas_identical PASS ['ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d']
+CHECK manifest_totals_match_hdfs PASS manifest_files=12 manifest_rows=48722602 manifest_bytes=829973299
+TOTAL files=12 rows=48722602 bytes=829973299 row_groups=53 lookup_rows=265 duration_s=110.613982
+RESULT PASS checks_passed=31 checks_failed=0
+EXIT_CODE=0
+
+
+==========================================================================================
+[5] IDEMPOTENCE — SECONDE EXÉCUTION (run_20261225T230044Z_d1875a, aucun écrasement)
+==========================================================================================
+
+RUN_ID run_20261225T230044Z_d1875a
+STARTED_AT 2026-12-25T23:00:44.019233+00:00
+PREFLIGHT local des 12 fichiers 2025 et du lookup...
+PREFLIGHT_OK files=12 rows=48722602 bytes=829973299 row_groups=53 schema_fingerprint=ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d lookup_rows=265
+PREFLIGHT_FILE yellow_tripdata_2025-01.parquet size=59158238 rows=3475226 row_groups=4 sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a
+PREFLIGHT_FILE yellow_tripdata_2025-02.parquet size=60343086 rows=3577543 row_groups=4 sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3
+PREFLIGHT_FILE yellow_tripdata_2025-03.parquet size=69964745 rows=4145257 row_groups=4 sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186
+PREFLIGHT_FILE yellow_tripdata_2025-04.parquet size=67352824 rows=3970553 row_groups=4 sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28
+PREFLIGHT_FILE yellow_tripdata_2025-05.parquet size=77837865 rows=4591845 row_groups=5 sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c
+PREFLIGHT_FILE yellow_tripdata_2025-06.parquet size=73542954 rows=4322960 row_groups=5 sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6
+PREFLIGHT_FILE yellow_tripdata_2025-07.parquet size=66943728 rows=3898963 row_groups=4 sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef
+PREFLIGHT_FILE yellow_tripdata_2025-08.parquet size=62293743 rows=3574091 row_groups=4 sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89
+PREFLIGHT_FILE yellow_tripdata_2025-09.parquet size=72432945 rows=4251015 row_groups=5 sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7
+PREFLIGHT_FILE yellow_tripdata_2025-10.parquet size=75267589 rows=4428699 row_groups=5 sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3
+PREFLIGHT_FILE yellow_tripdata_2025-11.parquet size=71134255 rows=4181444 row_groups=4 sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab
+PREFLIGHT_FILE yellow_tripdata_2025-12.parquet size=73701327 rows=4305006 row_groups=5 sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1
+PREFLIGHT_LOOKUP taxi_zone_lookup.csv size=12331 rows=265 sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed
+EXISTING_CHECK yellow_tripdata_2025-01.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-01.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-02.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-02.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-03.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-03.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-04.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-04.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-05.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-05.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-06.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-06.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-07.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-07.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-08.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-08.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-09.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-09.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-10.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-10.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-11.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-11.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK yellow_tripdata_2025-12.parquet présent dans HDFS, vérification...
+EXISTING_OK yellow_tripdata_2025-12.parquet identique à la source, aucun écrasement.
+EXISTING_CHECK taxi_zone_lookup.csv présent dans HDFS, vérification...
+EXISTING_OK taxi_zone_lookup.csv identique à la source, aucun écrasement.
+RESULT yellow_tripdata_2025-01.parquet action=already_present status=OK sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a rows=3475226
+RESULT yellow_tripdata_2025-02.parquet action=already_present status=OK sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3 rows=3577543
+RESULT yellow_tripdata_2025-03.parquet action=already_present status=OK sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186 rows=4145257
+RESULT yellow_tripdata_2025-04.parquet action=already_present status=OK sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28 rows=3970553
+RESULT yellow_tripdata_2025-05.parquet action=already_present status=OK sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c rows=4591845
+RESULT yellow_tripdata_2025-06.parquet action=already_present status=OK sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6 rows=4322960
+RESULT yellow_tripdata_2025-07.parquet action=already_present status=OK sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef rows=3898963
+RESULT yellow_tripdata_2025-08.parquet action=already_present status=OK sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89 rows=3574091
+RESULT yellow_tripdata_2025-09.parquet action=already_present status=OK sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7 rows=4251015
+RESULT yellow_tripdata_2025-10.parquet action=already_present status=OK sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3 rows=4428699
+RESULT yellow_tripdata_2025-11.parquet action=already_present status=OK sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab rows=4181444
+RESULT yellow_tripdata_2025-12.parquet action=already_present status=OK sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1 rows=4305006
+RESULT_LOOKUP taxi_zone_lookup.csv action=already_present status=OK sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed rows=265
+MANIFEST_HDFS /data/nyc_mobility/runs/run_20261225T230044Z_d1875a/ingestion_manifest.json size=56921 sha256=6e78c237bcd35f35e0eabad17380bc74ea94e982a5360ad83db3ed5869747c73 upload_put_s=7.805166062993521
+SUMMARY status=ALREADY_INGESTED outcome=ALREADY_INGESTED files_transferred=0 files_already_present=12 rows=48722602 bytes=829973299 duration_s=89.81778 peak_rss_self_mib=57.297 peak_rss_children_mib=57.297
+FINAL_FILE 2025-01 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet size=59158238 rows=3475226 sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a status=OK
+FINAL_FILE 2025-02 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.parquet size=60343086 rows=3577543 sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3 status=OK
+FINAL_FILE 2025-03 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.parquet size=69964745 rows=4145257 sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186 status=OK
+FINAL_FILE 2025-04 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.parquet size=67352824 rows=3970553 sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28 status=OK
+FINAL_FILE 2025-05 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.parquet size=77837865 rows=4591845 sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c status=OK
+FINAL_FILE 2025-06 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.parquet size=73542954 rows=4322960 sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6 status=OK
+FINAL_FILE 2025-07 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.parquet size=66943728 rows=3898963 sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef status=OK
+FINAL_FILE 2025-08 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.parquet size=62293743 rows=3574091 sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89 status=OK
+FINAL_FILE 2025-09 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.parquet size=72432945 rows=4251015 sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7 status=OK
+FINAL_FILE 2025-10 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.parquet size=75267589 rows=4428699 sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3 status=OK
+FINAL_FILE 2025-11 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.parquet size=71134255 rows=4181444 sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab status=OK
+FINAL_FILE 2025-12 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.parquet size=73701327 rows=4305006 sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1 status=OK
+EXIT_CODE=0
+
+
+==========================================================================================
+[5b] CONTRÔLE MTIMES HDFS AVANT/APRÈS SECONDE EXÉCUTION (aucun fichier brut réécrit)
+==========================================================================================
+
+MTIMES_UNCHANGED True
+files_before=12 files_after=12
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet mtime_before=1798239210530 mtime_after=1798239210530 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.parquet mtime_before=1798239236810 mtime_after=1798239236810 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.parquet mtime_before=1798239254859 mtime_after=1798239254859 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.parquet mtime_before=1798239272213 mtime_after=1798239272213 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.parquet mtime_before=1798239294988 mtime_after=1798239294988 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.parquet mtime_before=1798239312336 mtime_after=1798239312336 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.parquet mtime_before=1798239329166 mtime_after=1798239329166 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.parquet mtime_before=1798239348190 mtime_after=1798239348190 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.parquet mtime_before=1798239369973 mtime_after=1798239369973 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.parquet mtime_before=1798239393995 mtime_after=1798239393995 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.parquet mtime_before=1798239417607 mtime_after=1798239417607 unchanged=True
+/data/nyc_mobility/raw/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.parquet mtime_before=1798239441200 mtime_after=1798239441200 unchanged=True
+
+
+==========================================================================================
+[6] TEST DE REFUS D'ÉCRASEMENT (conflit sur HDFS temporaire /tmp/mission004-conflict-test, nettoyé)
+==========================================================================================
+
+CONFLICT_TEST_EXIT=1
+ERROR OverwriteConflictError: Conflit dans raw/: /tmp/mission004-conflict-test/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet existe déjà et diffère de la source (taille, SHA-256). Aucun écrasement autorisé.
+FAILED_MANIFEST_HDFS /tmp/mission004-conflict-test/runs/conflict_test/ingestion_manifest.json status=FAILED sha256=550e237ec740b763c516a07156bef8cf749ee5025c82740bbbf717cb75aa3b65
+RUN_ID conflict_test
+PREFLIGHT_OK files=12 rows=48722602 bytes=829973299 row_groups=53 schema_fingerprint=ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d lookup_rows=265
+EXISTING_CHECK yellow_tripdata_2025-01.parquet présent dans HDFS, vérification...
+DIAGNOSTIC: OverwriteConflictError avant tout transfert; aucun écrasement; manifeste FAILED=run conflict_test.
+
+
+==========================================================================================
+[7] TENTATIVE RÉELLE INITIALE ÉCHOUÉE — run_20261225T224900Z_94f26c
+==========================================================================================
+
+status=FAILED outcome=FAILED duration_s=43.786842
+errors=[
+  {
+    "type": "HdfsError",
+    "message": "hdfs dfs -mv /data/nyc_mobility/runs/run_20261225T224900Z_94f26c/tmp_ingestion/yellow_tripdata_2025-01.parquet /data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet échoué :\nmv: `/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet': No such file or directory: `hdfs://localhost:9000/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet'"
+  }
+]
+Aucun fichier publié dans raw/reference; répertoire tmp_ingestion nettoyé; cause: répertoires parents HDFS non créés avant -mv; corrigé puis relancé.
+
+
+==========================================================================================
+[8] T019a — JOB PILOTE WORDCOUNT JAVA (compilation, YARN, HDFS)
+==========================================================================================
+
+Build initial hors-ligne échoué (snappy-java:1.1.10.4 absent du cache local), résolu par résolution Maven en ligne (2,1 Mo téléchargés depuis Maven Central), puis build réussi.
+
+--- Build (extrait) ---
+[INFO] Building nyc-mobility-wordcount 0.1.0
+[INFO] BUILD FAILURE
+[INFO] Total time:  2.319 s
+
+--- Exécution YARN/HDFS (log complet) ---
+=== COMMAND: hadoop jar /tmp/nyc-mobility-wordcount.jar org.nycmobility.WordCount /data/nyc_mobility/validation/wordcount/input /data/nyc_mobility/validation/wordcount/output ===
+2026-12-25 23:04:42 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at localhost/127.0.0.1:8032
+2026-12-25 23:04:42 WARN  JobResourceUploader:149 - Hadoop command-line option parsing not performed. Implement the Tool interface and execute your application with ToolRunner to remedy this.
+2026-12-25 23:04:42 INFO  JobResourceUploader:907 - Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/ubuntu/.staging/job_1798188482141_0008
+2026-12-25 23:04:43 INFO  FileInputFormat:303 - Total input files to process : 1
+2026-12-25 23:04:43 INFO  JobSubmitter:203 - number of splits:1
+2026-12-25 23:04:43 INFO  JobSubmitter:299 - Submitting tokens for job: job_1798188482141_0008
+2026-12-25 23:04:43 INFO  JobSubmitter:300 - Executing with tokens: []
+2026-12-25 23:04:44 INFO  Configuration:2885 - resource-types.xml not found
+2026-12-25 23:04:44 INFO  ResourceUtils:476 - Unable to find 'resource-types.xml'.
+2026-12-25 23:04:44 INFO  YarnClientImpl:356 - Submitted application application_1798188482141_0008
+2026-12-25 23:04:44 INFO  Job:1681 - The url to track the job: http://90ab742d606a:8088/proxy/application_1798188482141_0008/
+2026-12-25 23:04:44 INFO  Job:1726 - Running job: job_1798188482141_0008
+2026-12-25 23:04:53 INFO  Job:1747 - Job job_1798188482141_0008 running in uber mode : false
+2026-12-25 23:04:53 INFO  Job:1754 -  map 0% reduce 0%
+2026-12-25 23:05:01 INFO  Job:1754 -  map 100% reduce 0%
+2026-12-25 23:05:09 INFO  Job:1754 -  map 100% reduce 100%
+2026-12-25 23:05:10 INFO  Job:1765 - Job job_1798188482141_0008 completed successfully
+2026-12-25 23:05:10 INFO  Job:1772 - Counters: 54
+	File System Counters
+		FILE: Number of bytes read=109
+		FILE: Number of bytes written=636147
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=238
+		HDFS: Number of bytes written=71
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Launched reduce tasks=1
+		Data-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=5464
+		Total time spent by all reduces in occupied slots (ms)=5958
+		Total time spent by all map tasks (ms)=5464
+		Total time spent by all reduce tasks (ms)=5958
+		Total vcore-milliseconds taken by all map tasks=5464
+		Total vcore-milliseconds taken by all reduce tasks=5958
+		Total megabyte-milliseconds taken by all map tasks=5595136
+		Total megabyte-milliseconds taken by all reduce tasks=6100992
+	Map-Reduce Framework
+		Map input records=4
+		Map output records=14
+		Map output bytes=152
+		Map output materialized bytes=109
+		Input split bytes=142
+		Combine input records=14
+		Combine output records=8
+		Reduce input groups=8
+		Reduce shuffle bytes=109
+		Reduce input records=8
+		Reduce output records=8
+		Spilled Records=16
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=99
+		CPU time spent (ms)=3390
+		Physical memory (bytes) snapshot=476336128
+		Virtual memory (bytes) snapshot=5505974272
+		Total committed heap usage (bytes)=261095424
+		Peak Map Physical memory (bytes)=267165696
+		Peak Map Virtual memory (bytes)=2750435328
+		Peak Reduce Physical memory (bytes)=209170432
+		Peak Reduce Virtual memory (bytes)=2755538944
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=96
+	File Output Format Counters 
+		Bytes Written=71
+HADOOP_JAR_EXIT=0
+=== HDFS OUTPUT LIST ===
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:04 /data/nyc_mobility/validation/wordcount/input
+-rw-r--r--   1 ubuntu supergroup         96 2026-12-25 23:04 /data/nyc_mobility/validation/wordcount/input/corpus.txt
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output
+-rw-r--r--   1 ubuntu supergroup          0 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output/_SUCCESS
+-rw-r--r--   1 ubuntu supergroup         71 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output/part-r-00000
+=== HDFS OUTPUT CAT ===
+hadoop	4
+hdfs	2
+java	1
+mapreduce	2
+mobility	1
+nyc	1
+wordcount	1
+yarn	2
+
+
+--- Statut YARN et hashes (log complet) ---
+=== YARN APPLICATION STATUS ===
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+2026-12-25 23:05:30 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at localhost/127.0.0.1:8032
+2026-12-25 23:05:31 INFO  Configuration:2885 - resource-types.xml not found
+2026-12-25 23:05:31 INFO  ResourceUtils:476 - Unable to find 'resource-types.xml'.
+Application Report : 
+	Application-Id : application_1798188482141_0008
+	Application-Name : nyc-mobility wordcount pilot (T019a)
+	Application-Type : MAPREDUCE
+	User : ubuntu
+	Queue : root.default
+	Application Priority : 0
+	Start-Time : 1798239884165
+	Finish-Time : 1798239908330
+	Progress : 100%
+	State : FINISHED
+	Final-State : SUCCEEDED
+	Tracking-URL : http://90ab742d606a:19888/jobhistory/job/job_1798188482141_0008
+	RPC Port : 40717
+	AM Host : 90ab742d606a
+	Aggregate Resource Allocation : 78441 MB-seconds, 44 vcore-seconds
+	Aggregate Resource Preempted : 0 MB-seconds, 0 vcore-seconds
+	Log Aggregation Status : DISABLED
+	Diagnostics : 
+	Unmanaged Application : false
+	Application Node Label Expression : <Not set>
+	AM container Node Label Expression : <DEFAULT_PARTITION>
+	TimeoutType : LIFETIME	ExpiryTime : UNLIMITED	RemainingTime : -1seconds
+
+=== HDFS CORPUS HASH ===
+4a61d75b5792e8c6215a29c458cd7b1af4ea0e433cfa8c78a29158d701aa175a  -
+=== LOCAL CORPUS HASH ===
+4a61d75b5792e8c6215a29c458cd7b1af4ea0e433cfa8c78a29158d701aa175a  poc/wordcount/corpus.txt
+=== OUTPUT SHA ===
+3cd044dc13ec259a6cad161614a11b7fc606b8a046f07fd13320075d7456044c  -
+=== JAR IN CONTAINER ===
+b1f402e1d55f9c472b4f8ee59c5309bf5af6955271b6b63de0a5dc4f4ba9e008  /tmp/nyc-mobility-wordcount.jar
+=== HDFS VALIDATION TREE ===
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:04 /data/nyc_mobility/validation/wordcount
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:04 /data/nyc_mobility/validation/wordcount/input
+-rw-r--r--   1 ubuntu supergroup         96 2026-12-25 23:04 /data/nyc_mobility/validation/wordcount/input/corpus.txt
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output
+-rw-r--r--   1 ubuntu supergroup          0 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output/_SUCCESS
+-rw-r--r--   1 ubuntu supergroup         71 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output/part-r-00000
+
+
+==========================================================================================
+[9] ÉTAT FINAL HDFS, SERVICES, FSCK, RESSOURCES (snapshot)
+==========================================================================================
+
+=== DATE ===
+2026-12-25T23:06:28Z
+=== HDFS TREE /data/nyc_mobility ===
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:51 /data/nyc_mobility/raw
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:51 /data/nyc_mobility/raw/yellow_taxi
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:53 /data/nyc_mobility/raw/yellow_taxi/year=2025
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:53 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=01
+-rw-r--r--   1 ubuntu supergroup   59158238 2026-12-25 22:53 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:54 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=02
+-rw-r--r--   1 ubuntu supergroup   60343086 2026-12-25 22:53 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:54 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=03
+-rw-r--r--   1 ubuntu supergroup   69964745 2026-12-25 22:54 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:54 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=04
+-rw-r--r--   1 ubuntu supergroup   67352824 2026-12-25 22:54 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:55 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=05
+-rw-r--r--   1 ubuntu supergroup   77837865 2026-12-25 22:54 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:55 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=06
+-rw-r--r--   1 ubuntu supergroup   73542954 2026-12-25 22:55 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:55 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=07
+-rw-r--r--   1 ubuntu supergroup   66943728 2026-12-25 22:55 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:56 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=08
+-rw-r--r--   1 ubuntu supergroup   62293743 2026-12-25 22:55 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:56 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=09
+-rw-r--r--   1 ubuntu supergroup   72432945 2026-12-25 22:56 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:56 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=10
+-rw-r--r--   1 ubuntu supergroup   75267589 2026-12-25 22:56 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:57 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=11
+-rw-r--r--   1 ubuntu supergroup   71134255 2026-12-25 22:56 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:57 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=12
+-rw-r--r--   1 ubuntu supergroup   73701327 2026-12-25 22:57 /data/nyc_mobility/raw/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.parquet
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:53 /data/nyc_mobility/reference
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:57 /data/nyc_mobility/reference/taxi_zone_lookup
+-rw-r--r--   1 ubuntu supergroup      12331 2026-12-25 22:57 /data/nyc_mobility/reference/taxi_zone_lookup/taxi_zone_lookup.csv
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:02 /data/nyc_mobility/runs
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:50 /data/nyc_mobility/runs/run_20261225T224900Z_94f26c
+-rw-r--r--   1 ubuntu supergroup      43394 2026-12-25 22:50 /data/nyc_mobility/runs/run_20261225T224900Z_94f26c/ingestion_manifest.json
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 22:58 /data/nyc_mobility/runs/run_20261225T225052Z_3b7f14
+-rw-r--r--   1 ubuntu supergroup      57153 2026-12-25 22:58 /data/nyc_mobility/runs/run_20261225T225052Z_3b7f14/ingestion_manifest.json
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:02 /data/nyc_mobility/runs/run_20261225T230044Z_d1875a
+-rw-r--r--   1 ubuntu supergroup      56921 2026-12-25 23:02 /data/nyc_mobility/runs/run_20261225T230044Z_d1875a/ingestion_manifest.json
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:04 /data/nyc_mobility/validation
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:04 /data/nyc_mobility/validation/wordcount
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:04 /data/nyc_mobility/validation/wordcount/input
+-rw-r--r--   1 ubuntu supergroup         96 2026-12-25 23:04 /data/nyc_mobility/validation/wordcount/input/corpus.txt
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output
+-rw-r--r--   1 ubuntu supergroup          0 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output/_SUCCESS
+-rw-r--r--   1 ubuntu supergroup         71 2026-12-25 23:05 /data/nyc_mobility/validation/wordcount/output/part-r-00000
+=== HDFS DU ===
+791.5 M  791.5 M  /data/nyc_mobility/raw/yellow_taxi/year=2025
+12.0 K   12.0 K   /data/nyc_mobility/reference/taxi_zone_lookup
+153.8 K  153.8 K  /data/nyc_mobility/runs
+=== HDFS DF ===
+Filesystem                Size     Used  Available  Use%
+hdfs://localhost:9000  236.5 G  800.6 M    122.5 G    0%
+=== HDFS FSCK ===
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Fri Dec 25 23:06:45 UTC 2026 in 27 milliseconds
+
+
+The filesystem under path '/data/nyc_mobility/raw/yellow_taxi/year=2025' is HEALTHY
+=== HDFS TEMP RESIDUAL CHECK ===
+none
+=== CONTAINER TEMP CHECK ===
+done
+=== CONTAINERS ===
+NAMES                  STATUS                  PORTS
+nyc-mobility-hadoop    Up 14 hours (healthy)   127.0.0.1:8042->8042/tcp, 127.0.0.1:8088->8088/tcp, 127.0.0.1:9864->9864/tcp, 127.0.0.1:9870->9870/tcp
+nyc-mobility-redis     Up 14 hours (healthy)   127.0.0.1:6379->6379/tcp
+nyc-mobility-mongodb   Up 14 hours (healthy)   127.0.0.1:27017->27017/tcp
+=== YARN METRICS ===
+{"clusterMetrics":{"appsSubmitted":8,"appsCompleted":8,"appsPending":0,"appsRunning":0,"appsFailed":0,"appsKilled":0,"reservedMB":0,"availableMB":4096,"allocatedMB":0,"pendingMB":0,"reservedVirtualCores":0,"availableVirtualCores":2,"allocatedVirtualCores":0,"pendingVirtualCores":0,"containersAllocated":0,"containersReserved":0,"containersPending":0,"totalMB":4096,"utilizedMB":0,"totalVirtualCores":2,"utilizedVirtualCores":1,"utilizedMBPercent":65,"utilizedVirtualCoresPercent":50,"rmSchedulerBusyPercent":0,"totalNodes":1,"lostNodes":0,"unhealthyNodes":0,"decommissioningNodes":0,"decommissionedNodes":0,"rebootedNodes":0,"activeNodes":1,"shutdownNodes":0,"containerAssignedPerSecond":0,"totalUsedResourcesAcrossPartition":{"memory":0,"vCores":0,"resourceInformations":{"resourceInformation":[{"maximumAllocation":9223372036854775807,"minimumAllocation":0,"name":"memory-mb","resourceType":"COUNTABLE","units":"Mi","value":0},{"maximumAllocation":9223372036854775807,"minimumAllocation":0,"name":"vcores","resourceType":"COUNTABLE","units":"","value":0}]}},"totalClusterResourcesAcrossPartition":{"memory":4096,"vCores":2,"resourceInformations":{"resourceInformation":[{"maximumAllocation":9223372036854775807,"minimumAllocation":0,"name":"memory-mb","resourceType":"COUNTABLE","units":"Mi","value":4096},{"maximumAllocation":9223372036854775807,"minimumAllocation":0,"name":"vcores","resourceType":"COUNTABLE","units":"","value":2}]}},"totalReservedResourcesAcrossPartition":{"memory":0,"vCores":0,"resourceInformations":{"resourceInformation":[{"maximumAllocation":9223372036854775807,"minimumAllocation":0,"name":"memory-mb","resourceType":"COUNTABLE","units":"Mi","value":0},{"maximumAllocation":9223372036854775807,"minimumAllocation":0,"name":"vcores","resourceType":"COUNTABLE","units":"","value":0}]}},"totalAllocatedContainersAcrossPartition":0,"crossPartitionMetricsAvailable":true,"rmEventQueueSize":0,"schedulerEventQueueSize":0}}
+=== DOCKER STATS (snapshot) ===
+NAME                   CPU %     MEM USAGE / LIMIT   MEM %
+nyc-mobility-hadoop    2.75%     838.5MiB / 8GiB     10.24%
+nyc-mobility-mongodb   0.62%     108.3MiB / 2GiB     5.29%
+nyc-mobility-redis     0.22%     1.543MiB / 512MiB   0.30%
+
+
+==========================================================================================
+[10] MANIFESTES HDFS ET EMPREINTES
+==========================================================================================
+
+run_20261225T224900Z_94f26c [FAILED]          /data/nyc_mobility/runs/run_20261225T224900Z_94f26c/ingestion_manifest.json  sha256=8e815204c7ca34ae07f045fb6dd4c8614b7f5bfb05685c3fe9f355c5c07cfb31
+run_20261225T225052Z_3b7f14 [SUCCEEDED, LOADED] /data/nyc_mobility/runs/run_20261225T225052Z_3b7f14/ingestion_manifest.json sha256=db931c5a901a6834ab0d332854dd47ff4065bcb2df2d8116a0fd300dc30b733a
+run_20261225T230044Z_d1875a [ALREADY_INGESTED] /data/nyc_mobility/runs/run_20261225T230044Z_d1875a/ingestion_manifest.json sha256=6e78c237bcd35f35e0eabad17380bc74ea94e982a5360ad83db3ed5869747c73
+Schema fingerprint variante C (12 fichiers) : ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d
+SHA-256 livre lookup : 1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed
+SHA-256 jar WordCount : b1f402e1d55f9c472b4f8ee59c5309bf5af6955271b6b63de0a5dc4f4ba9e008
+SHA-256 corpus WordCount (local = HDFS) : 4a61d75b5792e8c6215a29c458cd7b1af4ea0e433cfa8c78a29158d701aa175a
+SHA-256 sortie WordCount part-r-00000 : 3cd044dc13ec259a6cad161614a11b7fc606b8a046f07fd13320075d7456044c
+

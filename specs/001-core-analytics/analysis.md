@@ -77,11 +77,12 @@ Initialement sans tâche dédiée. **Remédiation :** T087 en Phase 7, complét�
 - **Services et collection** : `performance_hourly_zone` reste le nom canonique unique ; vérifié dans docs, ADR, contrats, diagrammes et data-model.
 - **D-01 à D-16** : aucun identifiant dupliqué ; registre structuré dans `docs/10-open-decisions-and-risks.md`.
 - Aucun marqueur `[NEEDS CLARIFICATION]` dans la spec ; les inconnues sont des décisions nommées.
-- Les tâches d'implémentation restent non cochées ; seules les tâches documentaires réellement réalisées sont cochées.
+- Les tâches d'implémentation ne sont cochées que lorsqu'elles sont réellement exécutées et vérifiées (Mission 004 : T019a, T022, T023) ; les autres restent non cochées.
 - **T019** restaurée dans la séquence T018 → T020 (décision D-13 après benchmark) ; le saut de numérotation est corrigé.
 
 ## Constats de la révision du 2026-12-22
 - **D-01 tranchée** : périmètre **2025 uniquement** (12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C) ; 2022–2024 différé. Spec, plan, tasks, research, quickstart, data-model, docs et diagrammes répercutés.
 - **Profilage complet 2025** exécuté le 2026-12-22 (`reports/data-profile-2026-12-22.md`) ; T011 et V-02 mis à jour.
-- **Job pilote WordCount Java** ajouté (FR-023, SC-011, T019a, ADR-004, ADR-009, `docs/05`, `docs/13`, `docs/12`) : validation Java/YARN/HDFS uniquement, distinct des agrégats Streaming ; non implémenté/compilé/exécuté.
+- **Job pilote WordCount Java** ajouté (FR-023, SC-011, T019a, ADR-004, ADR-009, `docs/05`, `docs/13`, `docs/12`) : validation Java/YARN/HDFS uniquement, distinct des agrégats Streaming ; implémenté, compilé et exécuté le 2026-12-25 (Mission 004, `application_1798188482141_0008` `SUCCEEDED`).
+- **Mission 004 (2026-12-25)** : ingestion HDFS des 12 fichiers 2025 + lookup et job pilote WordCount Java réalisés/vérifiés ; T022, T023 et T019a cochées, T021 partiel ; preuves `reports/evidence/mission004_hdfs_ingestion_2025.txt`, rapport `docs/reviews/mission004-hdfs-ingestion-report.md`.
 - **Convention de nommage projet** `nyc-mobility-*` (images/conteneurs cibles, non construits/tagués) répercutée ; distinction maintenue entre bases locales inspectées et tags projet cibles.

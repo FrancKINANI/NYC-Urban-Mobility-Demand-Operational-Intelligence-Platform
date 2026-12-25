@@ -1,9 +1,9 @@
 # ADR-004 — Conception des traitements Hadoop MapReduce / Streaming
 
 - **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-25 : étude et PoC de lecture Parquet Mission 002)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-25 : étude et PoC de lecture Parquet Mission 002 ; révisé le 2026-12-25 : architecture complète du pipeline Mission 003 ; révisé le 2026-12-25 : ingestion HDFS 2025 et WordCount Java T019a exécutés, Mission 004)
 - **Décisions liées :** D-03 (architecture des jobs), D-07 (grain/médiane), D-13 (format d'échange)
-- **Étude liée :** `docs/reviews/parquet-hadoop-ingestion-study.md` ; preuves `reports/evidence/mission002_parquet_poc_2026-12-25.txt` ; code `poc/parquet-hadoop/`
+- **Étude liée :** `docs/reviews/parquet-hadoop-ingestion-study.md` ; `docs/14-analytical-pipeline-architecture.md` ; preuves `reports/evidence/mission002_parquet_poc_2026-12-25.txt` ; code `poc/parquet-hadoop/`
 
 ## Contexte
 
@@ -13,7 +13,9 @@ De plus, les sources sont au format **Parquet** : Hadoop Streaming standard lit 
 
 Le barème exact du professeur n'est pas connu à ce jour ; aucune contrainte pédagogique ne doit être inventée.
 
-Le porteur a acté le 2026-12-22 deux éléments : le périmètre de travail est **2025 uniquement** (D-01, 12 fichiers, 48 722 602 lignes, variante C) et un **job pilote WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) est prévu pour valider Java/YARN/HDFS. Ce job pilote est technique, non analytique, et distinct des agrégats Streaming ; il n'est ni implémenté, ni compilé, ni exécuté.
+Le porteur a acté le 2026-12-22 deux éléments : le périmètre de travail est **2025 uniquement** (D-01, 12 fichiers, 48 722 602 lignes, variante C) et un **job pilote WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) est prévu pour valider Java/YARN/HDFS. Ce job pilote est technique, non analytique, et distinct des agrégats Streaming ; **implémenté, compilé et exécuté avec succès sur YARN/HDFS le 2026-12-25 (Mission 004, T019a, `application_1798188482141_0008` `SUCCEEDED`, sortie conforme ; preuves `reports/evidence/mission004_hdfs_ingestion_2025.txt` §7)**.
+
+**Mise à jour Mission 003 (2026-12-25, aucune décision tranchée).** L'étude d'architecture complète `docs/14-analytical-pipeline-architecture.md` formalise les étapes A–F et recommande, sous réserve de validation humaine : préparation/qualité Python/PyArrow par lots séparée des jobs analytiques (`clean/` unique entrée de C) ; conservation de l'architecture candidate Job A Demande+Performance / Job B OD (ou composite à clés préfixées si contrainte) ; Option A Java MapReduce natif si Java est accepté, sinon Option B avec TSV après `clean/` ; aucun nombre de mappers/reducers figé avant mesures ; publication MongoDB validée/idempotente/versionnée et Redis non critique. Le présent ADR reste `Proposed`, D-03/D-13 restent ouvertes, aucune implémentation n'a été réalisée.
 
 **Mise à jour Mission 002 (2026-12-25, aucune décision tranchée).** L'étude comparative et le PoC de lecture ont été réalisés : l'Option A (Java MapReduce natif `ParquetInputFormat`/`GroupReadSupport`, `parquet-hadoop 1.15.2`) a lu avec succès sur YARN/Hadoop 3.5.0 une fixture synthétique de 120 lignes et un échantillon réel limité de 100 000 lignes (NULL, timestamps micros et 400 000 doubles vérifiés bit à bit ; projection 11/20 colonnes = -9,4 % d'octets lus) ; l'Option B (conversion préalable) mesurée sur 100 000 lignes produit 6,03× (CSV), 6,10× (TSV) ou 23,31× (JSONL) le volume Parquet, avec round-trip exact sous conventions explicites. L'Option A est techniquement validée et recommandée si les traitements MapReduce passent en Java ; l'Option B reste nécessaire si Hadoop Streaming/Python est conservé (TSV recommandé parmi les formats mesurés). **D-03, D-13 et le présent ADR restent ouverts/`Proposed`** en attendant la validation humaine et la clarification de la contrainte pédagogique.
 
@@ -61,4 +63,4 @@ Le porteur a acté le 2026-12-22 deux éléments : le périmètre de travail est
 
 ## Questions ouvertes
 
-D-03 (architecture finale après profilage/barème et clarification Streaming vs Java MapReduce), D-07 (grain OD/médiane), D-13 (format d'échange ; benchmark Mission 002 partiel réalisé, validation humaine requise), D-02/D-04 (ressources Docker/HDFS).
+D-03 (architecture finale après profilage/barème et clarification Streaming vs Java MapReduce ; recommandations RD-01 à RD-04 de `docs/14` §12 à valider), D-07 (grain OD/médiane), D-13 (format d'échange ; benchmark Mission 002 partiel réalisé, validation humaine requise), D-02/D-04 (ressources Docker/HDFS).
