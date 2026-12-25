@@ -1,117 +1,318 @@
-# NYC Urban Mobility Demand & Operational Intelligence Platform
+# NYC Urban Mobility Intelligence
 
-Projet **Big Data et Bases de Données NoSQL** — cadrage, conception et spécifications.
+**Plateforme Big Data de mesure, d'analyse et de prévision de la demande observée de taxis à New York**
 
-## Vision
+[![Statut](https://img.shields.io/badge/status-en%20développement-orange)](#etat-du-projet)
+[![Périmètre](https://img.shields.io/badge/data-2025-blue)](#perimetre-des-donnees)
+[![Stack Docker](https://img.shields.io/badge/docker-validé-success)](#demarrage-rapide)
+[![Hadoop](https://img.shields.io/badge/Hadoop-3.5.0-yellow)](docs/12-docker-environment.md)
 
-Construire une plateforme analytique batch qui exploite les historiques **NYC TLC Yellow Taxi** pour :
+---
 
-1. caractériser la **demande observée** (courses enregistrées) par zone et par période ;
-2. mesurer les caractéristiques et performances des trajets enregistrés ;
-3. prévoir le volume horaire de départs par zone ;
-4. exposer des agrégats analytiques via **MongoDB** et un cache **Redis** (obligatoire en démonstration, déployé via Docker) dans un dashboard.
+## Présentation
 
-> **Limite structurante :** la plateforme mesure les trajets observés/enregistrés. Elle ne mesure pas la demande réelle non satisfaite (personnes n'ayant pas trouvé de taxi) et ne dispose pas de la position des taxis disponibles ou inoccupés. Elle fournit une aide à la décision, pas une optimisation automatique de flotte.
+**NYC Urban Mobility Intelligence** transforme les données publiques Yellow Taxi de la NYC Taxi & Limousine Commission en indicateurs opérationnels exploitables par zone et par période.
 
-## État actuel
+Le projet couvre :
 
-Ce dépôt contient une **base de cadrage, de conception et de spécification finalisée le 2026-12-15**, révisée le **2026-12-22** (périmètre **2025 uniquement**, convention `nyc-mobility-*`, job pilote **WordCount Java**) ; la **stack Docker de développement a été construite, démarrée et vérifiée le 2026-12-23**, puis **auditée, stabilisée et validée par 10 tests réels le 2026-12-25** (Mission 001, rapport [`docs/reviews/audit-infrastructure-docker-2026-12-25.md`](docs/reviews/audit-infrastructure-docker-2026-12-25.md)). Le pipeline n'est pas encore implémenté (aucun code de pipeline écrit) et les données 2025 ne sont pas encore chargées dans HDFS.
+- l'ingestion et le profilage des courses Yellow Taxi ;
+- l'analyse de la demande enregistrée, des performances de trajet et des flux origine-destination ;
+- le stockage des données distribuées dans HDFS ;
+- les traitements Hadoop MapReduce / Hadoop Streaming ;
+- la publication d'agrégats dans MongoDB ;
+- l'accélération des lectures via Redis ;
+- la préparation de modèles de prévision horaires par zone ;
+- l'exposition future des indicateurs à une API et à un dashboard.
 
-- **Données TLC — périmètre 2025 uniquement (D-01 tranchée) :** 12 fichiers mensuels `yellow_tripdata_2025-01` → `2025-12`, **48 722 602 lignes**, **829 973 299 octets compressés (0,83 GB)**, **1 292 228 587 octets non compressés (1,29 GB)**, une seule variante de schéma (**C**, 20 colonnes, avec `cbd_congestion_fee`). Faisabilité vérifiée le 2026-12-15 ; **profilage complet 2025 exécuté le 2026-12-22** (`reports/data-profile-2026-12-22.md`, preuves `reports/evidence/data_profile_2026-12-22.json`, script `scripts/profile_data.py`), sans échantillonnage. Les décisions D-05/D-06/D-14 restent à arbitrer (voir `docs/03-data-feasibility-report.md`). **2022–2024 (36 fichiers) est différé** ; le profilage étendu 2022–2025 du 2026-12-20 est conservé comme référence (`reports/data-profile-2026-12-20.md`), hors périmètre de travail actif.
-- **Environnement — D-02 tranchée : Docker ; stack de développement construite le 2026-12-23, auditée, stabilisée et validée le 2026-12-25 (Mission 001).** Compose `docker-compose.dev.yml`, Dockerfile `docker/hadoop/Dockerfile` et entrypoint stabilisé ; images `nyc-mobility-hadoop:3.5.0` (construite), `nyc-mobility-mongodb:8.0` (tag de `mongo:8.0`), `redis:8.8` (image officielle locale), `nyc-mobility-api:dev` (future) ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` tous `healthy`. HDFS/YARN (1 DataNode, 1 nœud YARN `RUNNING`, RF=1, block 128 MiB, `hadoop-streaming-3.5.0.jar` ; job d'exemple Hadoop `wordcount` `SUCCEEDED` comme test d'infrastructure), MongoDB (`ping` + écriture/lecture) et Redis (cache **volatile** `--save "" --appendonly no`, `PONG`, `SET`/`GET`/expiration) vérifiés ; persistance HDFS/MongoDB confirmée après `down`/`up --force-recreate` sans `-v` (aucun reformatage du NameNode), Redis volatile attendu. Limite : mono-nœud, pas de tolérance aux pannes multi-nœuds ; repli applicatif Redis non testable (API absente). Preuves : `reports/evidence/docker_stack_2026-12-23.txt`, `reports/evidence/mission001_docker_2026-12-25.txt` ; rapport : `docs/reviews/audit-infrastructure-docker-2026-12-25.md` ; détails : `docs/12-docker-environment.md`.
-- **Conception MapReduce — D-03 ouverte.** Aucun nombre fixe de mappers, de reducers ou de jobs n'est imposé. L'analyse des transformations, clés et dépendances (Parquet → conversion → agrégats Demande/Performance/OD) est dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. Les sources étant Parquet, une **conversion explicite vers un format d'échange texte** est nécessaire avant Hadoop Streaming (D-13 ouvert). Un **job pilote WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) est prévu séparément pour valider Java/YARN/HDFS ; il ne produit pas les agrégats analytiques et n'est **ni implémenté, ni compilé, ni exécuté** à ce jour.
-- **Qualité, fuseau/DST, dimensionnement HDFS, format d'échange, modèles, index, API/dashboard, paramètres Redis (TTL/invalidation/benchmark)** : décisions ouvertes ou `Proposed` dans le registre central `docs/10-open-decisions-and-risks.md`. Le rôle de Redis et son déploiement Docker sont tranchés : Redis est obligatoire en démonstration, mais non critique pour la disponibilité des données.
-- **Spec Kit CLI `1.1.0`** : initialisé dans ce dépôt avec l'intégration `opencode` (`.specify/`, `.opencode/commands/speckit.*`, ignorés par Git). Les scripts `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh` ont été exécutés sur `001-core-analytics` ; l'analyse croisée est dans `specs/001-core-analytics/analysis.md`. Le workflow complet `specify workflow run speckit` n'a pas été lancé (son étape `implement` écrirait du code pipeline).
-- **Archify `3.3.5`** : quatre diagrammes initialement générés/validés le 2026-12-15 et exportés en SVG ; leurs **sources JSON éditables sont versionnées dans `diagrams/sources/`** (les HTML interactifs et reçus restent locaux dans `.archify/`, ignoré par Git) ; deux diagrammes complémentaires (Hadoop, Docker) sont des SVG éditables directs. Voir [`diagrams/README.md`](diagrams/README.md).
-- **Rapports de revue** : [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md), [`docs/reviews/documentation-consistency-pass-2026-12-15.md`](docs/reviews/documentation-consistency-pass-2026-12-15.md) et [`docs/reviews/documentation-fixes-2026-12-15.md`](docs/reviews/documentation-fixes-2026-12-15.md).
+> **Point essentiel :** le projet mesure la **demande observée**, c'est-à-dire les courses enregistrées. Il ne mesure pas la demande non satisfaite ni la position des taxis disponibles. Les résultats doivent donc être interprétés comme une aide à la décision, et non comme une optimisation automatique de flotte.
 
-## Décisions d'architecture (ADR)
+---
 
-Les ADR sont dans [`docs/adr/`](docs/adr/README.md). **ADR-001 est Accepted** (D-01 : périmètre 2025 uniquement, 2022–2024 différés), **ADR-009 est Accepted pour le choix Docker** (stack de développement stabilisée et validée le 2026-12-25 ; dimensionnement D-04 ouvert) et **ADR-007 est Accepted pour le principe Redis obligatoire en démonstration via Docker** (Redis volatile sans persistance ; TTL/invalidation/benchmark ouverts) ; les autres restent `Proposed`.
+## Objectifs
 
-| ADR | Sujet | Fichier |
+| Objectif | Indicateur |
+|---|---|
+| Mesurer la demande | Courses enregistrées par zone, heure et jour |
+| Caractériser les trajets | Distance, durée, vitesse, montant et pourboire |
+| Analyser les déplacements | Flux origine-destination |
+| Prévoir la demande | Volume horaire futur pour chaque zone |
+| Accélérer l'exploitation | Cache Redis devant des agrégats MongoDB |
+| Garantir la traçabilité | Couches brut, harmonisé, valide, rejeté, feature et agrégat |
+
+---
+
+## Architecture cible
+
+```mermaid
+flowchart LR
+    TLC["NYC TLC\nFichiers Yellow Taxi"] --> RAW["Stockage brut\nHDFS"]
+    RAW --> QUALITY["Contrôle qualité\n& harmonisation"]
+    QUALITY --> VALID["Données valides\n& rejets"]
+    VALID --> MR["Hadoop\nMapReduce / Streaming"]
+    MR --> AGG["Agrégats analytiques"]
+    AGG --> MONGO[(MongoDB)]
+    MONGO --> API["API analytique"]
+    REDIS[(Redis Cache)] --> API
+    API --> DASH["Dashboard\n& indicateurs"]
+
+    MR -. "Benchmarks & tests" .-> REPORTS["Rapports & preuves"]
+```
+
+| Composant | Rôle | Statut |
 |---|---|---|
-| ADR-001 | Source, périmètre et période | [`docs/adr/ADR-001-data-source-and-scope.md`](docs/adr/ADR-001-data-source-and-scope.md) |
-| ADR-002 | Demande observée vs demande non satisfaite | [`docs/adr/ADR-002-observed-demand-vs-unmet-demand.md`](docs/adr/ADR-002-observed-demand-vs-unmet-demand.md) |
-| ADR-003 | Organisation HDFS, persistance Docker et réplication | [`docs/adr/ADR-003-hdfs-layout-and-replication.md`](docs/adr/ADR-003-hdfs-layout-and-replication.md) |
-| ADR-004 | Conception des traitements Hadoop MapReduce / Streaming (+ job pilote WordCount Java) | [`docs/adr/ADR-004-mapreduce-job-design.md`](docs/adr/ADR-004-mapreduce-job-design.md) |
-| ADR-005 | Schéma canonique, évolution et traçabilité | [`docs/adr/ADR-005-canonical-schema-and-schema-evolution.md`](docs/adr/ADR-005-canonical-schema-and-schema-evolution.md) |
-| ADR-006 | MongoDB pour les agrégats analytiques | [`docs/adr/ADR-006-mongodb-analytical-store.md`](docs/adr/ADR-006-mongodb-analytical-store.md) |
-| ADR-007 | Redis comme cache de lecture obligatoire en démonstration | [`docs/adr/ADR-007-redis-cache.md`](docs/adr/ADR-007-redis-cache.md) |
-| ADR-008 | Prévision de la demande observée | [`docs/adr/ADR-008-forecasting-scope.md`](docs/adr/ADR-008-forecasting-scope.md) |
-| ADR-009 | Environnement d'exécution Docker et orchestration | [`docs/adr/ADR-009-execution-environment-and-orchestration.md`](docs/adr/ADR-009-execution-environment-and-orchestration.md) |
+| HDFS / YARN | Stockage distribué et exécution Hadoop | Stack Docker opérationnelle |
+| Hadoop Streaming / MapReduce | Ingestion de données, agrégats et réconciliation | Conception en cours |
+| MongoDB | Source analytique documentaire des agrégats | Conteneur validé |
+| Redis | Cache-aside obligatoire de démonstration | Conteneur validé, cache volatile |
+| Python / DuckDB | Profilage, qualité, conversion et préparation | Profilage reproductible disponible |
+| API | Lecture des agrégats et filtres métier | À implémenter |
+| Dashboard | Visualisation des indicateurs | À implémenter |
+| Prévision | Modèles horaire par zone | À implémenter |
 
-## Diagrammes et schémas
+Une vue détaillée est disponible dans [docs/05-architecture.md](docs/05-architecture.md) et les diagrammes SVG dans [diagrams/](diagrams/README.md).
 
-| Diagramme | SVG | Source / notes |
-|---|---|---|
-| Architecture logique cible | [`architecture.svg`](diagrams/architecture.svg) | Source JSON versionnée `diagrams/sources/architecture.candidate.json` |
-| Flux de données | [`dataflow.svg`](diagrams/dataflow.svg) | Source JSON versionnée `diagrams/sources/dataflow.candidate.json` |
-| Traitement Hadoop (architecture candidate) | [`hadoop-processing.svg`](diagrams/hadoop-processing.svg) | SVG éditable direct |
-| Modèle MongoDB | [`mongodb-collections.svg`](diagrams/mongodb-collections.svg) | Source JSON versionnée `diagrams/sources/mongodb-collections.candidate.json` |
-| Séquence cache-aside Redis | [`cache-aside-sequence.svg`](diagrams/cache-aside-sequence.svg) | Source JSON versionnée `diagrams/sources/cache-aside-sequence.candidate.json` |
-| Déploiement Docker (dev, validé 2026-12-25) | [`docker-deployment.svg`](diagrams/docker-deployment.svg) | SVG éditable direct |
+---
 
-Détails, reçus de validation et limites : [`diagrams/README.md`](diagrams/README.md).
+## Périmètre des données
 
-## Démarrage documentaire
+Le périmètre actif est limité aux **12 fichiers Yellow Taxi de l'année 2025**.
 
-0. **Livrable de présentation** : [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) et [`docs/cahier-des-charges.pdf`](docs/cahier-des-charges.pdf) — cahier des charges consolidé à livrer au professeur.
-1. [`docs/README.md`](docs/README.md) — carte de la documentation.
-2. [`docs/01-project-charter.md`](docs/01-project-charter.md) — contexte, périmètre, objectifs, limites.
-3. [`docs/02-problem-and-metrics.md`](docs/02-problem-and-metrics.md) — questions analytiques, catalogue KPI, demande observée vs non satisfaite.
-4. [`docs/03-data-feasibility-report.md`](docs/03-data-feasibility-report.md) — vérifications réelles sur les données TLC et limites.
-5. [`docs/04-data-plan-and-contracts.md`](docs/04-data-plan-and-contracts.md) — schéma canonique, couches, qualité, traçabilité, échange.
-6. [`docs/05-architecture.md`](docs/05-architecture.md) et [`docs/06-data-schemas-and-api.md`](docs/06-data-schemas-and-api.md) — architecture, schémas MongoDB/Redis, API.
-7. [`docs/12-docker-environment.md`](docs/12-docker-environment.md) et [`docs/13-processing-and-parquet-analysis.md`](docs/13-processing-and-parquet-analysis.md) — Docker et conception Parquet/jobs Hadoop.
-8. [`docs/07-implementation-plan.md`](docs/07-implementation-plan.md) et [`docs/08-roadmap.md`](docs/08-roadmap.md) — plan d'implémentation et roadmap.
-9. [`docs/09-testing-and-validation-criteria.md`](docs/09-testing-and-validation-criteria.md) — stratégie de tests et critères de validation.
-10. [`docs/10-open-decisions-and-risks.md`](docs/10-open-decisions-and-risks.md) — registre central des décisions, risques et journal.
-11. [`docs/adr/README.md`](docs/adr/README.md) — décisions d'architecture.
-12. [`specs/001-core-analytics/`](specs/001-core-analytics/spec.md) — spécification, plan, data model, contrats, tâches et analyse de cohérence.
-13. [`diagrams/README.md`](diagrams/README.md) — diagrammes et exports SVG.
-14. [`docs/reviews/documentation-finalization-2026-12-15.md`](docs/reviews/documentation-finalization-2026-12-15.md) et [`docs/reviews/documentation-consistency-pass-2026-12-15.md`](docs/reviews/documentation-consistency-pass-2026-12-15.md) — rapports de revue documentaire.
+| Mesure | Valeur |
+|---|---|
+| Année active | 2025 |
+| Fichiers mensuels | 12 |
+| Lignes | 48 722 602 |
+| Taille compressée | 829 973 299 octets (~829 Mo) |
+| Taille non compressée | 1 292 228 587 octets (~1,29 Go) |
+| Schéma | Variante C, 20 colonnes |
+| Colonne spécifique | `cbd_congestion_fee` |
 
-## Structure
+Les données 2022 à 2024 sont différées. Les mesures historiques de ces années restent disponibles comme référence, mais elles ne font pas partie du périmètre actif.
+
+Les sources sont les données officielles [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
+
+---
+
+## État du projet
+
+### Livrables vérifiés
+
+- Profilage complet des données 2025, sans échantillonnage ;
+- Stack Docker de développement démarrée, auditée et validée ;
+- HDFS, YARN, MongoDB et Redis fonctionnels ;
+- Healthchecks et persistance HDFS/MongoDB vérifiés ;
+- Architecture documentaire, spécifications, contrats et ADR ;
+- Diagrammes d'architecture, de flux, MongoDB, Redis et Docker ;
+- Cahier des charges Markdown et PDF ;
+- Rapports de faisabilité et preuves datées.
+
+### Statut de l'implémentation
+
+| Composant | Statut |
+|---|---|
+| Profilage 2025 | Implémenté |
+| Stack Docker | Implémenté |
+| Chargement HDFS des données 2025 | À réaliser |
+| Job pilote WordCount Java | Conçu, non compilé ni exécuté |
+| Jobs de qualité et d'agrégation | À implémenter |
+| MongoDB | Infrastructure disponible, publication des agrégats à implémenter |
+| Redis | Infrastructure disponible, TTL et benchmark à définir |
+| API | À implémenter |
+| Dashboard | À implémenter |
+| Prévision | À implémenter |
+
+> Ce README décrit uniquement les capacités vérifiées et les travaux explicitement planifiés. Les commandes ou composants non implémentés ne sont pas présentés comme opérationnels.
+
+---
+
+## Démarrage rapide
+
+### Prérequis
+
+- Docker avec Docker Compose
+- Git
+- Python 3.12 recommandé pour les scripts de profilage
+- `uv` recommandé pour installer les dépendances DuckDB / PyArrow à la demande
+- JDK 17 pour les futurs travaux Java/Hadoop
+
+### 1. Cloner le dépôt
+
+```bash
+git clone https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform.git
+cd NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform
+```
+
+### 2. Démarrer l'infrastructure de développement
+
+```bash
+docker compose -f docker-compose.dev.yml up -d --build
+docker compose -f docker-compose.dev.yml ps
+```
+
+Les services sont actuellement configurés sur les interfaces locales :
+
+| Service | Accès |
+|---|---|
+| HDFS NameNode | http://127.0.0.1:9870 |
+| YARN ResourceManager | http://127.0.0.1:8088 |
+| MongoDB | `127.0.0.1:27017` |
+| Redis | `127.0.0.1:6379` |
+
+La stack est mono-nœud : elle convient au développement et à une démonstration locale, pas à une production distribuée tolérante aux pannes.
+
+### 3. Vérifier les services
+
+```bash
+docker exec nyc-mobility-hadoop hdfs dfsadmin -report
+docker exec nyc-mobility-hadoop hdfs dfs -ls /
+docker exec nyc-mobility-mongodb mongosh --quiet --eval "db.adminCommand('ping')"
+docker exec nyc-mobility-redis redis-cli ping
+```
+
+### 4. Profiler les données locales
+
+Les Parquet actifs sont attendus dans `data/raw/yellow_taxi/`.
+
+```bash
+uv run --with duckdb --with pyarrow --python 3.12 \
+  python scripts/profile_data.py \
+  --data-dir data/raw/yellow_taxi \
+  --out-dir reports
+```
+
+Le script lit tous les fichiers du répertoire, sans échantillonnage. Il produit :
+
+- `reports/evidence/data_profile_YYYY-MM-DD.json`
+- `reports/data-profile-YYYY-MM-DD.md`
+
+L'exécution 2025 de référence est documentée dans [reports/data-profile-2026-12-22.md](reports/data-profile-2026-12-22.md).
+
+---
+
+## Structure du dépôt
 
 ```text
 .
 ├── README.md
-├── .gitignore
-├── .specify/                 # Spec Kit CLI local (ignoré par Git)
-├── .opencode/                # commandes /speckit.* locales (ignoré par Git)
-├── .archify/                 # HTML/reçus Archify locaux (ignoré par Git)
-├── docs/                     # cadrage, faisabilité, architecture, plan, roadmap
-│   ├── adr/                  # ADR-001 à ADR-009
-│   └── reviews/              # rapports de revue documentaire
-├── specs/                    # spécifications Spec Kit
-│   └── 001-core-analytics/
-├── diagrams/                 # exports SVG + sources JSON versionnées (sources/) + index
-├── reports/                  # preuves de vérification (métadonnées, échantillons, profilages 2026-12-20 et 2026-12-22)
-├── data/                     # données locales non versionnées (raw/, reference/)
-├── src/                      # code à implémenter (placeholder)
-├── tests/                    # tests à implémenter (placeholder)
-└── scripts/                  # scripts utilitaires (profile_data.py exécuté)
+├── docker-compose.dev.yml
+├── docker/                     # Image Hadoop, configuration HDFS/YARN
+├── data/
+│   ├── raw/yellow_taxi/        # Parquet locaux, non versionnés selon .gitignore
+│   └── reference/              # Référentiel des zones TLC
+├── scripts/                    # Profilage et outils reproductibles
+├── src/                        # Code applicatif à implémenter
+├── tests/                      # Tests à implémenter
+├── docs/
+│   ├── adr/                    # Décisions d'architecture
+│   └── reviews/                # Audits et revues documentaires
+├── specs/001-core-analytics/   # Spécification fonctionnelle et tâches
+├── diagrams/                   # Architecture et vues SVG
+└── reports/                    # Rapports et preuves d'exécution
 ```
 
-## Technologies cibles (proposition, non figée pour partie)
+---
 
-- **Exécution** : Docker (D-02 tranché) — stack de développement stabilisée et validée le 2026-12-25 : `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` (image officielle `redis:8.8`, cache volatile obligatoire en démonstration) ; `nyc-mobility-api:dev` future.
-- **HDFS** : stockage distribué des couches brutes, nettoyées, features et agrégats ; persistance par volumes Docker.
-- **Hadoop MapReduce / Streaming** : traitement des agrégats ; architecture des jobs issue de l'analyse (D-03 ouverte), pas de nombre de mappers/reducers fixé. **Job pilote WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) pour valider Java/YARN/HDFS.
-- **MongoDB** : persistance documentaire des agrégats analytiques.
-- **Redis** : cache-aside obligatoire en démonstration (exigence du professeur), déployé via Docker ; jamais source de vérité, non requis pour la disponibilité des données ; image locale non trouvée au 2026-12-15.
-- **Python** : ingestion, profilage, qualité, conversion Parquet→échange, features, prévision.
-- **Dashboard web** : framework à choisir (`TBD`), l'apprentissage du frontend étant un objectif de l'utilisateur.
+## Technologies
 
-## Règle de conception
+| Domaine | Technologies |
+|---|---|
+| Stockage distribué | Apache Hadoop HDFS |
+| Calcul distribué | Hadoop MapReduce, Hadoop Streaming |
+| Base analytique | MongoDB 8.0 |
+| Cache | Redis 8.8, cache volatile |
+| Analyse locale | Python, DuckDB, PyArrow |
+| Conteneurisation | Docker Compose |
+| Gouvernance | ADR, Spec Kit |
+| Documentation | Markdown, Mermaid, SVG |
 
-Chaque technologie doit répondre à un besoin démontré. Ne pas ajouter une base, un cache ou un job distribué uniquement pour cocher une case. Ne pas présenter comme exécuté ou opérationnel un outil qui ne l'a pas réellement été. Exception assumée : Redis est imposé par le professeur pour la démonstration ; il est donc déployé et mesuré, sans être présenté comme une dépendance de disponibilité du cœur applicatif.
+---
 
-## Dépôt distant
+## Validation et qualité
 
-Dépôt GitHub : [`FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform`](https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform)
+Les règles de validation sont documentées dans [docs/09-testing-and-validation-criteria.md](docs/09-testing-and-validation-criteria.md).
 
-- Branche `main`, remote `origin` configuré.
-- Les documents de cadrage, les ADR (`docs/adr/`), les spécifications et les diagrammes sont poussés sur `origin/main`.
-- Accès direct aux ADR sur GitHub : [`docs/adr/`](https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform/tree/main/docs/adr)
+Les contrôles prévus couvrent notamment :
+
+- l'intégrité des clés et du schéma ;
+- les valeurs nulles, négatives ou hors plages ;
+- la réconciliation `lignes brut = lignes valide + rejets` ;
+- l'idempotence des publications MongoDB ;
+- les latences miss/hit Redis ;
+- les comparaisons chronologiques pour les modèles de prévision ;
+- les résultats des jobs Hadoop et leurs comptages ;
+- la reproductibilité des rapports et preuves.
+
+Les résultats déjà vérifiés sont centralisés dans [reports/](reports/README.md).
+
+---
+
+## Documentation
+
+Le point d'entrée documentaire est [docs/README.md](docs/README.md).
+
+### Documents clés
+
+- [Cahier des charges](docs/cahier-des-charges.md)
+- [Charte du projet](docs/01-project-charter.md)
+- [Faisabilité des données](docs/03-data-feasibility-report.md)
+- [Plan de données](docs/04-data-plan-and-contracts.md)
+- [Architecture](docs/05-architecture.md)
+- [Schémas et API](docs/06-data-schemas-and-api.md)
+- [Environnement Docker](docs/12-docker-environment.md)
+- [Analyse Hadoop / Parquet](docs/13-processing-and-parquet-analysis.md)
+- [Décisions et risques ouverts](docs/10-open-decisions-and-risks.md)
+- [Index des ADR](docs/adr/README.md)
+- [Spécification Core Analytics](specs/001-core-analytics/spec.md)
+
+---
+
+## Décisions d'architecture
+
+Les ADR permettent de distinguer les décisions retenues des propositions encore ouvertes.
+
+| Décision | Sujet | Statut |
+|---|---|---|
+| [ADR-001](docs/adr/ADR-001-data-source-and-scope.md) | Périmètre 2025 uniquement | Acceptée |
+| [ADR-002](docs/adr/ADR-002-observed-demand-vs-unmet-demand.md) | Demande observée vs demande non satisfaite | Proposed |
+| [ADR-003](docs/adr/ADR-003-hdfs-layout-and-replication.md) | Organisation HDFS et persistance | Proposed |
+| [ADR-004](docs/adr/ADR-004-mapreduce-job-design.md) | Conception des traitements Hadoop | Proposed |
+| [ADR-005](docs/adr/ADR-005-canonical-schema-and-schema-evolution.md) | Schéma canonique | Proposed |
+| [ADR-006](docs/adr/ADR-006-mongodb-analytical-store.md) | MongoDB comme magasin analytique | Proposed |
+| [ADR-007](docs/adr/ADR-007-redis-cache.md) | Redis obligatoire en démonstration | Acceptée sur le principe |
+| [ADR-008](docs/adr/ADR-008-forecasting-scope.md) | Périmètre de la prévision | Proposed |
+| [ADR-009](docs/adr/ADR-009-execution-environment-and-orchestration.md) | Docker comme environnement de développement | Acceptée |
+
+Les sujets encore ouverts incluent les seuils de qualité, la politique temporelle, le format d'échange Parquet, le dimensionnement HDFS, le modèle de prévision et les paramètres Redis.
+
+---
+
+## Limites connues
+
+- Le périmètre actif est limité à 2025 ;
+- les données 2025 ne sont pas encore chargées dans HDFS ;
+- Hadoop Streaming ne lit pas directement Parquet ;
+- aucun modèle de prévision ni API n'est encore disponible ;
+- l'environnement Docker est mono-nœud ;
+- Redis est un cache volatile : ses données sont perdues au redémarrage ;
+- les indicateurs décrivent des trajets enregistrés, pas une demande totale ;
+- les décisions métier encore ouvertes doivent être documentées avant les seuils de production.
+
+---
+
+## Contributions
+
+Avant toute évolution :
+
+1. consulter les ADR et les décisions ouvertes ;
+2. distinguer les faits vérifiés des propositions ;
+3. versionner les scripts reproductibles et leurs résultats ;
+4. ajouter les tests associés à toute nouvelle fonctionnalité ;
+5. mettre à jour les rapports et la documentation concernée ;
+6. ne pas présenter une capacité comme opérationnelle avant validation.
+
+---
+
+## Dépôt
+
+- GitHub : [FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform](https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform)
+- Branche principale : `main`
