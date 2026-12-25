@@ -1,6 +1,6 @@
 # Implementation Plan: Core NYC Mobility Analytics
 
-**Branch:** `001-core-analytics` | **Date:** 2026-12-15 (révisé le 2026-12-22) | **Spec:** `spec.md`
+**Branch:** `001-core-analytics` | **Date:** 2026-12-15 (révisé le 2026-12-22 ; révisé le 2026-12-25 : stack Docker de développement validée) | **Spec:** `spec.md`
 
 **Note:** Ce plan suit le template Spec Kit installé (`specify 1.1.0`). Les scripts Spec Kit du dépôt ont été exécutés le 2026-12-15 : `create-new-feature.sh` (enregistrement de `001-core-analytics`), `setup-plan.sh` et `setup-tasks.sh` (résolution des chemins de feature). Le workflow autonome `specify workflow run speckit` n'a pas été lancé (son étape `implement` produirait du code hors périmètre). La cohérence spec/plan/tasks a été revue selon `speckit.analyze` puis mise à jour lors de la finalisation documentaire du 2026-12-15 (`analysis.md`, `docs/reviews/documentation-finalization-2026-12-15.md`).
 
@@ -15,10 +15,10 @@ Construire un pipeline batch Demand-Performance pour NYC TLC Yellow Taxi : inges
 - **Storage:** HDFS (raw/staging/clean/features/aggregates/quarantine), MongoDB (agrégats analytiques), Redis (cache)
 - **Processing:** Hadoop MapReduce via Hadoop Streaming après **conversion explicite Parquet → format d'échange texte** ; architecture des jobs, nombre de mappers/reducers/tâches `TBD` : dérivée de l'analyse (`docs/13-processing-and-parquet-analysis.md`, D-03), aucun nombre présupposé. Job pilote séparé **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, `hadoop jar`) pour valider Java/YARN/HDFS, non analytique
 - **Testing:** pytest (proposé) + tests d'intégration Hadoop/MongoDB/Redis/API/Docker
-- **Target Platform:** Docker retenu (D-02) — images cibles `nyc-mobility-hadoop:3.5.0` (Hadoop 3.5.0 pseudo-distribué), `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev` ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api` ; bases locales inspectées `apache/hadoop:3.5.0` et `mongo:8.0` ; Redis via image officielle à tirer (obligatoire en démonstration) ; tags projet non construits/tagués, stack non encore démarrée/vérifiée
+- **Target Platform:** Docker retenu (D-02) — stack de développement construite le 2026-12-23, auditée, stabilisée et validée par 10 tests réels le 2026-12-25 : `nyc-mobility-hadoop:3.5.0` (Hadoop 3.5.0 pseudo-distribué), `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` (`redis:8.8`, cache volatile obligatoire en démonstration) ; `nyc-mobility-api:dev` future ; persistance HDFS/MongoDB vérifiée (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) ; données 2025 pas encore chargées dans HDFS
 - **Project Type:** pipeline batch + service API + dashboard web
 - **Performance Goals:** temps de traitement mesurés sur l'environnement retenu ; latence API/cache mesurée ; aucun objectif chiffré inventé avant benchmark
-- **Constraints:** périmètre 2025 mesuré : **12 fichiers, 48 722 602 lignes, 829 973 299 octets compressés (0,83 GB), 1 292 228 587 octets non compressés, variante C unique (20 colonnes)** ; 2022–2024 (36 fichiers) différé ; Docker CLI/daemon présents, bases Hadoop/MongoDB inspectées, aucun conteneur projet testé ; aucune image Redis locale (image officielle à tirer) ; **profilage complet 2025 exécuté le 2026-12-22** (DuckDB, hors pipeline, `reports/data-profile-2026-12-22.md`) ; profilage étendu 2022–2025 du 2026-12-20 conservé comme référence ; seuils D-05/D-06/D-14 non encore tranchés ; job WordCount Java non implémenté/exécuté
+- **Constraints:** périmètre 2025 mesuré : **12 fichiers, 48 722 602 lignes, 829 973 299 octets compressés (0,83 GB), 1 292 228 587 octets non compressés, variante C unique (20 colonnes)** ; 2022–2024 (36 fichiers) différé ; stack Docker de développement (`nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` avec `redis:8.8` volatile) stabilisée et validée par 10 tests réels le 2026-12-25 (`reports/evidence/mission001_docker_2026-12-25.txt`), données 2025 pas encore chargées dans HDFS ; **profilage complet 2025 exécuté le 2026-12-22** (DuckDB, hors pipeline, `reports/data-profile-2026-12-22.md`) ; profilage étendu 2022–2025 du 2026-12-20 conservé comme référence ; seuils D-05/D-06/D-14 non encore tranchés ; job WordCount Java non implémenté/exécuté
 - **Scale/Scope:** NYC Yellow Taxi uniquement ; **2025 uniquement (D-01 tranchée)**, 2022–2024 différé
 
 ## Constitution Check
@@ -93,7 +93,7 @@ tests/
 
 - Faisabilité des données : **réalisée** (`docs/03-data-feasibility-report.md`) ; **profilage complet 2025 réalisé le 2026-12-22** (`reports/data-profile-2026-12-22.md`).
 - Recherche technique et alternatives : `research.md`.
-- Décisions bloquantes à trancher : D-03 (architecture jobs/mappers/reducers après analyse et clarification), D-05/D-06/D-14 (qualité/temps/doublons à partir du profilage 2025), D-13 (format d'échange). D-01 est tranchée (2025 uniquement, 2022–2024 différé) ; D-02 (Docker) est retenue, ses détails de déploiement restent à vérifier ; le job pilote WordCount Java est acté dans la conception.
+- Décisions bloquantes à trancher : D-03 (architecture jobs/mappers/reducers après analyse et clarification), D-05/D-06/D-14 (qualité/temps/doublons à partir du profilage 2025), D-13 (format d'échange). D-01 est tranchée (2025 uniquement, 2022–2024 différé) ; D-02 (Docker) est retenue et la stack de développement est stabilisée et validée le 2026-12-25 (10 tests réels, `reports/evidence/mission001_docker_2026-12-25.txt`) ; le dimensionnement D-04 et la configuration de démonstration restent à faire ; le job pilote WordCount Java est acté dans la conception mais non implémenté/exécuté.
 
 ## Phase 1 — Design & Contracts
 

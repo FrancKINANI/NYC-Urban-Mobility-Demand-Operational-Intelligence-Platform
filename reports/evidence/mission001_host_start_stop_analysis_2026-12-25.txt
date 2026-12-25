@@ -1,0 +1,221 @@
+Mission 001 — examen en lecture seule de la procédure de démarrage/arrêt de l'hôte (2026-12-25)
+Aucune modification système appliquée (ni systemd, ni daemon.json, ni reboot de test).
+Extraits collectés le 2026-12-25 09:05:21 UTC.
+
+=== 1. Configuration systemd globale et drop-ins ===
+$ grep -R TimeoutStop /etc/systemd/system.conf /etc/systemd/system.conf.d /usr/lib/systemd/system.conf
+/etc/systemd/system.conf:#DefaultTimeoutStopSec=90s
+/etc/systemd/system.conf.d/10-faster-shutdown.conf:DefaultTimeoutStopSec=5s
+$ systemctl show --property=DefaultTimeoutStopUSec --property=DefaultTimeoutStartUSec
+DefaultTimeoutStartUSec=1min 30s
+DefaultTimeoutStopUSec=5s
+$ ls -la /etc/systemd/system/docker.service.d && cat /etc/systemd/system/docker.service.d/*.conf
+total 4
+drwxr-xr-x 1 root root   36 Dec 24 11:29 .
+drwxr-xr-x 1 root root 2712 Dec 24 11:29 ..
+-rw-r--r-- 1 root root   30 Dec 24 09:39 no-block-boot.conf
+--- /etc/systemd/system/docker.service.d/no-block-boot.conf
+[Unit]
+DefaultDependencies=no
+
+=== 2. Unités docker.service et docker.socket ===
+# /usr/lib/systemd/system/docker.service
+[Unit]
+Description=Docker Application Container Engine
+Documentation=https://docs.docker.com
+After=network-online.target nss-lookup.target docker.socket firewalld.service containerd.service time-set.target
+Wants=network-online.target containerd.service
+Requires=docker.socket
+StartLimitBurst=3
+StartLimitIntervalSec=60
+
+[Service]
+Type=notify
+# the default is not to use systemd for cgroups because the delegate issues still
+# exists and systemd currently does not support the cgroup feature set required
+# for containers run by docker
+ExecStart=/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ExecReload=/bin/kill -s HUP $MAINPID
+TimeoutStartSec=0
+RestartSec=2
+Restart=always
+
+# Having non-zero Limit*s causes performance problems due to accounting overhead
+# in the kernel. We recommend using cgroups to do container-local accounting.
+LimitNPROC=infinity
+LimitCORE=infinity
+
+# Comment TasksMax if your systemd version does not support it.
+# Only systemd 226 and above support this option.
+TasksMax=infinity
+
+# set delegate yes so that systemd does not reset the cgroups of docker containers
+Delegate=yes
+
+# kill only the docker process, not all processes in the cgroup
+KillMode=process
+OOMScoreAdjust=-500
+
+[Install]
+WantedBy=multi-user.target
+
+# /etc/systemd/system/docker.service.d/no-block-boot.conf
+[Unit]
+DefaultDependencies=no
+---
+# /usr/lib/systemd/system/docker.socket
+[Unit]
+Description=Docker Socket for the API
+
+[Socket]
+# If /var/run is not implemented as a symlink to /run, you may need to
+# specify ListenStream=/var/run/docker.sock instead.
+ListenStream=/run/docker.sock
+SocketMode=0660
+SocketUser=root
+SocketGroup=docker
+
+[Install]
+WantedBy=sockets.target
+$ systemctl show docker.service (extraits)
+Requires=docker.socket system.slice
+RequiredBy=
+WantedBy=
+After=system.slice firewalld.service systemd-journald.socket network-online.target nss-lookup.target containerd.service time-set.target docker.socket
+TriggeredBy=docker.socket
+ActiveState=active
+DefaultDependencies=no
+Restart=always
+TimeoutStopUSec=5s
+KillMode=process
+KillSignal=15
+$ systemctl show docker.socket (extraits)
+RequiredBy=docker.service
+WantedBy=sockets.target
+Before=shutdown.target sockets.target docker.service
+Triggers=docker.service
+ActiveState=active
+$ systemctl is-enabled docker ; systemctl is-enabled docker.socket
+disabled
+enabled
+
+=== 3. Daemon dockerd et configuration ===
+$ dockerd --help | grep -iE 'shutdown|stop-timeout|live-restore'
+      --default-stop-timeout int              Set the default container
+      --live-restore                          Enable live restore of
+      --shutdown-timeout int                  Set the default shutdown
+$ ps -eo pid,args | grep '[d]ockerd'
+   5411 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+  58407 /bin/zsh +o nomatch -c cd "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence" && { echo "Mission 001 — examen en lecture seule de la procédure de démarrage/arrêt de l'hôte (2026-12-25)" echo "Aucune modification système appliquée (ni systemd, ni daemon.json, ni reboot de test)." echo "Extraits collectés le $(date -u '+%Y-%m-%d %H:%M:%S UTC')." echo "" echo "=== 1. Configuration systemd globale et drop-ins ===" echo "\$ grep -R TimeoutStop /etc/systemd/system.conf /etc/systemd/system.conf.d /usr/lib/systemd/system.conf" grep -R "TimeoutStop" /etc/systemd/system.conf /etc/systemd/system.conf.d /usr/lib/systemd/system.conf 2>/dev/null echo "\$ systemctl show --property=DefaultTimeoutStopUSec --property=DefaultTimeoutStartUSec" systemctl show --property=DefaultTimeoutStopUSec --property=DefaultTimeoutStartUSec echo "\$ ls -la /etc/systemd/system/docker.service.d && cat /etc/systemd/system/docker.service.d/*.conf" ls -la /etc/systemd/system/docker.service.d for f in /etc/systemd/system/docker.service.d/*.conf; do echo "--- $f"; cat "$f"; done echo "" echo "=== 2. Unités docker.service et docker.socket ===" systemctl cat docker.service echo "---" systemctl cat docker.socket echo "\$ systemctl show docker.service (extraits)" systemctl show docker.service --property=IsEnabled --property=ActiveState --property=TimeoutStopUSec --property=TimeoutStopSec --property=DefaultDependencies --property=KillMode --property=KillSignal --property=Restart --property=TriggeredBy --property=RequiredBy --property=WantedBy --property=Requires --property=After echo "\$ systemctl show docker.socket (extraits)" systemctl show docker.socket --property=IsEnabled --property=ActiveState --property=Triggers --property=WantedBy --property=RequiredBy --property=Before echo "\$ systemctl is-enabled docker ; systemctl is-enabled docker.socket" systemctl is-enabled docker || true systemctl is-enabled docker.socket || true echo "" echo "=== 3. Daemon dockerd et configuration ===" echo "\$ dockerd --help | grep -iE 'shutdown|stop-timeout|live-restore'" dockerd --help 2>&1 | grep -iE "shutdown|stop-timeout|live-restore" echo "\$ ps -eo pid,args | grep '[d]ockerd'" ps -eo pid,args | grep "[d]ockerd" echo "\$ cat /etc/docker/daemon.json" cat /etc/docker/daemon.json echo "" echo "=== 4. Configuration des conteneurs (StopTimeout / restart) ===" docker inspect nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis --format '{{.Name}} StopTimeout={{.Config.StopTimeout}} Restart={{.HostConfig.RestartPolicy.Name}} State={{.State.Status}} Health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} StartedAt={{.State.StartedAt}}' echo "" echo "=== 5. Démarrage observé au boot du 2026-12-25 (extraits journal) ===" echo "\$ journalctl -b --since '2026-12-25 08:35:28' --until '2026-12-25 08:36:05' (extraits Docker)" journalctl -b --since '2026-12-25 08:35:28' --until '2026-12-25 08:36:05' --no-pager 2>/dev/null | grep -E "Docker Socket|Docker Application|dockerd\[[0-9]+\].*nyc-mobility|Started Docker|containerd\[[0-9]+\].*loading plugin" | head -25 echo "" echo "=== 6. Arrêt observé au reboot du 2026-12-24 22:48 (extraits journal) ===" echo "\$ journalctl -b -2 --since '2026-12-24 22:48:44' --until '2026-12-24 22:48:52' (extraits)" journalctl -b -2 --since '2026-12-24 22:48:44' --until '2026-12-24 22:48:52' --no-pager 2>/dev/null | grep -E "reboot requested|Stopping Docker|Processing signal|stop-sigterm|SIGKILL|Failed with result" echo "" echo "=== 7. Durées mesurées en Mission 001 (preuves) ===" echo "- compose down (T1) : 26 s ; compose down (T8) : 28 s ; signaux SIGTERM gérés par l'entrypoint Hadoop (arrêt YARN/HDFS)." echo "- docker compose down envoie SIGTERM aux conteneurs (StopTimeout Hadoop=30 s via stop_grace_period) et attend ; aucun systemd dans ce chemin." echo "" echo "=== 8. Sémantique Docker Engine amont (référence lue le 2026-12-25) ===" echo "Source CLI : https://docs.docker.com/reference/cli/dockerd/" echo "  --shutdown-timeout int   Set the default shutdown timeout (default 15)" echo "  --default-stop-timeout   Set the default container stop timeout (default 10)" echo "Source code Moby (master, lu le 2026-12-25) : https://github.com/moby/moby/blob/master/daemon/daemon.go" python3 - <<'PY' import urllib.request url = "https://raw.githubusercontent.com/moby/moby/master/daemon/daemon.go" lines = urllib.request.urlopen(url, timeout=20).read().decode().splitlines() for start, end in [(1517, 1520), (1528, 1550)]:     print(f"--- lignes {start}-{end} ---")     for i in range(start-1, min(end, len(lines))):         print(f"{i+1}: {lines[i]}") PY echo "" echo "=== 9. Synthèse de l'examen (sans modification système) ===" echo "- Le TimeoutStopUSec=5s de docker.service provient de la configuration systemd globale /etc/systemd/system.conf.d/10-faster-shutdown.conf (DefaultTimeoutStopSec=5s), pas de l'unité docker.service." echo "- Le drop-in existant /etc/systemd/system/docker.service.d/no-block-boot.conf (DefaultDependencies=no) est conservé tel quel." echo "- docker.socket est activé (WantedBy=sockets.target) ; docker.service est désactivé mais TriggeredBy=docker.socket et Restart=always. Au boot du 2026-12-25 : socket 08:35:30, dockerd 08:35:55, conteneurs unless-stopped de retour sur nyc-mob-net 08:35:57, service Started 08:36:01." echo "- À l'arrêt : systemd envoie SIGTERM à dockerd (KillMode=process, KillSignal=15) puis attend TimeoutStopSec ; à 5 s il tue dockerd (observé 2026-12-23 et 2026-12-24) alors que l'arrêt propre Hadoop prend 26–28 s." echo "- Fenêtre accordée par dockerd lors de son arrêt : max(shutdown-timeout daemon=15 s par défaut, StopTimeout conteneur + 5 s) = max(15, 30+5) = 35 s pour Hadoop. Un drop-in docker.service TimeoutStopSec=60s laisse 60 s côté systemd, soit une marge de ~25 s au-dessus de la fenêtre dockerd et ~32–34 s au-dessus de l'arrêt Hadoop mesuré." echo "- Sous réserve de validation humaine : créer /etc/systemd/system/docker.service.d/timeout-stop.conf avec [Service] TimeoutStopSec=60s, systemctl daemon-reload, vérifier systemctl show docker -p TimeoutStopUSec, puis tester un reboot contrôlé (logs sans 'stop-sigterm timed out', log conteneur 'Signal d'arrêt reçu', stack healthy au boot suivant). Rollback : supprimer le drop-in et daemon-reload." echo "- Impact : arrêt de l'hôte allongé d'environ 25–30 s lors d'un reboot. Aucune modification de daemon.json n'est nécessaire tant que stop_grace_period Hadoop=30s (fenêtre dockerd 35 s < 60 s)." } > reports/evidence/mission001_host_start_stop_analysis_2026-12-25.txt 2>&1 && tail -35 reports/evidence/mission001_host_start_stop_analysis_2026-12-25.txt && echo "--- lines:" && wc -l reports/evidence/mission001_host_start_stop_analysis_2026-12-25.txt
+$ cat /etc/docker/daemon.json
+{
+    "log-driver": "json-file",
+    "log-opts": { "max-size": "10m", "max-file": "5" },
+    "dns": ["172.17.0.1"],
+    "bip": "172.17.0.1/16"
+}
+
+=== 4. Configuration des conteneurs (StopTimeout / restart) ===
+/nyc-mobility-hadoop StopTimeout=30 Restart=unless-stopped State=running Health=healthy StartedAt=2026-12-25T08:46:53.863110197Z
+/nyc-mobility-mongodb StopTimeout=<nil> Restart=unless-stopped State=running Health=healthy StartedAt=2026-12-25T08:46:54.338841087Z
+/nyc-mobility-redis StopTimeout=<nil> Restart=unless-stopped State=running Health=healthy StartedAt=2026-12-25T08:48:43.337056101Z
+
+=== 5. Démarrage observé au boot du 2026-12-25 (extraits journal) ===
+$ journalctl -b --since '2026-12-25 08:35:28' --until '2026-12-25 08:36:05' (extraits Docker)
+Dec 25 08:35:30 Julie systemd[1]: Starting Docker Socket for the API...
+Dec 25 08:35:30 Julie systemd[1]: Listening on Docker Socket for the API.
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.985914279Z" level=info msg="loading plugin" id=io.containerd.content.v1.content type=io.containerd.content.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.986528360Z" level=info msg="loading plugin" id=io.containerd.image-verifier.v1.bindir type=io.containerd.image-verifier.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.986552033Z" level=info msg="loading plugin" id=io.containerd.internal.v1.opt type=io.containerd.internal.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.986642072Z" level=info msg="loading plugin" id=io.containerd.warning.v1.deprecations type=io.containerd.warning.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.986667473Z" level=info msg="loading plugin" id=io.containerd.event.v1.exchange type=io.containerd.event.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.986703541Z" level=info msg="loading plugin" id=io.containerd.mount-handler.v1.erofs type=io.containerd.mount-handler.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.986748910Z" level=info msg="loading plugin" id=io.containerd.snapshotter.v1.blockfile type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.986792472Z" level=info msg="skip loading plugin" error="no scratch file generator: skip plugin" id=io.containerd.snapshotter.v1.blockfile type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.986812336Z" level=info msg="loading plugin" id=io.containerd.snapshotter.v1.btrfs type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.987118046Z" level=info msg="loading plugin" id=io.containerd.snapshotter.v1.devmapper type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.989614188Z" level=info msg="skip loading plugin" error="devmapper not configured: skip plugin" id=io.containerd.snapshotter.v1.devmapper type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.989651160Z" level=info msg="loading plugin" id=io.containerd.snapshotter.v1.native type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.989718977Z" level=info msg="loading plugin" id=io.containerd.snapshotter.v1.overlayfs type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.989869873Z" level=info msg="loading plugin" id=io.containerd.snapshotter.v1.zfs type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.989910388Z" level=info msg="skip loading plugin" error="lstat /var/lib/containerd/io.containerd.snapshotter.v1.zfs: no such file or directory: skip plugin" id=io.containerd.snapshotter.v1.zfs type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.989930027Z" level=info msg="loading plugin" id=io.containerd.monitor.task.v1.cgroups type=io.containerd.monitor.task.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.990342776Z" level=info msg="loading plugin" id=io.containerd.snapshotter.v1.erofs type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.990599174Z" level=info msg="skip loading plugin" error="EROFS unsupported, please `modprobe erofs`: skip plugin" id=io.containerd.snapshotter.v1.erofs type=io.containerd.snapshotter.v1
+Dec 25 08:35:54 Julie containerd[5372]: time="2026-12-25T08:35:54.990618129Z" level=info msg="loading plugin" id=io.containerd.metadata.v1.bolt type=io.containerd.metadata.v1
+Dec 25 08:35:55 Julie containerd[5372]: time="2026-12-25T08:35:55.155787302Z" level=info msg="loading plugin" id=io.containerd.gc.v1.scheduler type=io.containerd.gc.v1
+Dec 25 08:35:55 Julie containerd[5372]: time="2026-12-25T08:35:55.155886526Z" level=info msg="loading plugin" id=io.containerd.server.v1.metrics type=io.containerd.server.v1
+Dec 25 08:35:55 Julie containerd[5372]: time="2026-12-25T08:35:55.155908189Z" level=info msg="skip loading plugin" error="skip plugin" id=io.containerd.server.v1.metrics type=io.containerd.server.v1
+Dec 25 08:35:55 Julie containerd[5372]: time="2026-12-25T08:35:55.155985455Z" level=info msg="loading plugin" id=io.containerd.tracing.processor.v1.otlp type=io.containerd.tracing.processor.v1
+
+=== 6. Arrêt observé au reboot du 2026-12-24 22:48 (extraits journal) ===
+$ journalctl -b -2 --since '2026-12-24 22:48:44' --until '2026-12-24 22:48:52' (extraits)
+Dec 24 22:48:45 Julie systemd-logind[844]: reboot requested from client PID 390192 ('systemctl') (unit user@1000.service)...
+Dec 24 22:48:45 Julie systemd[1]: Stopping Docker Application Container Engine...
+Dec 24 22:48:45 Julie dockerd[5713]: time="2026-12-24T22:48:45.509867048Z" level=info msg="Processing signal 'terminated'"
+Dec 24 22:48:45 Julie systemd[940]: bt-agent.service: Failed with result 'exit-code'.
+Dec 24 22:48:47 Julie systemd[940]: dbus-:1.1-org.telegram.desktop@0.service: Failed with result 'exit-code'.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 347036 (omarchy-launch-) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 347266 (python3) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 347300 (gdbus) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 347302 (busctl) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 347303 (gdbus) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 347304 (udevadm) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 347322 (inotifywait) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 347801 (inotifywait) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 361888 (pactl) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 390251 (omarchy-bar-tex) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 390275 (omarchy-bar-tex) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 390276 (timeout) with signal SIGKILL.
+Dec 24 22:48:47 Julie systemd[940]: wayland-wm@hyprland.desktop.service: Killing process 390277 (magick) with signal SIGKILL.
+Dec 24 22:48:50 Julie systemd[1]: docker.service: State 'stop-sigterm' timed out. Killing.
+Dec 24 22:48:50 Julie systemd[1]: docker.service: Killing process 5713 (dockerd) with signal SIGKILL.
+Dec 24 22:48:50 Julie systemd[1]: docker.service: Failed with result 'timeout'.
+
+=== 7. Durées mesurées en Mission 001 (preuves) ===
+- compose down (T1) : 26 s ; compose down (T8) : 28 s ; signaux SIGTERM gérés par l'entrypoint Hadoop (arrêt YARN/HDFS).
+- docker compose down envoie SIGTERM aux conteneurs (StopTimeout Hadoop=30 s via stop_grace_period) et attend ; aucun systemd dans ce chemin.
+
+=== 8. Sémantique Docker Engine amont (référence lue le 2026-12-25) ===
+Source CLI : https://docs.docker.com/reference/cli/dockerd/
+  --shutdown-timeout int   Set the default shutdown timeout (default 15)
+  --default-stop-timeout   Set the default container stop timeout (default 10)
+Source code Moby (master, lu le 2026-12-25) : https://github.com/moby/moby/blob/master/daemon/daemon.go
+--- lignes 1517-1520 ---
+1517: // ShutdownTimeout returns the timeout (in seconds) before containers are forcibly
+1518: // killed during shutdown. The default timeout can be configured both on the daemon
+1519: // and per container, and the longest timeout will be used. A grace-period of
+1520: // 5 seconds is added to the configured timeout.
+--- lignes 1528-1550 ---
+1528: func (daemon *Daemon) shutdownTimeout(cfg *config.Config) int {
+1529: 	shutdownTimeout := cfg.ShutdownTimeout
+1530: 	if shutdownTimeout < 0 {
+1531: 		return -1
+1532: 	}
+1533: 	if daemon.containers == nil {
+1534: 		return shutdownTimeout
+1535: 	}
+1536: 
+1537: 	graceTimeout := 5
+1538: 	for _, c := range daemon.containers.List() {
+1539: 		stopTimeout := cfg.DefaultStopTimeout
+1540: 		if c.Config.StopTimeout != nil {
+1541: 			stopTimeout = *c.Config.StopTimeout
+1542: 		}
+1543: 		if stopTimeout < 0 {
+1544: 			return -1
+1545: 		}
+1546: 		if stopTimeout+graceTimeout > shutdownTimeout {
+1547: 			shutdownTimeout = stopTimeout + graceTimeout
+1548: 		}
+1549: 	}
+1550: 	return shutdownTimeout
+
+=== 9. Synthèse de l'examen (sans modification système) ===
+- Le TimeoutStopUSec=5s de docker.service provient de la configuration systemd globale /etc/systemd/system.conf.d/10-faster-shutdown.conf (DefaultTimeoutStopSec=5s), pas de l'unité docker.service.
+- Le drop-in existant /etc/systemd/system/docker.service.d/no-block-boot.conf (DefaultDependencies=no) est conservé tel quel.
+- docker.socket est activé (WantedBy=sockets.target) ; docker.service est désactivé mais TriggeredBy=docker.socket et Restart=always. Au boot du 2026-12-25 : socket 08:35:30, dockerd 08:35:55, conteneurs unless-stopped de retour sur nyc-mob-net 08:35:57, service Started 08:36:01.
+- À l'arrêt : systemd envoie SIGTERM à dockerd (KillMode=process, KillSignal=15) puis attend TimeoutStopSec ; à 5 s il tue dockerd (observé 2026-12-23 et 2026-12-24) alors que l'arrêt propre Hadoop prend 26–28 s.
+- Fenêtre accordée par dockerd lors de son arrêt : max(shutdown-timeout daemon=15 s par défaut, StopTimeout conteneur + 5 s) = max(15, 30+5) = 35 s pour Hadoop. Un drop-in docker.service TimeoutStopSec=60s laisse 60 s côté systemd, soit une marge de ~25 s au-dessus de la fenêtre dockerd et ~32–34 s au-dessus de l'arrêt Hadoop mesuré.
+- Sous réserve de validation humaine : créer /etc/systemd/system/docker.service.d/timeout-stop.conf avec [Service] TimeoutStopSec=60s, systemctl daemon-reload, vérifier systemctl show docker -p TimeoutStopUSec, puis tester un reboot contrôlé (logs sans 'stop-sigterm timed out', log conteneur 'Signal d'arrêt reçu', stack healthy au boot suivant). Rollback : supprimer le drop-in et daemon-reload.
+- Impact : arrêt de l'hôte allongé d'environ 25–30 s lors d'un reboot. Aucune modification de daemon.json n'est nécessaire tant que stop_grace_period Hadoop=30s (fenêtre dockerd 35 s < 60 s).

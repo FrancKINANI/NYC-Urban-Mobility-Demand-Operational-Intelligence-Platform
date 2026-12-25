@@ -44,13 +44,15 @@ Reducer :
 
 ## 3bis. Tests de l'environnement Docker
 
-- Démarrage de la stack (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` avec image officielle tirée, `nyc-mobility-api:dev` future) avec logs observés ; les tags projet `nyc-mobility-*` doivent être construits/tagués avant le démarrage.
+**État au 2026-12-25 :** les tests d'infrastructure ci-dessous ont été exécutés avec succès dans la Mission 001 (10 tests réels, `reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) ; restent non exécutés le job pilote WordCount Java, un job Hadoop Streaming et les tests applicatifs Redis (cache-aside/fallback avec l'API).
+
+- Démarrage de la stack (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` image officielle `redis:8.8` locale en cache volatile, `nyc-mobility-api:dev` future) avec logs observés : **fait le 2026-12-25** (3 services `healthy`, aucun formatage NameNode) ; les images/tags projet `nyc-mobility-*` sont construits/tagués.
 - HDFS : NameNode hors safe mode, DataNode enregistré, `hdfs dfs -ls /` et écriture/lecture d'un fichier.
-- Persistance : recréation des conteneurs sans suppression des volumes → données HDFS et MongoDB conservées ; vérifier le non-reformatage du NameNode.
-- Healthchecks et ordre de démarrage ; MongoDB non exposé publiquement.
-- Test minimal de soumission d'un job Hadoop Streaming (si la Phase 2 n'est pas commencée, au moins `hadoop version` et accès au jar Streaming).
-- **Job pilote WordCount Java** : compiler `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`, API MapReduce Java), charger un corpus texte de test dans HDFS, soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>`, vérifier le comptage attendu (mots et occurrences) et journaliser commande + sortie YARN/HDFS réelles. Ce test valide Java/YARN/HDFS ; il ne remplace pas les tests des agrégats Streaming. À ce jour non compilé/exécuté.
-- Ces tests doivent être réellement exécutés avant toute mention d'environnement « opérationnel ».
+- Persistance : recréation des conteneurs sans suppression des volumes → données HDFS et MongoDB conservées ; vérifier le non-reformatage du NameNode. **Fait le 2026-12-25** (`VERSION` SHA-256 identique, HDFS/MongoDB relus ; Redis volatile attendu, clé absente).
+- Healthchecks et ordre de démarrage ; MongoDB/Redis non exposés publiquement (loopback uniquement). **Fait le 2026-12-25** (healthchecks JMX/REST YARN, `mongosh ping`, `redis-cli ping` ; ports sur `127.0.0.1`).
+- Test minimal de soumission d'un job Hadoop Streaming (si la Phase 2 n'est pas commencée, au moins `hadoop version` et accès au jar Streaming) : **non exécuté à ce jour** ; seul un job d'exemple Hadoop fourni (`wordcount`) a réussi le 2026-12-25 comme test d'infrastructure.
+- **Job pilote WordCount Java** : compiler `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`, API MapReduce Java), charger un corpus texte de test dans HDFS, soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>`, vérifier le comptage attendu (mots et occurrences) et journaliser commande + sortie YARN/HDFS réelles. Ce test valide Java/YARN/HDFS ; il ne remplace pas les tests des agrégats Streaming. À ce jour non compilé/exécuté (le job d'exemple `wordcount` du 2026-12-25 ne le remplace pas).
+- Les tests d'infrastructure Docker sont réellement exécutés le 2026-12-25 ; les tests restants (WordCount Java, Streaming, cache applicatif) doivent l'être avant de déclarer l'environnement complet et le pipeline opérationnels.
 
 ## 4. Tests MongoDB
 
@@ -64,7 +66,7 @@ Reducer :
 
 Redis étant exigé par le professeur pour la démonstration, ces tests doivent être exécutés avec le service Redis déployé dans Docker ; ils ne sont pas conditionnels.
 
-- Service Docker démarré et `redis-cli ping` vérifié.
+- Service Docker démarré et `redis-cli ping` vérifié : **fait le 2026-12-25** (infrastructure Redis volatile : `PONG`, `SET`/`GET`, expiration, indisponibilité infra sans impact Hadoop/MongoDB). Les points applicatifs ci-dessous restent à exécuter avec l'API.
 - Cache miss puis cache hit.
 - TTL respecté.
 - Invalidation après nouvelle publication ou contournement par nouvelle version de clé.
@@ -100,7 +102,7 @@ Comparer :
 
 ## 9. Critères de validation du projet
 
-| ID | Critère | Preuve attendue | Statut initial |
+| ID | Critère | Preuve attendue | Statut (actualisé 2026-12-25) |
 |---|---|---|---|
 | V-01 | Faisabilité des données documentée avec mesures réelles | `03-data-feasibility-report.md` + preuves JSON | **Fait** (2026-12-15) |
 | V-02 | Profilage complet de la période retenue | Rapport par fichier, nulls, distributions, doublons, zones | **Fait pour 2025** (2026-12-22, 12 fichiers, 48 722 602 lignes) — `reports/data-profile-2026-12-22.md` ; profilage étendu 2022–2025 du 2026-12-20 conservé (différé) |
@@ -109,12 +111,12 @@ Comparer :
 | V-05 | Agrégats Hadoop déterministes et réconciliés | Tests fixtures + comparaison échantillon de référence | À faire |
 | V-06 | Traitements Hadoop retenus documentés et testés (sans nombre figé a priori) | Analyse D-03 + contrats + tests unitaires + architecture réellement exécutée décrite | À faire |
 | V-07 | Publication MongoDB idempotente et requêtes validées | Tests upsert + `explain` + requêtes dashboard | À faire |
-| V-08 | Cache Redis démontré avec mesures (obligatoire) | Service Docker, hit/miss, TTL, invalidation, fallback, latences | À faire |
+| V-08 | Cache Redis démontré avec mesures (obligatoire) | Service Docker, hit/miss, TTL, invalidation, fallback, latences | Partiel : service Docker et tests infra validés le 2026-12-25 (`PONG`, `SET`/`GET`, expiration, volatilité) ; cache-aside, fallback et benchmark avec l'API à faire |
 | V-09 | Prévision évaluée vs baseline sur split temporel | MAE/RMSE globaux et par zone, absence de leakage | À faire |
 | V-10 | Dashboard complet et honnête | 4 pages, filtres, métadonnées, avertissements | À faire |
-| V-11 | Documentation et ADRs cohérents | Liens, statuts, décisions ouvertes mises à jour | À faire (itératif) |
-| V-12 | Sécurité de base | Secrets hors Git, ports non exposés, filtres bornés | À faire |
-| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés, job pilote WordCount Java exécuté via `hadoop jar` | À faire |
+| V-11 | Documentation et ADRs cohérents | Liens, statuts, décisions ouvertes mises à jour | Partiel / itératif : docs mises à jour le 2026-12-25 (Mission 001) ; cahier des charges Markdown/PDF non régénéré |
+| V-12 | Sécurité de base | Secrets hors Git, ports non exposés, filtres bornés | Partiel : ports publiés sur loopback uniquement (validé 2026-12-25) ; authentification MongoDB/Redis (D-15) et secrets API à faire |
+| V-13 | Environnement Docker opérationnel et persistant | Démarrage réel, logs, HDFS/MongoDB testés, redémarrage avec volumes conservés, job pilote WordCount Java exécuté via `hadoop jar` | Partiel : infrastructure Docker validée par 10 tests réels le 2026-12-25 (démarrage, HDFS/MongoDB, persistance, redémarrage, Redis infra ; `reports/evidence/mission001_docker_2026-12-25.txt`) ; job pilote WordCount Java (T019a) non exécuté |
 
 ## 10. Definition of Done d'une fonctionnalité
 

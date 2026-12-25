@@ -23,10 +23,10 @@
 | **Enregistrement harmonisé** | Ligne convertie au schéma canonique avant décision de validité ; peut contenir des anomalies. |
 | **Enregistrement valide** | Enregistrement harmonisé satisfaisant les règles bloquantes (`is_valid=true`), seul agrégé. |
 | **Feature calculée** | Champ dérivé déterministe (durée, vitesse, heure), distinct des champs sources. |
-| **Docker** | Environnement d'exécution retenu (D-02, tranché) ; convention projet `nyc-mobility-*` (images cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev`, conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api`) ; bases locales Hadoop/MongoDB inspectées ; Redis sera déployé via une image officielle à tirer (absent localement au 2026-12-15) ; stack non encore démarrée/vérifiée. |
+| **Docker** | Environnement d'exécution retenu (D-02, tranché) ; convention projet `nyc-mobility-*` (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev` future ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api` future) ; **stack de développement construite le 2026-12-23, auditée, stabilisée et validée par 10 tests réels le 2026-12-25** (HDFS/YARN, MongoDB, Redis `redis:8.8` volatile sans persistance, persistance HDFS-MongoDB) ; données 2025 pas encore dans HDFS. |
 | **Variante C** | Variante de schéma des fichiers Yellow Taxi 2025 : 20 colonnes, identique à la variante B (2023-02 → 2024-12) avec en plus `cbd_congestion_fee`. Seule variante du périmètre 2025. |
 | **Périmètre 2025** | Périmètre de travail actif (D-01) : 12 fichiers Yellow Taxi 2025, 48 722 602 lignes, 0,83 GB compressés, 1,29 GB non compressés ; 2022–2024 est différé. |
-| **Healthcheck** | Contrôle de santé d'un service Docker utilisé pour l'ordre de démarrage et la disponibilité ; à définir pour la stack. |
+| **Healthcheck** | Contrôle de santé d'un service Docker utilisé pour l'ordre de démarrage et la disponibilité ; en place et validés le 2026-12-25 pour Hadoop (JMX + REST YARN), MongoDB (`mongosh ping`) et Redis (`redis-cli ping`) ; endpoint `/health` de l'API à implémenter. |
 | **`run_id`** | Identifiant unique d'une exécution du pipeline. |
 | **`dataset_version`** | Identifiant d'un ensemble figé de données source et référentiel. |
 | **Quarantaine** | Stockage des lignes rejetées avec leur motif et traçabilité. |

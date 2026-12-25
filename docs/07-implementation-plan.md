@@ -9,7 +9,7 @@
 Déjà réalisé :
 - Vérification de disponibilité des fichiers Yellow Taxi (contrôle des 48 URL 2022–2025 le 2026-12-15 ; sous-ensemble actif **12 fichiers 2025**), volumes, lignes, variante de schéma C, lookup et échantillons qualité.
 - **Profilage complet 2025** exécuté le 2026-12-22 hors pipeline (DuckDB, aucun échantillonnage) : 12 fichiers, 48 722 602 lignes, `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json`.
-- Inventaire des bases Docker locales (2026-12-15) et convention de nommage projet `nyc-mobility-*` : bases Hadoop 3.5.0 et MongoDB 8.0 (`mongo:8.0`) inspectées, pas d'image Redis (image officielle à tirer ; Redis est obligatoire en démonstration) ; les tags `nyc-mobility-hadoop:3.5.0` et `nyc-mobility-mongodb:8.0` sont des noms cibles à construir/taguer.
+- Inventaire des bases Docker locales (2026-12-15) et convention de nommage projet `nyc-mobility-*` : bases Hadoop 3.5.0 et MongoDB 8.0 (`mongo:8.0`) ; **stack de développement construite le 2026-12-23, puis auditée, stabilisée et validée par 10 tests réels le 2026-12-25** : `nyc-mobility-hadoop:3.5.0` reconstruite (`docker/hadoop/Dockerfile` + entrypoint SIGTERM/garde NameNode), `nyc-mobility-mongodb:8.0` taguée, `nyc-mobility-redis` via `redis:8.8` (cache volatile), `docker-compose.dev.yml` ; persistance HDFS/MongoDB vérifiée, Redis volatile attendu (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`).
 - Inventaire hôte du 2026-12-20 : 4 vCPU, ~15,5 GiB RAM, ~139 Go libres sur `/home`.
 - Initialisation de Spec Kit CLI 1.1.0 dans le dépôt.
 - Documentation de cadrage, architecture, ADRs, specs et analyse Parquet/jobs.
@@ -30,8 +30,8 @@ Décisions prises :
 
 ## Phase 1 — Environnement Docker, ingestion et qualité
 
-- Mettre en place le compose Docker de développement : images/conteneurs projet `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` (image officielle à tirer, service obligatoire en démonstration), `nyc-mobility-api:dev` (future) ; réseau dédié, volumes NameNode/DataNode/MongoDB, ports loopback, healthchecks.
-- **Vérifier réellement** : démarrage HDFS/YARN, accès `hdfs dfs`, persistance après recréation des conteneurs, MongoDB ping/écriture, arrêt/redémarrage.
+- Mettre en place le compose Docker de développement : **fait le 2026-12-23, stabilisé et validé le 2026-12-25** (`docker-compose.dev.yml`) avec `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` (`redis:8.8`, cache volatile, service obligatoire en démonstration), réseau `nyc-mob-net`, volumes nommés, ports loopback, healthchecks HDFS+YARN/MongoDB/Redis, `restart: unless-stopped`, limites mémoire ; `nyc-mobility-api:dev` future, configuration de démonstration non encore créée.
+- **Vérifier réellement** : démarrage HDFS/YARN, accès `hdfs dfs`, persistance après recréation des conteneurs, MongoDB ping/écriture, arrêt/redémarrage. *(Fait les 2026-12-23 et 2026-12-25 : 10 tests réels Mission 001, y compris persistance HDFS/MongoDB et Redis indisponible ; voir `reports/evidence/mission001_docker_2026-12-25.txt`.)*
 - Compiler le job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`), charger un corpus texte dans HDFS et le soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>` ; journaliser commande et sortie réelles (sortie attendue du comptage, statut YARN).
 - Créer la structure HDFS (`raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`).
 - Charger les **12 fichiers 2025** et le lookup sans modification (les fichiers 2022–2024 restent différés).
@@ -68,7 +68,7 @@ Décisions prises :
 
 - Choisir le framework API (D-09) et définir les endpoints.
 - Implémenter la validation des paramètres et l'enveloppe de réponse (provenance, avertissements, pagination).
-- Déployer Redis dans Docker (image officielle à tirer) et implémenter le cache-aside avec clés versionnées, TTL configurable (D-10) et fallback MongoDB.
+- Service Redis déployé dans Docker (`redis:8.8`, **cache volatile sans persistance**, vérifié les 2026-12-23 et 2026-12-25) ; implémenter ensuite le cache-aside avec clés versionnées, TTL configurable (D-10) et fallback MongoDB (non testable sans API).
 - Mesurer hit/miss et latence sans/avec cache sur un workload répétable.
 
 **Critères de sortie :** Redis déployé et démontré ; cache miss puis hit vérifiés ; invalidation/contournement par version ; fallback MongoDB ; benchmark documenté honnêtement (même si le bénéfice est faible). L'API reste fonctionnelle sans Redis pour la disponibilité des données.
@@ -95,7 +95,7 @@ Décisions prises :
 ## Phase 7 — Validation finale et livraison
 
 - Tests unitaires, intégration, end-to-end, réconciliation.
-- Vérifier Docker (redémarrage/persistance), Redis (miss/hit, TTL, invalidation, fallback, benchmark), MongoDB (idempotence, index).
+- Vérifier Docker (redémarrage/persistance : fait le 2026-12-25 pour l'infrastructure), Redis (miss/hit, TTL, invalidation, fallback applicatif, benchmark : reste à faire avec l'API), MongoDB (idempotence, index : reste à faire).
 - Mesurer temps et ressources ; documenter la méthodologie.
 - Compléter le rapport technique, le README d'installation et la présentation.
 - Mettre à jour les ADRs (Proposed → Accepted après validation explicite) et le registre des décisions.

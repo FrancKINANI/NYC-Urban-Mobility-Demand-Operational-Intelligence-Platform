@@ -1,0 +1,57 @@
+# Vérification stack Docker — 2026-12-23
+
+## Images et conteneurs
+apache/hadoop:3.5.0 46980ea1653e 2.18GB
+mongo:8.0 9441accde1ef 1.3GB
+nyc-mobility-hadoop:3.5.0 01ca52ca9d33 2.2GB
+nyc-mobility-mongodb:8.0 9441accde1ef 1.3GB
+redis:8.8 21936f689294 241MB
+
+nyc-mobility-hadoop | nyc-mobility-hadoop:3.5.0 | Up About a minute (healthy) | 127.0.0.1:8042->8042/tcp, 127.0.0.1:8088->8088/tcp, 127.0.0.1:9864->9864/tcp, 127.0.0.1:9870->9870/tcp
+nyc-mobility-mongodb | nyc-mobility-mongodb:8.0 | Up 3 minutes (healthy) | 127.0.0.1:27017->27017/tcp
+nyc-mobility-redis | redis:8.8 | Up 3 minutes (healthy) | 127.0.0.1:6379->6379/tcp
+
+## HDFS
+Safe mode is OFF
+Configured Capacity: 253893804032 (236.46 GB)
+Present Capacity: 134388695002 (125.16 GB)
+DFS Remaining: 134388674560 (125.16 GB)
+Live datanodes (1):
+Name: 127.0.0.1:9866 (localhost)
+Configured Capacity: 253893804032 (236.46 GB)
+DFS Remaining: 134388674560 (125.16 GB)
+dfs.blocksize=134217728
+dfs.replication=1
+-rw-r--r-- 1 hadoop users 145022 Mar 24  2026 /opt/hadoop/share/hadoop/tools/lib/hadoop-streaming-3.5.0.jar
+
+## YARN
+Total Nodes:1
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+1f461fe3bcde:36553	        RUNNING	1f461fe3bcde:8042	                           0
+
+## MongoDB
+{"ok":1}
+
+## Redis
+PONG
+
+## Ports (loopback uniquement)
+127.0.0.1:9870 HTTP 302
+127.0.0.1:9864 HTTP 302
+127.0.0.1:8088 HTTP 302
+127.0.0.1:8042 HTTP 302
+
+## Volumes
+hadoop_datanode
+hadoop_logs
+hadoop_namenode
+hadoop_yarn_local
+hadoop_yarn_log
+mongo_data
+redis_data
+
+## Persistance vérifiée le 2026-12-23 (arrêt/relance sans -v)
+- fichier HDFS /_stack_check/persist.txt relu après down/up (contenu: nyc-mobility-persist-check) puis supprimé
+- document MongoDB nyc_mobility_check.stack_check relu après down/up puis base supprimée
+- clé Redis nyc:mobility:persist relue après down/up puis supprimée
+- logs Hadoop après relance : aucun nouveau formatage du NameNode

@@ -5,7 +5,7 @@
 | Sprint | Focus | Livrables / tâches clés | Critère de sortie |
 |---|---|---|---|
 | **S0** | Cadrage + faisabilité + décisions | Charter, rapport de faisabilité, Spec Kit init, ADRs, registre des décisions ; inventaire Docker et convention `nyc-mobility-*` ; analyse Parquet/jobs ; **profilage 2025** ; clarification D-03 | **D-01 tranchée (2025 uniquement)**, D-02 Docker retenu ; décisions bloquantes restantes prises ou plan de validation daté |
-| **S1** | Docker + ingestion + HDFS + WordCount pilote | Compose dev (`nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` — service obligatoire en démonstration, image officielle à tirer), test réel de démarrage/persistance, structure HDFS, chargement raw/reference **2025**, manifest de run ; compiler et exécuter le job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) | Stack Docker opérationnelle avec preuves + ingestion 2025 rejouable + WordCount Java exécuté sur YARN/HDFS avec sortie observée |
+| **S1** | Docker + ingestion + HDFS + WordCount pilote | **Fait les 2026-12-23 et 2026-12-25 :** compose dev (`nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` avec `redis:8.8` volatile), démarrage/persistance HDFS-MongoDB réels, audit/stabilisation et 10 tests réels Mission 001 (rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`), preuves archivées. **Reste :** structure HDFS, chargement raw/reference **2025**, manifest de run ; compiler et exécuter le job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) | Stack Docker opérationnelle avec preuves (fait) + ingestion 2025 rejouable + WordCount Java exécuté sur YARN/HDFS avec sortie observée |
 | **S2** | Qualité + features + conversion Parquet | Schéma canonique (variante C active, A/B pour extension différée), définitions harmonisé/valide/rejeté/feature, règles qualité (D-05/D-06/D-14 issues du profilage 2025), quarantaine, features, **conversion Parquet → échange texte** (D-13) | Comptages réconciliés (`raw_rows = valid_rows + rejected_rows`), rejets motivés, flux d'échange compté et testé |
 | **S3** | Hadoop MapReduce/Streaming | Conception finale des jobs (D-03), transformations logiques Demande/Performance/OD, reducer(s) et orchestration retenue, tests, intégration (le job pilote WordCount Java, déjà exécuté en S1, reste une preuve technique distincte) | Agrégats déterministes et réconciliés sur échantillon ; architecture exécutée décrite sans ambiguïté |
 | **S4** | MongoDB | Collections, index (`explain`), publication idempotente versionnée, requêtes dashboard | Requêtes principales servies et testées, re-run sans doublon |
@@ -18,7 +18,7 @@
 
 ### Must-have
 - Data feasibility et profilage complet de la période retenue (**2025 fait le 2026-12-22**).
-- Environnement Docker testé avec persistance HDFS/MongoDB.
+- Environnement Docker stabilisé et validé (2026-12-25) avec persistance HDFS/MongoDB et Redis volatile.
 - Job pilote **WordCount Java** compilé et exécuté sur YARN/HDFS (`nyc-mobility-wordcount.jar`, sortie observée).
 - HDFS et pipeline d'ingestion/qualité ; conversion Parquet → échange Streaming.
 - Hadoop MapReduce/Streaming avec architecture justifiée par l'analyse (D-03, sans nombre de jobs/mappers/reducers présupposé).

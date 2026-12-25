@@ -1,6 +1,6 @@
 # Research — Core NYC Mobility Analytics
 
-**Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, profilages, nommage projet, WordCount Java)
+**Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, profilages, nommage projet, WordCount Java ; révisé le 2026-12-25 : Mission 001 — stack Docker stabilisée et validée, Redis volatile)
 **Statut :** synthèse des vérifications et alternatives ; les choix marqués ouverts ne sont pas décidés. Voir le registre central `docs/10-open-decisions-and-risks.md`.
 
 ## 1. Faisabilité des données TLC Yellow Taxi (périmètre 2025, D-01 tranchée)
@@ -28,19 +28,19 @@
 ## 2. Environnement d'exécution — Docker (D-02 retenue)
 
 **Inventaire local réel (2026-12-15) :**
-- **Convention projet** : images cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev` ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api` (noms cibles non encore construits/tagués/testés).
-- Base locale Hadoop 3.5.0 configurée (base de `nyc-mobility-hadoop:3.5.0`) : Apache Hadoop 3.5.0 (JDK 17), pseudo-distribué, `fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=128 MiB`, YARN local (4096 Mo, 2 vCores), entrypoint démarrant sshd/NameNode/HDFS/YARN, `hadoop-streaming-3.5.0.jar` présent ; données sous `/home/ubuntu/.data/hadoop`.
+- **Convention projet** : images `nyc-mobility-hadoop:3.5.0` (construite), `nyc-mobility-mongodb:8.0` (tag de `mongo:8.0`), `redis:8.8` (image officielle), `nyc-mobility-api:dev` (future) ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` vérifiés les 2026-12-23 et 2026-12-25, `nyc-mobility-api` future.
+- Image projet `nyc-mobility-hadoop:3.5.0` (base `apache/hadoop:3.5.0`) : Apache Hadoop 3.5.0 (JDK 17), pseudo-distribué mono-conteneur, `fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=128 MiB`, YARN local (4096 Mo, 2 vCores), entrypoint démarrant sshd/HDFS/YARN, garde de non-formatage du NameNode (`ALLOW_NAMENODE_FORMAT=1` requis), piège SIGTERM pour arrêt propre YARN/HDFS ; `hadoop-streaming-3.5.0.jar` et `hadoop-mapreduce-examples-3.5.0.jar` présents ; données sous `/home/ubuntu/.data/hadoop`.
 - `apache/hadoop:3.5.0` : image amont de référence, non configurée pseudo-distribuée.
-- Base locale `mongo:8.0` (MongoDB 8.0.38, port 27017, `/data/db`) ; image cible `nyc-mobility-mongodb:8.0` à construire/taguer.
+- Base locale `mongo:8.0` (MongoDB 8.0.38, port 27017, `/data/db`) ; image projet `nyc-mobility-mongodb:8.0` taguée et conteneur vérifié les 2026-12-23 et 2026-12-25.
 - `python:3.14-slim`, `ubuntu:24.04`.
-- **Aucune image Redis locale.**
-- Aucun conteneur de la stack projet n'a été démarré ou testé.
+- Redis : image officielle `redis:8.8` présente localement (Redis 8.8.6), déployée et vérifiée les 2026-12-23 et 2026-12-25 en **cache volatile sans persistance AOF/RDB**.
+- **Stack de développement construite le 2026-12-23, auditée, stabilisée et validée par 10 tests réels le 2026-12-25** : 3 conteneurs `healthy`, HDFS/YARN opérationnels (job d'exemple Hadoop `wordcount` `SUCCEEDED`, test d'infrastructure), MongoDB et Redis testés, persistance HDFS/MongoDB après `down`/`up --force-recreate` sans `-v`, Redis volatile attendu (`reports/evidence/docker_stack_2026-12-23.txt`, `reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`). Données 2025 pas encore chargées dans HDFS.
 
-**Architecture envisagée :** réseau bridge dédié, volumes nommés NameNode/DataNode HDFS et `/data/db` MongoDB, healthchecks à définir, ports MongoDB/Redis non exposés, UI Hadoop liée à loopback en développement, configurations développement/démonstration séparées. Détails dans `docs/12-docker-environment.md` et ADR-009.
+**Architecture réalisée :** réseau bridge dédié `nyc-mob-net`, volumes nommés HDFS/YARN et `mongo_data` (volume historique `redis_data` conservé non monté), healthchecks HDFS+YARN (JMX/REST), `mongosh ping`, `redis-cli ping`, ports publiés sur loopback uniquement, `restart: unless-stopped`, limites mémoire 8g/2g/512m, configurations développement/démonstration séparées (démo à créer). Détails dans `docs/12-docker-environment.md` et ADR-009.
 
 **Job pilote WordCount Java :** conçu (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, `hadoop jar ... org.nycmobility.WordCount <input> <output>`) pour valider Java/YARN/HDFS ; non implémenté, non compilé, non exécuté ; non analytique.
 
-**Limites :** configuration mono-nœud RF=1 → pas de tolérance aux pannes ; Hadoop/HDFS/MongoDB non vérifiés en exécution.
+**Limites :** configuration mono-nœud RF=1 → pas de tolérance aux pannes ; la stack est validée en exécution le 2026-12-25 (10 tests), un job d'exemple Hadoop fourni (`wordcount`) a réussi comme test d'infrastructure uniquement, mais le job pilote WordCount Java et les jobs Hadoop Streaming analytiques ne sont pas encore exécutés ; repli applicatif Redis non testable sans API.
 
 ## 3. Parquet et Hadoop Streaming
 
@@ -86,7 +86,7 @@ Analyse complète dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. 
 - **Redis est obligatoire pour la démonstration** (exigence du professeur) et sera déployé dans Docker ; l'omission n'est pas une option.
 - Pattern cache-aside sur endpoints répétés/coûteux, clés versionnées par `dataset_version`, TTL et invalidation à fixer après benchmark.
 - Fallback MongoDB obligatoire ; Redis n'est jamais la source de vérité et n'est pas requis pour la disponibilité des données ni pour toutes les requêtes.
-- **Aucune image Redis locale** au 2026-12-15 : l'image officielle doit être tirée dans le compose Docker (tag à confirmer) pour le conteneur `nyc-mobility-redis`.
+- **Redis `redis:8.8`** (image officielle, présente localement et déployée les 2026-12-23 et 2026-12-25 dans `nyc-mobility-redis`, **cache volatile sans persistance AOF/RDB**, `redis_data` conservé non monté) ; tests SET/GET/expiration et indisponibilité infra validés le 2026-12-25 ; fallback applicatif, TTL/invalidation/benchmark restent à implémenter/tester (D-10).
 - Benchmark obligatoire : mêmes requêtes avec/sans cache, hit/miss + latences ; rapporter honnêtement un bénéfice faible ou nul sans simuler de gain.
 
 ## 8. Prévision (D-11)

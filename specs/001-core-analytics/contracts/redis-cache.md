@@ -1,6 +1,6 @@
 # Contrat Redis — Cache-aside
 
-**Statut :** rôle et déploiement acceptés (Redis obligatoire en démonstration, service Docker) ; TTL, politique d'invalidation, tag d'image et benchmark à confirmer (D-10). Redis est **obligatoire pour la démonstration exigée par le professeur**, jamais la source de vérité, et non requis pour la disponibilité du cœur applicatif (fallback MongoDB). Aucune image Redis locale n'a été trouvée le 2026-12-15 : l'image officielle sera tirée dans Docker.
+**Statut :** rôle et déploiement acceptés (Redis obligatoire en démonstration, service Docker, image `redis:8.8`, cache volatile sans persistance, volatilité approuvée par l'humain le 2026-12-25) ; fallback applicatif, TTL, politique d'invalidation et benchmark à implémenter/tester (D-10). Redis est **obligatoire pour la démonstration exigée par le professeur**, jamais la source de vérité, et non requis pour la disponibilité du cœur applicatif (fallback MongoDB). L'image officielle `redis:8.8` est présente localement, déployée et vérifiée les 2026-12-23 et 2026-12-25 (`PONG`, `SET`/`GET`, expiration, indisponibilité infra sans impact Hadoop/MongoDB) dans `nyc-mobility-redis` en **cache volatile sans persistance AOF/RDB** (`--save "" --appendonly no`, volume historique `redis_data` conservé non monté ; clé absente après recréation, comportement attendu).
 
 ## Pattern de clé
 

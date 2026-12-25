@@ -4,7 +4,7 @@
 
 **Created:** 2026-12-15
 
-**Status:** Draft révisé le 2026-12-22 — périmètre 2025 tranché (D-01), profilage 2025 exécuté, WordCount Java intégré ; décisions D-03/D-05/D-06/D-07/D-08/D-09/D-10/D-11/D-12/D-13/D-14/D-15 ouvertes
+**Status:** Draft révisé le 2026-12-25 — périmètre 2025 tranché (D-01), profilage 2025 exécuté, stack Docker de développement stabilisée et validée par 10 tests réels le 2026-12-25, WordCount Java intégré non exécuté ; décisions D-03/D-04/D-05/D-06/D-07/D-08/D-09/D-10/D-11/D-12/D-13/D-14/D-15 ouvertes
 
 **Input:** Projet Big Data & NoSQL — exploiter NYC TLC Yellow Taxi **2025 uniquement** (12 fichiers, 48 722 602 lignes) pour analyser la demande observée et la performance des trajets, avec HDFS, Hadoop Streaming, MongoDB et Redis ; job pilote **WordCount Java** pour valider Java/YARN/HDFS.
 
@@ -161,9 +161,9 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 ## Assumptions & Dependencies
 
 - Les **12 fichiers TLC 2025** sont disponibles (vérifiés le 2026-12-15) et profilés (2026-12-22) ; **D-01 est tranchée : 2025 uniquement**, 2022–2024 différé.
-- L'environnement retenu est **Docker** (D-02) avec la convention projet `nyc-mobility-*` ; les bases locales Hadoop et MongoDB sont présentes mais les images cibles restent à construire/taguer et aucun conteneur n'a été démarré ni vérifié. L'environnement n'est pas supposé opérationnel aujourd'hui. Le job pilote WordCount Java reste à compiler/exécuter.
+- L'environnement retenu est **Docker** (D-02) avec la convention projet `nyc-mobility-*` ; la stack de développement a été construite le 2026-12-23, puis auditée, stabilisée et validée par 10 tests réels le 2026-12-25 (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) : `nyc-mobility-hadoop` (HDFS/YARN), `nyc-mobility-mongodb` et `nyc-mobility-redis` (cache volatile) sains, persistance HDFS/MongoDB vérifiée, Redis volatile attendu. Les données 2025 ne sont pas encore chargées dans HDFS et le job pilote WordCount Java reste à implémenter/compiler/exécuter.
 - La contrainte éventuelle du professeur sur les jobs/mappers/reducers sera clarifiée (D-03) sans être inventée.
-- **Redis est obligatoire** pour la démonstration (exigence du professeur) et sera déployé via Docker à partir de l'image officielle à tirer, aucune image Redis n'étant présente localement au 2026-12-15. Son TTL, sa politique d'invalidation et le benchmark restent à définir (D-10) ; il n'est pas requis pour la disponibilité du cœur applicatif.
+- **Redis est obligatoire** pour la démonstration (exigence du professeur) et déployé via Docker (`redis:8.8`, conteneur `nyc-mobility-redis`, **cache volatile sans persistance AOF/RDB**, vérifié les 2026-12-23 et 2026-12-25 : `PONG`, `SET`/`GET`/expiration). Son fallback applicatif, son TTL, sa politique d'invalidation et le benchmark restent à implémenter/tester (D-10) ; il n'est pas requis pour la disponibilité du cœur applicatif.
 - Les timestamps TLC sont traités comme heure locale NYC sous réserve de confirmation (D-06).
 - Les sources Parquet nécessitent une conversion explicite vers un format d'échange texte pour Hadoop Streaming (D-13).
 - Le périmètre de travail actif est **2025 uniquement** (12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C).

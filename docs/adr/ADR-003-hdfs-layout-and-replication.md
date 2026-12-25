@@ -1,12 +1,12 @@
 # ADR-003 — Organisation HDFS, persistance Docker et réplication
 
 - **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, convention de nommage projet)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, convention de nommage projet ; révisé le 2026-12-25 : volumes en place et vérifiés, garde de non-formatage du NameNode, sauvegarde documentée)
 - **Décisions liées :** D-01 (2025 uniquement, tranchée), D-02 (Docker retenu), D-04 (dimensionnement), D-13 (format d'échange)
 
 ## Contexte
 
-Les fichiers bruts, intermédiaires, nettoyés, features, agrégats, quarantaine et métadonnées de run doivent être organisés dans HDFS. L'environnement d'exécution retenu est Docker (D-02), avec une image cible `nyc-mobility-hadoop:3.5.0` (nom cible à construire/taguer à partir de la base Hadoop 3.5.0 inspectée) configurée en pseudo-distribué mono-nœud (`fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=128 MiB`, répertoires sous `/home/ubuntu/.data/hadoop`). Aucun conteneur n'a encore été démarré ni testé.
+Les fichiers bruts, intermédiaires, nettoyés, features, agrégats, quarantaine et métadonnées de run doivent être organisés dans HDFS. L'environnement d'exécution retenu est Docker (D-02), avec l'image projet `nyc-mobility-hadoop:3.5.0` (construite depuis `docker/hadoop/Dockerfile` sur la base `apache/hadoop:3.5.0`) configurée en pseudo-distribué mono-nœud (`fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=128 MiB`, répertoires sous `/home/ubuntu/.data/hadoop`). La stack de développement a été construite, démarrée et vérifiée le 2026-12-23, puis auditée, stabilisée et validée par 10 tests réels le 2026-12-25 (HDFS `hdfs://localhost:9000`, RF=1, block 128 MiB, persistance vérifiée après recréation sans reformatage du NameNode ; `reports/evidence/docker_stack_2026-12-23.txt`, `reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) ; les données 2025 ne sont pas encore chargées dans HDFS.
 
 Mesures du périmètre actif 2025 (D-01 tranchée) : **12 fichiers**, **0,83 GB compressés** (829 973 299 octets), **1,29 GB non compressés** (1 292 228 587 octets, chunks Parquet), **56,4–74,2 MiB par fichier** (59,2–77,8 Mo), **48 722 602 lignes** ; couches dérivées non mesurées. Contexte étendu différé 2022–2025 (48 fichiers, 2,77 GB compressés) : hors périmètre actif.
 
@@ -27,9 +27,9 @@ Adopter des zones logiques versionnées dans HDFS :
 
 Principes de persistance et de séparation :
 - **Données vs métadonnées** : les couches de données restent dans HDFS ; les manifests, paramètres et métriques dans `runs/{run_id}/` et/ou `pipeline_runs` MongoDB.
-- **Persistance Docker** : monter des volumes nommés sur les répertoires NameNode et DataNode de l'image (`/home/ubuntu/.data/hadoop/namenode`, `/home/ubuntu/.data/hadoop/datanode`) pour survivre à la recréation des conteneurs. Ces montages sont à mettre en œuvre et à vérifier (test de redémarrage).
+- **Persistance Docker** : volumes nommés `hadoop_namenode` et `hadoop_datanode` montés sur `/home/ubuntu/.data/hadoop/namenode` et `/home/ubuntu/.data/hadoop/datanode` (ainsi que `hadoop_yarn_local`, `hadoop_logs`, `hadoop_yarn_log`). En place et vérifiés par test de recréation complète le 2026-12-25 ; le NameNode n'est jamais formaté implicitement (`ALLOW_NAMENODE_FORMAT=1` requis explicitement pour une installation neuve ; garde approuvée par l'humain le 2026-12-25) et `namenode/current/VERSION` est resté identique (SHA-256) après recréation.
 - **Séparation des données et des métadonnées** : ne pas stocker les données analytiques dans MongoDB ni les manifests uniquement dans un volume non sauvegardé.
-- **Stratégie de sauvegarde/reconstruction** : les sources brutes restent rejouables depuis TLC (URLs et hashes dans le manifest) ; les couches dérivées (`staging`, `clean`, `quarantine`, `exchange`, `aggregates`) peuvent être reconstruites depuis `raw` + code + configuration. Les volumes Docker de données HDFS doivent néanmoins être sauvegardés ou considérés comme reconstructibles ; la perte du NameNode sans sauvegarde nécessite un reformatage.
+- **Stratégie de sauvegarde/reconstruction** : les sources brutes restent rejouables depuis TLC (URLs et hashes dans le manifest) ; les couches dérivées (`staging`, `clean`, `quarantine`, `exchange`, `aggregates`) peuvent être reconstruites depuis `raw` + code + configuration. Procédure de sauvegarde/restauration des volumes documentée dans `docs/12-docker-environment.md` §3.6 ; sauvegarde tar en lecture seule de `hadoop_namenode` vérifiée le 2026-12-25, restauration non exécutée. La perte du NameNode sans sauvegarde nécessite un reformatage.
 - **Immuabilité** : `raw/` n'est jamais modifié ; toute transformation écrit une nouvelle couche/version.
 
 **Ne pas fixer** block size, replication factor ni nombre de nœuds avant l'inventaire des ressources Docker et l'analyse des volumes réels (D-04). Calculs indicatifs seulement (2025) :

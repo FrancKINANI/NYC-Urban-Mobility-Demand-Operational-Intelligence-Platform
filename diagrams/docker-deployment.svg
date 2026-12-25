@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 800" role="img" lang="fr" aria-labelledby="dk-title dk-desc" width="1140" height="800">
-  <title id="dk-title">Déploiement Docker envisagé — inventaire et architecture cible</title>
-  <desc id="dk-desc">Schéma du déploiement Docker envisagé : réseau nyc-mob-net ; service nyc-mobility-hadoop 3.5.0 avec ports loopback, données persistantes NameNode et DataNode et job pilote WordCount Java ; service nyc-mobility-mongodb 8.0 avec volume data/db ; client Python pour conversion 2025 ; service nyc-mobility-redis obligatoire en démonstration (image officielle à tirer, absente localement) ; API et dashboard prévus. Noms nyc-mobility-* cibles non construits/tagués ; aucun conteneur démarré ni testé.</desc>
+  <title id="dk-title">Déploiement Docker — stack de développement validée le 2026-12-25</title>
+  <desc id="dk-desc">Schéma du déploiement Docker de développement validé le 2026-12-25 (Mission 001, 10 tests réels) : réseau nyc-mob-net ; service nyc-mobility-hadoop:3.5.0 avec ports loopback, volumes persistants HDFS/YARN, healthcheck JMX HDFS + REST YARN et job pilote WordCount Java (non exécuté) ; service nyc-mobility-mongodb:8.0 avec volume mongo_data ; outillage Python pour ingestion/conversion 2025 ; service nyc-mobility-redis:8.8 obligatoire en démonstration, cache volatile sans persistance ; API et dashboard prévus. Persistance HDFS/MongoDB vérifiée, NameNode non reformaté ; données 2025 pas encore chargées dans HDFS.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
@@ -25,58 +25,58 @@
   </defs>
 
   <rect class="bg" width="1140" height="800"/>
-  <text x="28" y="42" class="title">Déploiement Docker envisagé (D-02 retenu — non testé)</text>
-  <text x="28" y="64" class="subtitle">Bases locales inspectées le 2026-12-15 · images/conteneurs cibles nyc-mobility-* à construire/taguer · aucun conteneur démarré · dev uniquement</text>
+  <text x="28" y="42" class="title">Déploiement Docker — stack de développement validée (2026-12-25)</text>
+  <text x="28" y="64" class="subtitle">docker-compose.dev.yml · 3 services sains · persistance HDFS/MongoDB vérifiée · Redis volatile · dev mono-nœud</text>
 
   <!-- Legend -->
   <rect x="28" y="82" width="640" height="64" fill="#ffffff" stroke="#cbd5e1" rx="8"/>
   <rect x="42" y="96" width="16" height="16" class="box"/>
-  <text x="66" y="109" class="legend-text">Composant projet : base locale inspectée, nom cible nyc-mobility-* à taguer</text>
+  <text x="66" y="109" class="legend-text">Composant projet nyc-mobility-* : image/conteneur en place et validé (2026-12-25)</text>
   <rect x="42" y="118" width="16" height="16" class="box-planned"/>
-  <text x="66" y="131" class="legend-text">Prévu / à confirmer — absent localement au 2026-12-15</text>
+  <text x="66" y="131" class="legend-text">Prévu / non implémenté (API, dashboard) ou configuration de démonstration à créer</text>
 
   <!-- Network zone -->
   <rect class="zone" x="28" y="166" width="1084" height="500"/>
-  <text x="46" y="192" class="zone-title">Réseau Docker bridge dédié — nyc-mob-net (proposé)</text>
+  <text x="46" y="192" class="zone-title">Réseau Docker bridge dédié — nyc-mob-net (en place, DNS Docker vérifié)</text>
 
   <!-- Hadoop service -->
   <rect class="box" x="56" y="216" width="340" height="212"/>
-  <text x="72" y="242" class="box-title">Service nyc-mobility-hadoop — cible :3.5.0</text>
+  <text x="72" y="242" class="box-title">Service nyc-mobility-hadoop — image nyc-mobility-hadoop:3.5.0</text>
   <text x="72" y="262" class="box-text">Hadoop 3.5.0 · JDK 17 · jar Streaming 3.5.0 présent</text>
   <text x="72" y="282" class="box-text">HDFS NameNode + DataNode · YARN RM/NodeManager</text>
   <text x="72" y="302" class="box-text">fs.defaultFS = hdfs://localhost:9000</text>
   <text x="72" y="322" class="box-text">dfs.replication = 1 · dfs.blocksize = 128 MiB</text>
-  <text x="72" y="342" class="box-small">Configuration pseudo-distribuée mono-nœud (base inspectée)</text>
-  <text x="72" y="358" class="box-small">Entrypoint : sshd, format NameNode si absent, start-dfs, start-yarn</text>
-  <text x="72" y="374" class="box-small">Ports UI : 9870, 9864, 8088, 8042 → à lier à 127.0.0.1</text>
+  <text x="72" y="342" class="box-small">Pseudo-distribué mono-conteneur (1 DataNode, 1 NodeManager)</text>
+  <text x="72" y="358" class="box-small">Entrypoint : sshd, garde NameNode (ALLOW_NAMENODE_FORMAT=1), HDFS/YARN, trap SIGTERM</text>
+  <text x="72" y="374" class="box-small">Ports UI : 9870, 9864, 8088, 8042 publiés sur 127.0.0.1</text>
   <text x="72" y="392" class="box-text">Job pilote : WordCount Java (nyc-mobility-wordcount.jar)</text>
   <text x="72" y="408" class="box-small">Validation Java/YARN/HDFS · non compilé/exécuté</text>
-  <text x="72" y="422" class="box-small">Healthcheck : à définir (hdfs dfsadmin -report / ports)</text>
+  <text x="72" y="422" class="box-small">Healthcheck : JMX NameNode + REST YARN (~0,2 s, 10 s timeout)</text>
 
   <!-- volumes HDFS -->
   <rect class="volume" x="56" y="452" width="340" height="86"/>
-  <text x="72" y="476" class="box-title">Volumes persistants HDFS (à mettre en œuvre)</text>
+  <text x="72" y="476" class="box-title">Volumes persistants HDFS/YARN (en place, vérifiés 2026-12-25)</text>
   <text x="72" y="496" class="box-text">hadoop_namenode → /home/ubuntu/.data/hadoop/namenode</text>
   <text x="72" y="514" class="box-text">hadoop_datanode → /home/ubuntu/.data/hadoop/datanode</text>
-  <text x="72" y="530" class="box-small">Sans volumes : perte des données / reformatage du NameNode</text>
+  <text x="72" y="530" class="box-small">+ hadoop_yarn_local, hadoop_logs, hadoop_yarn_log ; NameNode non reformaté</text>
   <path class="line" d="M226,428 L226,448"/>
 
   <!-- MongoDB -->
   <rect class="box" x="446" y="216" width="300" height="212"/>
-  <text x="462" y="242" class="box-title">Service nyc-mobility-mongodb — cible :8.0</text>
+  <text x="462" y="242" class="box-title">Service nyc-mobility-mongodb — image nyc-mobility-mongodb:8.0</text>
   <text x="462" y="262" class="box-text">MongoDB 8.0.38 (base locale mongo:8.0)</text>
   <text x="462" y="282" class="box-text">Agrégats analytiques versionnés</text>
-  <text x="462" y="302" class="box-text">Port 27017 interne uniquement</text>
+  <text x="462" y="302" class="box-text">Port 27017 publié sur 127.0.0.1 uniquement</text>
   <text x="462" y="322" class="box-text">Pas d'exposition publique</text>
   <text x="462" y="344" class="box-small">Données : /data/db</text>
-  <text x="462" y="364" class="box-small">Healthcheck proposé : mongosh ping (à tester)</text>
+  <text x="462" y="364" class="box-small">Healthcheck : mongosh ping (vérifié 2026-12-25)</text>
   <text x="462" y="384" class="box-small">Collections : pipeline_runs, zones, demand_hourly_zone,</text>
   <text x="462" y="400" class="box-small">performance_hourly_zone, od_flows, forecast_hourly_zone</text>
 
   <rect class="volume" x="446" y="452" width="300" height="86"/>
   <text x="462" y="476" class="box-title">Volume persistant MongoDB</text>
   <text x="462" y="496" class="box-text">mongo_data → /data/db</text>
-  <text x="462" y="514" class="box-small">à créer dans le compose ; non testé</text>
+  <text x="462" y="514" class="box-small">volume nommé, persistance vérifiée (2026-12-23 et 2026-12-25)</text>
   <path class="line" d="M596,428 L596,448"/>
 
   <!-- Python client -->
@@ -90,10 +90,10 @@
   <!-- Redis required for demonstration -->
   <rect class="box-planned" x="790" y="356" width="294" height="116"/>
   <text x="806" y="382" class="box-title">Service nyc-mobility-redis — démo obligatoire</text>
-  <text x="806" y="402" class="box-text">Image officielle à tirer (absente localement)</text>
-  <text x="806" y="422" class="box-text">Cache-aside, TTL/invalidation : D-10 ouverts</text>
+  <text x="806" y="402" class="box-text">Redis 8.8 (nyc-mobility-redis, cache volatile sans persistance)</text>
+  <text x="806" y="422" class="box-text">Cache-aside, TTL/invalidation : D-10 ouverts (API à implémenter)</text>
   <text x="806" y="442" class="box-small">Jamais source de vérité ni critique pour la disponibilité</text>
-  <text x="806" y="458" class="box-small">Fallback MongoDB obligatoire</text>
+  <text x="806" y="458" class="box-small">Fallback MongoDB obligatoire ; redis_data conservé non monté</text>
 
   <!-- API + dashboard planned below network? place inside -->
   <rect class="box-planned" x="446" y="566" width="638" height="80"/>
@@ -112,8 +112,8 @@
 
   <!-- Bottom notes -->
   <rect class="box-planned" x="28" y="690" width="1084" height="92"/>
-  <text x="46" y="716" class="box-title">Limites et vérifications restant à faire avant de déclarer l'environnement opérationnel</text>
-  <text x="46" y="738" class="box-text">1. Construire/taguer les images cibles, tirer Redis et démarrer la stack. 2. Vérifier HDFS/YARN, MongoDB, Redis, healthchecks, puis compiler/exécuter WordCount Java.</text>
-  <text x="46" y="758" class="box-text">3. Tester la persistance après recréation des conteneurs (volumes conservés, NameNode non reformaté). 4. Inventorier CPU/RAM/disque (D-04).</text>
-  <text x="46" y="776" class="note">Mono-nœud RF=1 : aucune tolérance aux pannes multi-nœuds ne peut être revendiquée. Aucun conteneur projet n'a été démarré à ce jour.</text>
+  <text x="46" y="716" class="box-title">Validé le 2026-12-25 (Mission 001, 10 tests réels) et reste à faire</text>
+  <text x="46" y="738" class="box-text">Fait : stack stabilisée (entrypoint SIGTERM, garde NameNode, restart, limites mémoire), 3 services sains, HDFS/YARN + job d'exemple wordcount SUCCEEDED, MongoDB, Redis volatile, DNS/TCP inter-conteneurs, persistance HDFS/MongoDB.</text>
+  <text x="46" y="758" class="box-text">Reste : charger les données 2025 dans HDFS, compiler/exécuter WordCount Java (T019a), mesurer les couches dérivées (D-04), créer API/dashboard (D-09), fallback applicatif Redis (D-10).</text>
+  <text x="46" y="776" class="note">Mono-nœud RF=1 : aucune tolérance aux pannes multi-nœuds ne peut être revendiquée. Données 2025 pas encore chargées dans HDFS ; WordCount non exécuté.</text>
 </svg>

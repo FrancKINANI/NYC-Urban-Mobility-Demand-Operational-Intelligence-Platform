@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR)
 
-**Mis à jour :** 2026-12-22. Les ADR restent `Proposed` lorsqu'une validation ou expérimentation est encore nécessaire ; **ADR-001 est `Accepted`** (D-01 : périmètre 2025 uniquement, 2022–2024 différés, le 2026-12-22) ; **ADR-009 est `Accepted` pour le choix Docker (D-02)**, sa configuration de déploiement, son dimensionnement et sa validation d'exécution restant en attente ; **ADR-007 est `Accepted` pour le principe Redis obligatoire en démonstration via Docker**, ses paramètres (TTL/invalidation/benchmark) restant ouverts (D-10). Aucune autre ADR n'est marquée `Accepted` sans validation explicite.
+**Mis à jour :** 2026-12-25. Les ADR restent `Proposed` lorsqu'une validation ou expérimentation est encore nécessaire ; **ADR-001 est `Accepted`** (D-01 : périmètre 2025 uniquement, 2022–2024 différés, le 2026-12-22) ; **ADR-009 est `Accepted` pour le choix Docker (D-02)**, la stack de développement étant stabilisée et validée le 2026-12-25 et la garde `ALLOW_NAMENODE_FORMAT=1` approuvée par l'humain le 2026-12-25, l'override systemd `TimeoutStopSec` étant à examiner (`docs/12` §3.8, non appliqué), le dimensionnement D-04 et la configuration de démonstration restant à valider ; **ADR-007 est `Accepted` pour le principe Redis obligatoire en démonstration via Docker** (cache volatile sans persistance, volatilité approuvée par l'humain le 2026-12-25), son fallback applicatif et ses paramètres (TTL/invalidation/benchmark) restant ouverts (D-10). Aucune autre ADR n'est marquée `Accepted` sans validation explicite.
 
 | ADR | Sujet | Statut | Lien décision ouverte |
 |---|---|---|---|
@@ -10,9 +10,9 @@
 | ADR-004 | Conception des traitements Hadoop MapReduce / Streaming (+ job pilote WordCount Java) | Proposed | D-03, D-07, D-13 |
 | ADR-005 | Schéma canonique, évolution et traçabilité | Proposed | D-05, D-06, D-14 |
 | ADR-006 | MongoDB pour les agrégats analytiques | Proposed | D-07, D-08 |
-| ADR-007 | Redis comme cache de lecture obligatoire en démonstration | **Accepted** pour le principe (2026-12-15) — paramètres à valider | D-10 |
+| ADR-007 | Redis comme cache de lecture obligatoire en démonstration | **Accepted** pour le principe (2026-12-15) — cache volatile validé et volatilité approuvée par l'humain 2026-12-25 ; fallback/TTL/invalidation/benchmark à valider | D-10 |
 | ADR-008 | Prévision de la demande observée | Proposed | D-11 |
-| ADR-009 | Environnement d'exécution Docker et orchestration | **Accepted** (choix Docker, 2026-12-15) — déploiement/dimensionnement à valider | D-02, D-04 |
+| ADR-009 | Environnement d'exécution Docker et orchestration | **Accepted** (choix Docker, 2026-12-15) — stack dev validée 2026-12-25 ; garde NameNode approuvée par l'humain 2026-12-25 ; override systemd à examiner ; dimensionnement/démonstration à valider | D-04 |
 
 ## Format
 

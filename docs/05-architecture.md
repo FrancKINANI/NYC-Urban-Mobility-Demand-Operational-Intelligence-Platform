@@ -1,6 +1,6 @@
 # Architecture cible
 
-**Statut :** conception proposée ; périmètre **2025 uniquement** (D-01 tranchée), environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Aucun composant n'est implémenté ni vérifié en exécution ; le job pilote WordCount Java est conçu mais non compilé/exécuté.
+**Statut :** conception proposée ; périmètre **2025 uniquement** (D-01 tranchée), environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Seule l'infrastructure Docker de développement est implémentée et validée en exécution le 2026-12-25 (Mission 001, 10 tests réels) ; le pipeline, les agrégats, l'API/dashboard, le cache applicatif Redis et le job pilote WordCount Java ne sont pas implémentés ni exécutés.
 
 ## 1. Principes
 
@@ -42,11 +42,10 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 ### 3.1 Environnement Docker (D-02)
 
 - **Décision retenue : Docker** pour le développement et l'exécution ; détails dans [`12-docker-environment.md`](12-docker-environment.md) et ADR-009.
-- Convention projet : images cibles `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev` ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api` (noms cibles non encore construits/tagués/testés).
-- Bases locales inspectées le 2026-12-15 : Hadoop 3.5.0 (JDK 17, pseudo-distribué `hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar`), `apache/hadoop:3.5.0`, `mongo:8.0` (MongoDB 8.0.38), `python:3.14-slim`, `ubuntu:24.04`.
-- **Aucune image Redis locale au 2026-12-15** ; Redis est obligatoire pour la démonstration et sera déployé via Docker à partir de l'image officielle à tirer (D-10 : TTL/invalidation/benchmark ouverts). Composant du compose Docker, mais non requis pour la disponibilité des données.
-- Architecture envisagée : réseau bridge dédié, volumes nommés pour NameNode/DataNode HDFS et `/data/db` MongoDB, healthchecks à définir, configurations développement/démonstration séparées.
-- **Limite :** mono-nœud Docker = pas de tolérance aux pannes multi-nœuds ; aucun conteneur projet démarré/testé à ce jour.
+- Convention projet : images `nyc-mobility-hadoop:3.5.0` (construite), `nyc-mobility-mongodb:8.0` (tag de `mongo:8.0`), `redis:8.8` (image officielle), `nyc-mobility-api:dev` (future) ; conteneurs `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` (vérifiés les 2026-12-23 et 2026-12-25) et `nyc-mobility-api` (future).
+- Stack de développement réalisée et stabilisée (`docker-compose.dev.yml`, `docker/hadoop/Dockerfile`, entrypoint) : réseau `nyc-mob-net`, volumes nommés `hadoop_namenode`, `hadoop_datanode`, `hadoop_yarn_local`, `hadoop_logs`, `hadoop_yarn_log`, `mongo_data` montés et `redis_data` conservé non monté (Redis cache volatile), healthchecks en place (HDFS+YARN via JMX/REST, `mongosh ping`, `redis-cli ping`), `restart: unless-stopped`, limites mémoire 8g/2g/512m ; Hadoop pseudo-distribué mono-nœud (`hdfs://localhost:9000`, RF=1, block 128 MiB, YARN local, `hadoop-streaming-3.5.0.jar`), MongoDB 8.0.38, Redis 8.8 sans persistance AOF/RDB ; ports publiés sur loopback uniquement.
+- **Vérifié le 2026-12-23 et validé par 10 tests réels le 2026-12-25** (Mission 001) : services `healthy`, HDFS/YARN opérationnels (job d'exemple Hadoop `wordcount` `SUCCEEDED`, test d'infrastructure), écriture/lecture MongoDB et Redis + expiration, communication inter-conteneurs, persistance HDFS/MongoDB après `down`/`up --force-recreate` sans `-v` (NameNode non reformaté), Redis volatile attendu, Redis arrêté sans impact infrastructure (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`).
+- **Limite :** mono-nœud Docker = pas de tolérance aux pannes multi-nœuds ; données 2025 pas encore chargées dans HDFS ; configurations démonstration/API à venir.
 - Composants Hadoop réellement nécessaires : HDFS (NameNode/DataNode), YARN, MapReduce/Streaming ; pas de Hive/Spark/HBase.
 - **Job pilote WordCount Java** : `nyc-mobility-wordcount.jar` (classe `org.nycmobility.WordCount`, API `org.apache.hadoop.mapreduce`, JDK 17) à compiler depuis les sources puis soumettre via `hadoop jar ... org.nycmobility.WordCount <input> <output>` sur un corpus texte HDFS. Preuve de fonctionnement Java/YARN/HDFS ; ne produit pas les agrégats analytiques. Non implémenté/exécuté.
 
@@ -146,13 +145,13 @@ Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_
 
 | Sujet | Candidats | Décision / statut |
 |---|---|---|
-| Environnement | Docker (retenu) ; cluster école ; local natif | **D-02 : Docker** — détails de déploiement à vérifier |
+| Environnement | Docker (retenu) ; cluster école ; local natif | **D-02 : Docker** — stack de développement stabilisée et validée le 2026-12-25 ; dimensionnement D-04 et démonstration à venir |
 | Architecture Hadoop | jobs indépendants, chaînés, composite à clés préfixées, map-only | D-03 ouvert, analyse dans `docs/13-processing-and-parquet-analysis.md` |
 | Format d'échange Streaming | JSON Lines, TSV, hybride | D-13 ouvert (benchmark) |
 | Block size / replication | 64/128/256 MiB, RF 1 (dev)/2/3 | D-04 ouvert après inventaire |
 | Persistance analytique | MongoDB agrégats vs lignes brutes | ADR-006 proposé (agrégats) |
-| Cache | Redis cache-aside ciblé (déployé via Docker) | **Décidé** : Redis obligatoire en démonstration (ADR-007 Accepted pour le principe) ; TTL/invalidation/benchmark ouverts (D-10) |
+| Cache | Redis cache-aside ciblé (déployé via Docker, cache volatile) | **Décidé** : Redis obligatoire en démonstration (ADR-007 Accepted pour le principe) ; fallback applicatif, TTL/invalidation/benchmark ouverts (D-10) |
 | API / UI | FastAPI/Flask, React/Vue/Svelte/Streamlit/etc. | D-09 ouvert (apprentissage frontend) |
 | Prévision | baseline puis modèle candidat | ADR-008 proposé, D-11 ouvert |
 
-Aucune de ces options n'est présentée comme déjà implémentée ou validée. D-02 (Docker) est tranchée : seuls le déploiement, le dimensionnement et la validation d'exécution restent en attente.
+Seuls le déploiement Docker de développement et ses tests d'infrastructure sont réalisés et validés (2026-12-25) ; le pipeline, les agrégats, l'API/dashboard, le repli applicatif Redis et le dimensionnement D-04 ne sont pas encore implémentés ou validés. Les autres options restent ouvertes.

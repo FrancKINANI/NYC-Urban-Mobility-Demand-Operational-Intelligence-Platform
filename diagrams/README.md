@@ -1,6 +1,6 @@
 # Diagrammes et schémas
 
-**Mis à jour :** 2026-12-22 (périmètre 2025, noms cibles `nyc-mobility-*`, job pilote WordCount Java)
+**Mis à jour :** 2026-12-25 (périmètre 2025, convention `nyc-mobility-*`, job pilote WordCount Java, stack Docker de développement stabilisée et validée par 10 tests réels)
 
 Le projet comporte **six diagrammes** cohérents avec la documentation :
 
@@ -11,7 +11,7 @@ Le projet comporte **six diagrammes** cohérents avec la documentation :
 | Traitement Hadoop (architecture candidate) | SVG éditable direct | [`hadoop-processing.svg`](hadoop-processing.svg) | Le SVG lui-même (éditable) | Conception candidate 2025, D-03 ouverte ; job pilote WordCount Java |
 | Modèle MongoDB (collections) | Archify `erd` | [`mongodb-collections.svg`](mongodb-collections.svg) | [`sources/mongodb-collections.candidate.json`](sources/mongodb-collections.candidate.json) | Archify validé |
 | Séquence cache-aside Redis | Archify `sequence` | [`cache-aside-sequence.svg`](cache-aside-sequence.svg) | [`sources/cache-aside-sequence.candidate.json`](sources/cache-aside-sequence.candidate.json) | Archify validé ; Redis obligatoire en démonstration via Docker |
-| Déploiement Docker (envisagé) | SVG éditable direct | [`docker-deployment.svg`](docker-deployment.svg) | Le SVG lui-même (éditable) | Noms cibles `nyc-mobility-*`, WordCount Java ; bases inspectées, stack non testée |
+| Déploiement Docker | SVG éditable direct | [`docker-deployment.svg`](docker-deployment.svg) | Le SVG lui-même (éditable) | Noms `nyc-mobility-*`, WordCount Java ; stack de développement validée le 2026-12-25 (Redis volatile, healthchecks HDFS+YARN) |
 
 ## Sources éditables et archivage
 
@@ -95,9 +95,9 @@ Décisions sans impact graphique direct (à documenter dans les contrats/texte u
   - `dataflow` : relation `quality → exchange` routée avec 4 coudes (aucune traversée de nœud) ; après remplacement du libellé « jobs selon analyse », la mise en page est inchangée.
   - `erd` : 4 relations avec détours mesurés sans traversée de nœud (`performance_run`, `forecast_run`, `performance_zone`, `forecast_zone`).
 - Les libellés sont en français ; le catalogue de traduction Archify `fr` couvre 513/542 clés du Viewer (29 libellés internes restent en anglais).
-- Les diagrammes décrivent la **conception proposée** : le pipeline n'est pas implémenté ; D-01 est tranchée (2025 uniquement, 12 fichiers, 48 722 602 lignes, variante C ; 2022–2024 différé) ; D-02 Docker est tranchée (déploiement/dimensionnement/validation d'exécution en attente) ; Redis est obligatoire en démonstration et sera déployé via Docker (image officielle à tirer) ; D-03, D-04, D-06, D-07, D-08, D-09, D-10 (TTL/invalidation/benchmark), D-11, D-13 restent ouvertes.
+- Les diagrammes décrivent la **conception proposée** : le pipeline n'est pas implémenté ; D-01 est tranchée (2025 uniquement, 12 fichiers, 48 722 602 lignes, variante C ; 2022–2024 différé) ; D-02 Docker est tranchée et la stack de développement `nyc-mobility-hadoop`/`nyc-mobility-mongodb`/`nyc-mobility-redis` a été construite le 2026-12-23 puis stabilisée et validée par 10 tests réels le 2026-12-25 (dimensionnement D-04 en attente) ; Redis est obligatoire en démonstration et déployé via Docker (`redis:8.8`, cache volatile sans persistance) ; D-03, D-04, D-06, D-07, D-08, D-09, D-10 (fallback applicatif/TTL/invalidation/benchmark), D-11, D-13 restent ouvertes.
 - Le diagramme Hadoop ne reproduit pas l'ancien modèle « 3 mappers » : il présente l'architecture candidate issue de l'analyse (jobs demand/performance et OD, option composite, incertitudes D-03/D-13) et le **job pilote WordCount Java** séparé (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, validation Java/YARN/HDFS, non exécuté).
-- Le diagramme Docker distingue les bases locales inspectées le 2026-12-15 (`apache/hadoop:3.5.0` configurée, `mongo:8.0`, `python:3.14-slim`), les **noms cibles projet** `nyc-mobility-*` (non encore construits/tagués), les volumes/healthchecks à mettre en œuvre, le job pilote WordCount Java à compiler/exécuter, et les composants prévus (Redis obligatoire en démonstration via `nyc-mobility-redis`, image officielle à tirer ; API `nyc-mobility-api:dev`/dashboard D-09).
+- Le diagramme Docker reflète la **stack de développement validée le 2026-12-25** (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` via `redis:8.8` volatile, volumes en place, healthchecks HDFS+YARN/MongoDB/Redis, persistance HDFS-MongoDB vérifiée) ; restent le job pilote WordCount Java à compiler/exécuter, le chargement 2025 et les composants prévus (API `nyc-mobility-api:dev`/dashboard D-09).
 
 ## Régénération Archify (pour mémoire)
 

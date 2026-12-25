@@ -1,0 +1,60 @@
+Mission 001 — extraits de preuves Phase A (diagnostic arrêt Hadoop 255)
+Extraits reconsultés en lecture seule le 2026-12-25 08:57:11 UTC ; aucune modification système.
+
+=== 1. systemd docker.service timeout ===
+TimeoutStopUSec=5s
+
+=== 2. journal reboot hôte 2026-12-23 (extraits) ===
+Dec 23 22:06:19 Julie systemd-logind[779]: reboot requested from client PID 157103 ('systemctl') (unit user@1000.service)...
+Dec 23 22:06:19 Julie systemd-logind[779]: The system will reboot now!
+Dec 23 22:06:19 Julie dockerd[5467]: time="2026-12-23T22:06:19.352378488Z" level=info msg="Processing signal 'terminated'"
+Dec 23 22:06:19 Julie systemd[1]: Stopping Docker Application Container Engine...
+Dec 23 22:06:24 Julie systemd[1]: docker.service: State 'stop-sigterm' timed out. Killing.
+Dec 23 22:06:24 Julie systemd[1]: docker.service: Killing process 5467 (dockerd) with signal SIGKILL.
+Dec 23 22:06:24 Julie systemd[1]: docker.service: Failed with result 'timeout'.
+Dec 23 22:06:25 Julie systemd[1]: user@1000.service: State 'stop-sigterm' timed out. Killing.
+
+=== 3. redémarrage dockerd après le reboot du 2026-12-23 (extraits) ===
+Dec 23 22:09:26 Julie systemd[1]: Starting Docker Application Container Engine...
+Dec 23 22:09:30 Julie systemd[1]: Started Docker Application Container Engine.
+
+=== 4. journal reboot hôte 2026-12-24 (extraits) ===
+Dec 24 22:48:45 Julie systemd-logind[844]: reboot requested from client PID 390192 ('systemctl') (unit user@1000.service)...
+Dec 24 22:48:45 Julie systemd-logind[844]: The system will reboot now!
+Dec 24 22:48:45 Julie systemd[1]: Stopping Docker Application Container Engine...
+Dec 24 22:48:45 Julie dockerd[5713]: time="2026-12-24T22:48:45.509867048Z" level=info msg="Processing signal 'terminated'"
+Dec 24 22:48:50 Julie systemd[1]: docker.service: State 'stop-sigterm' timed out. Killing.
+Dec 24 22:48:50 Julie systemd[1]: docker.service: Killing process 5713 (dockerd) with signal SIGKILL.
+Dec 24 22:48:50 Julie systemd[1]: docker.service: Failed with result 'timeout'.
+
+=== 5. volumes existants (préservés, créés le 2026-12-22) ===
+hadoop_namenode createdAt=2026-12-22T16:21:40Z
+hadoop_datanode createdAt=2026-12-22T16:21:40Z
+hadoop_logs createdAt=2026-12-22T16:21:40Z
+hadoop_yarn_local createdAt=2026-12-22T16:21:40Z
+hadoop_yarn_log createdAt=2026-12-22T16:21:40Z
+mongo_data createdAt=2026-12-22T16:21:40Z
+redis_data createdAt=2026-12-22T16:21:40Z
+
+=== 6. NameNode VERSION — hash SHA-256 (inchangé après recréation) ===
+2d2a09d8ac4383554ca61e06a865d736ee2b2777819649f74f5733ddd0619284  /home/ubuntu/.data/hadoop/namenode/current/VERSION
+Référence pré-Test 8 :
+2d2a09d8ac4383554ca61e06a865d736ee2b2777819649f74f5733ddd0619284  /home/ubuntu/.data/hadoop/namenode/current/VERSION
+
+=== 7. sauvegarde tar NameNode (lecture seule, hors dépôt) ===
+total 16K
+-rw-r--r-- 1 root root 16K Dec 25 08:52 hadoop_namenode_2026-12-25.tgz
+d703ca4bc2c9affb66bdf4bb4c81c66c8d1759b3c7e9589aded6805bb223c4c1  /tmp/opencode/mission001-backups/hadoop_namenode_2026-12-25.tgz
+./
+./current/
+./current/VERSION
+./current/edits_0000000000000000001-0000000000000000002
+./current/edits_0000000000000000003-0000000000000000004
+./current/edits_0000000000000000005-0000000000000000006
+./current/edits_0000000000000000007-0000000000000000008
+./current/edits_0000000000000000009-0000000000000000010
+
+=== 8. configuration finale inspectée ===
+hadoop: Restart=unless-stopped MemLimit=8589934592 StopTimeout=30 Health=healthy
+mongodb: Restart=unless-stopped MemLimit=2147483648 Cmd=["mongod","--wiredTigerCacheSizeGB","1"]
+redis: Restart=unless-stopped MemLimit=536870912 Cmd=["redis-server","--save","","--appendonly","no"] Mounts=[]

@@ -1,0 +1,672 @@
+# Mission 001 — preuves d'exécution des tests réels (stack Docker de développement)
+Date d'exécution : 2026-12-25 08:40:11 UTC
+Hôte : 4 vCPU, 15Gi RAM, Docker 29.10.1, Compose 5.8.1
+Périmètre : données temporaires uniquement (HDFS /tmp/mission001-2026-12-25, MongoDB nyc_mobility_infra_check, clés Redis nyc:mobility:mission001:check/nyc:mobility:mission001:persist). Aucune donnée métier touchée.
+
+================ TEST 1 — Démarrage / arrêt / redémarrage ================
+
+$ docker compose -f docker-compose.dev.yml down
+ Container nyc-mobility-hadoop Stopping 
+ Container nyc-mobility-mongodb Stopping 
+ Container nyc-mobility-redis Stopping 
+ Container nyc-mobility-redis Stopped 
+ Container nyc-mobility-redis Removing 
+ Container nyc-mobility-mongodb Stopped 
+ Container nyc-mobility-mongodb Removing 
+ Container nyc-mobility-redis Removed 
+ Container nyc-mobility-mongodb Removed 
+ Container nyc-mobility-hadoop Stopped 
+ Container nyc-mobility-hadoop Removing 
+ Container nyc-mobility-hadoop Removed 
+ Network nyc-mob-net Removing 
+ Network nyc-mob-net Removed 
+[exit=0]
+Durée down : 26s
+
+$ docker compose -f docker-compose.dev.yml up -d
+ Network nyc-mob-net Creating 
+ Network nyc-mob-net Created 
+ Container nyc-mobility-redis Creating 
+ Container nyc-mobility-mongodb Creating 
+ Container nyc-mobility-hadoop Creating 
+ Container nyc-mobility-mongodb Created 
+ Container nyc-mobility-redis Created 
+ Container nyc-mobility-hadoop Created 
+ Container nyc-mobility-redis Starting 
+ Container nyc-mobility-hadoop Starting 
+ Container nyc-mobility-mongodb Starting 
+ Container nyc-mobility-redis Started 
+ Container nyc-mobility-hadoop Started 
+ Container nyc-mobility-mongodb Started 
+[exit=0]
+
+$ wait_healthy 240
+Tous les services sont healthy en 79s
+[exit=0]
+Durée up + healthy : 81s
+
+$ docker compose -f docker-compose.dev.yml ps
+NAME                   IMAGE                       COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+nyc-mobility-hadoop    nyc-mobility-hadoop:3.5.0   "/usr/local/bin/entr…"   hadoop    About a minute ago   Up About a minute (healthy)   127.0.0.1:8042->8042/tcp, 127.0.0.1:8088->8088/tcp, 127.0.0.1:9864->9864/tcp, 127.0.0.1:9870->9870/tcp
+nyc-mobility-mongodb   nyc-mobility-mongodb:8.0    "docker-entrypoint.s…"   mongodb   About a minute ago   Up About a minute (healthy)   127.0.0.1:27017->27017/tcp
+nyc-mobility-redis     redis:8.8                   "docker-entrypoint.s…"   redis     About a minute ago   Up About a minute (healthy)   127.0.0.1:6379->6379/tcp
+[exit=0]
+
+$ docker logs nyc-mobility-hadoop 2>&1 | tail -25
+>>> Démarrage HDFS
+Starting namenodes on [localhost]
+localhost: Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+Starting datanodes
+localhost: Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+Starting secondary namenodes [a34debca2486]
+a34debca2486: Warning: Permanently added 'a34debca2486' (ED25519) to the list of known hosts.
+>>> Démarrage YARN
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+Starting resourcemanager
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+Starting nodemanagers
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+localhost: Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+localhost: WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+localhost: WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+[exit=0]
+Contrôle absence de formatage NameNode dans les logs du démarrage :
+
+$ docker logs nyc-mobility-hadoop 2>&1 | grep -ci 'formatage\|Premier démarrage' || true
+0
+[exit=0]
+
+================ TEST 2 — Santé des services / healthchecks ==============
+
+$ docker inspect -f '{{.Name}} status={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}} exit={{.State.ExitCode}} restarts={{.RestartCount}}' nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis
+/nyc-mobility-hadoop status=running health=healthy exit=0 restarts=0
+/nyc-mobility-mongodb status=running health=healthy exit=0 restarts=0
+/nyc-mobility-redis status=running health=healthy exit=0 restarts=0
+[exit=0]
+
+$ docker inspect -f '{{.Name}} {{json .State.Health}}' nyc-mobility-hadoop | python3 -c 'import json,sys; line=sys.stdin.read(); name, js=line.split(" ",1); h=json.loads(js); print(name, h["Status"], "failing=", h["FailingStreak"]); [print(" ", x["Start"], "->", x["End"], "exit", x["ExitCode"]) for x in h["Log"][-3:]]'
+/nyc-mobility-hadoop healthy failing= 0
+  2026-12-25T08:41:31.155278167Z -> 2026-12-25T08:41:32.190407426Z exit 1
+  2026-12-25T08:41:42.196578394Z -> 2026-12-25T08:41:47.898693267Z exit 1
+  2026-12-25T08:41:57.916295373Z -> 2026-12-25T08:41:58.344628595Z exit 0
+[exit=0]
+
+$ docker exec nyc-mobility-hadoop bash -lc 'hdfs dfsadmin -safemode get; hdfs dfsadmin -report 2>/dev/null | grep -E "Live datanodes|Name:|DFS Remaining"; yarn node -list 2>/dev/null; curl -fsS http://localhost:8088/ws/v1/cluster/metrics | python3 -c "import json,sys; d=json.load(sys.stdin)[\"clusterMetrics\"]; print({k:d[k] for k in [\"totalNodes\",\"activeNodes\",\"totalMB\",\"availableMB\",\"totalVirtualCores\"]})"'
+Safe mode is OFF
+DFS Remaining: 134182924288 (124.97 GB)
+Live datanodes (1):
+Name: 127.0.0.1:9866 (localhost)
+DFS Remaining: 134182924288 (124.97 GB)
+DFS Remaining%: 52.85%
+2026-12-25 08:42:21 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at localhost/127.0.0.1:8032
+Total Nodes:1
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+a34debca2486:42453	        RUNNING	a34debca2486:8042	                           0
+{'totalNodes': 1, 'activeNodes': 1, 'totalMB': 4096, 'availableMB': 4096, 'totalVirtualCores': 2}
+[exit=0]
+
+$ docker exec nyc-mobility-mongodb mongosh --quiet --eval 'db.adminCommand({"ping":1}).ok'
+1
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli ping
+PONG
+[exit=0]
+
+$ for c in nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis; do echo "--- $c"; docker port $c; done
+--- nyc-mobility-hadoop
+8042/tcp -> 127.0.0.1:8042
+8088/tcp -> 127.0.0.1:8088
+9864/tcp -> 127.0.0.1:9864
+9870/tcp -> 127.0.0.1:9870
+--- nyc-mobility-mongodb
+27017/tcp -> 127.0.0.1:27017
+--- nyc-mobility-redis
+6379/tcp -> 127.0.0.1:6379
+[exit=0]
+
+================ TEST 3 — HDFS : mkdir / put / read / rm ================
+
+$ docker exec nyc-mobility-hadoop bash -lc '
+set -e
+ROOT=/tmp/mission001-2026-12-25
+hdfs dfs -mkdir -p "$ROOT/hdfs"
+printf "nyc mobility mission 001\nline2\n" > /tmp/mission001-hdfs.txt
+hdfs dfs -put -f /tmp/mission001-hdfs.txt "$ROOT/hdfs/test.txt"
+echo "--- hdfs dfs -ls"
+hdfs dfs -ls "$ROOT/hdfs"
+echo "--- hdfs dfs -cat"
+hdfs dfs -cat "$ROOT/hdfs/test.txt"
+echo "--- hdfs dfs -rm -r"
+hdfs dfs -rm -r "$ROOT/hdfs"
+echo "--- hdfs dfs -ls après suppression (attendu: absent)"
+hdfs dfs -ls "$ROOT/hdfs" 2>&1 || true
+'
+--- hdfs dfs -ls
+Found 1 items
+-rw-r--r--   1 ubuntu supergroup         31 2026-12-25 08:42 /tmp/mission001-2026-12-25/hdfs/test.txt
+--- hdfs dfs -cat
+nyc mobility mission 001
+line2
+--- hdfs dfs -rm -r
+Deleted /tmp/mission001-2026-12-25/hdfs
+--- hdfs dfs -ls après suppression (attendu: absent)
+ls: `/tmp/mission001-2026-12-25/hdfs': No such file or directory
+[exit=0]
+
+================ TEST 4 — YARN : RM / NM + job test WordCount ============
+
+$ docker exec nyc-mobility-hadoop bash -lc 
+set -e
+ROOT=/tmp/mission001-2026-12-25
+echo "--- yarn node -list"
+yarn node -list 2>/dev/null
+hdfs dfs -mkdir -p "$ROOT/yarn/wc-in"
+printf "hello world\nhello hadoop\nmission 001\n" > /tmp/mission001-wc.txt
+hdfs dfs -put -f /tmp/mission001-wc.txt "$ROOT/yarn/wc-in/input.txt"
+OUT=$(hadoop jar /opt/hadoop/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.5.0.jar wordcount "$ROOT/yarn/wc-in" "$ROOT/yarn/wc-out" 2>&1)
+echo "$OUT" | tail -25
+APP_ID=$(echo "$OUT" | grep -oE "job_[0-9]+_[0-9]+" | head -1 | sed "s/^job_/application_/" || true)
+echo "APP_ID=$APP_ID"
+if [ -n "$APP_ID" ]; then
+  echo "--- yarn application -status $APP_ID"
+  yarn application -status "$APP_ID" 2>&1 | grep -E "Application-Id|Application-Name|Application-Type|Application-State|Final-State|Num Completed Containers" || true
+fi
+echo "--- wordcount output"
+hdfs dfs -cat "$ROOT/yarn/wc-out/part-r-00000"
+
+--- yarn node -list
+2026-12-25 08:43:15 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at localhost/127.0.0.1:8032
+Total Nodes:1
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+a34debca2486:42453	        RUNNING	a34debca2486:8042	                           0
+		Reduce output records=5
+		Spilled Records=10
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=177
+		CPU time spent (ms)=2730
+		Physical memory (bytes) snapshot=464465920
+		Virtual memory (bytes) snapshot=5505835008
+		Total committed heap usage (bytes)=256901120
+		Peak Map Physical memory (bytes)=268107776
+		Peak Map Virtual memory (bytes)=2750296064
+		Peak Reduce Physical memory (bytes)=196358144
+		Peak Reduce Virtual memory (bytes)=2755538944
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=37
+	File Output Format Counters 
+		Bytes Written=41
+APP_ID=application_1798188112946_0001
+--- yarn application -status application_1798188112946_0001
+	Application-Id : application_1798188112946_0001
+	Application-Name : word count
+	Application-Type : MAPREDUCE
+	Final-State : SUCCEEDED
+--- wordcount output
+001	1
+hadoop	1
+hello	2
+mission	1
+world	1
+[exit=0]
+
+================ TEST 5 — MongoDB : ping / insert / read / delete =========
+
+$ docker exec nyc-mobility-mongodb mongosh --quiet nyc_mobility_infra_check --eval 
+const before = db.mission001.countDocuments({_id:"mission001-temp"});
+print("count_before=" + before);
+const r = db.mission001.insertOne({_id:"mission001-temp", note:"mission001", createdAt:new Date()});
+printjson(r);
+const d = db.mission001.findOne({_id:"mission001-temp"});
+printjson(d);
+const del = db.mission001.deleteOne({_id:"mission001-temp"});
+printjson(del);
+print("count_after_delete=" + db.mission001.countDocuments({_id:"mission001-temp"}));
+
+count_before=0
+{
+  acknowledged: true,
+  insertedId: 'mission001-temp'
+}
+{
+  _id: 'mission001-temp',
+  note: 'mission001',
+  createdAt: ISODate('2026-12-25T08:44:37.832Z')
+}
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+count_after_delete=0
+[exit=0]
+
+================ TEST 6 — Redis : write / read / expiration ==============
+
+$ docker exec nyc-mobility-redis redis-cli ping
+PONG
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli SET nyc:mobility:mission001:check value-temp
+OK
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli GET nyc:mobility:mission001:check
+value-temp
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli EXPIRE nyc:mobility:mission001:check 2
+1
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli TTL nyc:mobility:mission001:check
+2
+[exit=0]
+
+$ sleep 3 && docker exec nyc-mobility-redis redis-cli EXISTS nyc:mobility:mission001:check
+0
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli CONFIG GET appendonly && docker exec nyc-mobility-redis redis-cli CONFIG GET save
+appendonly
+no
+save
+
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli DEL nyc:mobility:mission001:check >/dev/null; true
+[exit=0]
+
+================ TEST 7 — Communication inter-conteneurs / DNS Docker ====
+
+$ docker network inspect nyc-mob-net --format '{{range .Containers}}{{.Name}} {{.IPv4Address}} {{end}}'
+nyc-mobility-redis 172.18.0.2/16 nyc-mobility-mongodb 172.18.0.4/16 nyc-mobility-hadoop 172.18.0.3/16 
+[exit=0]
+
+$ docker exec nyc-mobility-hadoop python3 - <<'PY'
+import socket
+for host, port in [('mongodb', 27017), ('redis', 6379), ('hadoop', 9870)]:
+    ip = socket.gethostbyname(host)
+    s = socket.create_connection((host, port), timeout=5)
+    s.close()
+    print(f'{host} -> {ip}:{port} OK')
+PY
+[exit=0]
+
+$ docker run --rm --network nyc-mob-net mongo:8.0 mongosh --quiet --host mongodb --eval 'print("mongo_intercontainer_ping=" + db.adminCommand({"ping":1}).ok)'
+mongo_intercontainer_ping=1
+[exit=0]
+
+$ docker run --rm --network nyc-mob-net redis:8.8 redis-cli -h redis ping
+PONG
+[exit=0]
+
+================ TEST 8 — Persistance après arrêt / recréation ===========
+
+$ docker inspect -f '{{.Name}} id={{.Id}} created={{.Created}}' nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis
+/nyc-mobility-hadoop id=a34debca2486f93a4dd1ad026025a5d924809502862187453ba8557d3295e3b8 created=2026-12-25T08:40:38.64012993Z
+/nyc-mobility-mongodb id=285573aeaa8a1fe5fe7fa31eaace095525e6ce1f019fb46c4ab082ba96689a45 created=2026-12-25T08:40:38.611028621Z
+/nyc-mobility-redis id=26ceeed237e52cd188c19701bba23f29c26e51e9220f1ab916f2a6e44134c7e2 created=2026-12-25T08:40:38.636092779Z
+[exit=0]
+
+$ docker exec nyc-mobility-hadoop bash -lc 
+set -e
+ROOT=/tmp/mission001-2026-12-25
+hdfs dfs -mkdir -p "$ROOT/persist"
+printf "mission001-persist-check\n" > /tmp/mission001-persist.txt
+hdfs dfs -put -f /tmp/mission001-persist.txt "$ROOT/persist/persist.txt"
+hdfs dfs -cat "$ROOT/persist/persist.txt"
+cat /home/ubuntu/.data/hadoop/namenode/current/VERSION
+
+mission001-persist-check
+#Fri Dec 25 08:36:17 UTC 2026
+namespaceID=1317805298
+blockpoolID=BP-1325930819-172.18.0.3-1797956506029
+storageType=NAME_NODE
+cTime=1797956506034
+clusterID=CID-369a8b9a-59a7-481f-bf22-97c9e9ab37c5
+layoutVersion=-67
+[exit=0]
+
+$ docker exec nyc-mobility-hadoop sha256sum /home/ubuntu/.data/hadoop/namenode/current/VERSION | tee /tmp/opencode/mission001-nn-version.before
+2d2a09d8ac4383554ca61e06a865d736ee2b2777819649f74f5733ddd0619284  /home/ubuntu/.data/hadoop/namenode/current/VERSION
+[exit=0]
+
+$ docker exec nyc-mobility-mongodb mongosh --quiet nyc_mobility_infra_check --eval printjson(db.mission001.insertOne({_id:"mission001-persist", note:"persist-check", createdAt:new Date()})); printjson(db.mission001.findOne({_id:"mission001-persist"}));
+{
+  acknowledged: true,
+  insertedId: 'mission001-persist'
+}
+{
+  _id: 'mission001-persist',
+  note: 'persist-check',
+  createdAt: ISODate('2026-12-25T08:45:03.828Z')
+}
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli SET nyc:mobility:mission001:persist persist-value
+
+>>> NOTE DE REPRISE : l'exécution précédente de l'outil a été interrompue pendant le Test 8 (juste après le SET Redis et avant le down/up).
+>>> Reprise le 2026-12-25 08:46:22 UTC à partir de l'état existant ; les tests 1 à 7 et la préparation du Test 8 sont conservés ci-dessus.
+
+================ TEST 7 (complément) — DNS/TCP depuis nyc-mobility-hadoop ==
+
+$ docker exec -i nyc-mobility-hadoop python3 - <<'PY'
+import socket
+for host, port in [('mongodb', 27017), ('redis', 6379), ('hadoop', 9870)]:
+    ip = socket.gethostbyname(host)
+    s = socket.create_connection((host, port), timeout=5)
+    s.close()
+    print(f'{host} -> {ip}:{port} OK')
+PY
+mongodb -> 172.18.0.4:27017 OK
+redis -> 172.18.0.2:6379 OK
+hadoop -> 172.18.0.3:9870 OK
+[exit=0]
+
+================ TEST 8 (suite) — Persistance après arrêt / recréation ===
+
+$ docker exec nyc-mobility-redis redis-cli GET nyc:mobility:mission001:persist
+persist-value
+[exit=0]
+
+$ docker inspect -f '{{.Name}} id={{.Id}} created={{.Created}}' nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis
+/nyc-mobility-hadoop id=a34debca2486f93a4dd1ad026025a5d924809502862187453ba8557d3295e3b8 created=2026-12-25T08:40:38.64012993Z
+/nyc-mobility-mongodb id=285573aeaa8a1fe5fe7fa31eaace095525e6ce1f019fb46c4ab082ba96689a45 created=2026-12-25T08:40:38.611028621Z
+/nyc-mobility-redis id=26ceeed237e52cd188c19701bba23f29c26e51e9220f1ab916f2a6e44134c7e2 created=2026-12-25T08:40:38.636092779Z
+[exit=0]
+
+$ docker exec nyc-mobility-hadoop sha256sum /home/ubuntu/.data/hadoop/namenode/current/VERSION | tee /tmp/opencode/mission001-nn-version.before
+2d2a09d8ac4383554ca61e06a865d736ee2b2777819649f74f5733ddd0619284  /home/ubuntu/.data/hadoop/namenode/current/VERSION
+[exit=0]
+
+$ docker compose -f docker-compose.dev.yml down
+ Container nyc-mobility-redis Stopping 
+ Container nyc-mobility-mongodb Stopping 
+ Container nyc-mobility-hadoop Stopping 
+ Container nyc-mobility-redis Stopped 
+ Container nyc-mobility-redis Removing 
+ Container nyc-mobility-mongodb Stopped 
+ Container nyc-mobility-mongodb Removing 
+ Container nyc-mobility-redis Removed 
+ Container nyc-mobility-mongodb Removed 
+ Container nyc-mobility-hadoop Stopped 
+ Container nyc-mobility-hadoop Removing 
+ Container nyc-mobility-hadoop Removed 
+ Network nyc-mob-net Removing 
+ Network nyc-mob-net Removed 
+[exit=0]
+Durée down : 28s
+
+$ docker compose -f docker-compose.dev.yml up -d --force-recreate
+ Network nyc-mob-net Creating 
+ Network nyc-mob-net Created 
+ Container nyc-mobility-hadoop Creating 
+ Container nyc-mobility-mongodb Creating 
+ Container nyc-mobility-redis Creating 
+ Container nyc-mobility-mongodb Created 
+ Container nyc-mobility-redis Created 
+ Container nyc-mobility-hadoop Created 
+ Container nyc-mobility-redis Starting 
+ Container nyc-mobility-hadoop Starting 
+ Container nyc-mobility-mongodb Starting 
+ Container nyc-mobility-redis Started 
+ Container nyc-mobility-hadoop Started 
+ Container nyc-mobility-mongodb Started 
+[exit=0]
+
+$ wait_healthy 240
+Tous les services sont healthy en 84s
+[exit=0]
+Durée up --force-recreate + healthy : 87s
+
+$ docker inspect -f '{{.Name}} id={{.Id}} created={{.Created}}' nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis
+/nyc-mobility-hadoop id=90ab742d606a7288835ddade5e89e824ba4862d3a34c5f0047b436948957471b created=2026-12-25T08:46:52.920577791Z
+/nyc-mobility-mongodb id=fa8d1d42e2e2ed83e7eb97909be0a5a5d58e7881c3e6336159faf52cf9e5a4a8 created=2026-12-25T08:46:52.896553681Z
+/nyc-mobility-redis id=f6c4b617d039fe3526284645e27189a7ab8a43aee7d08fd5fbd627601a60e13a created=2026-12-25T08:46:52.916387137Z
+[exit=0]
+--- Vérification HDFS (attendu: mission001-persist-check)
+
+$ docker exec nyc-mobility-hadoop hdfs dfs -cat /tmp/mission001-2026-12-25/persist/persist.txt
+mission001-persist-check
+[exit=0]
+--- Vérification MongoDB (attendu: document retrouvé)
+
+$ docker exec nyc-mobility-mongodb mongosh --quiet nyc_mobility_infra_check --eval 'printjson(db.mission001.findOne({_id:"mission001-persist"}));'
+{
+  _id: 'mission001-persist',
+  note: 'persist-check',
+  createdAt: ISODate('2026-12-25T08:45:03.828Z')
+}
+[exit=0]
+--- Vérification Redis (attendu: clé absente, cache volatile sans persistance)
+
+$ docker exec nyc-mobility-redis redis-cli EXISTS nyc:mobility:mission001:persist
+0
+[exit=0]
+--- Vérification absence de reformatage NameNode (hash VERSION identique)
+
+$ docker exec nyc-mobility-hadoop sha256sum /home/ubuntu/.data/hadoop/namenode/current/VERSION | tee /tmp/opencode/mission001-nn-version.after; diff -u /tmp/opencode/mission001-nn-version.before /tmp/opencode/mission001-nn-version.after && echo VERSION_IDENTIQUE
+2d2a09d8ac4383554ca61e06a865d736ee2b2777819649f74f5733ddd0619284  /home/ubuntu/.data/hadoop/namenode/current/VERSION
+VERSION_IDENTIQUE
+[exit=0]
+
+$ docker logs nyc-mobility-hadoop 2>&1 | grep -ci 'formatage\|Premier démarrage' || true
+0
+[exit=0]
+--- Nettoyage des données temporaires
+
+$ docker exec nyc-mobility-hadoop hdfs dfs -rm -r -f /tmp/mission001-2026-12-25
+Deleted /tmp/mission001-2026-12-25
+[exit=0]
+
+$ docker exec nyc-mobility-mongodb mongosh --quiet nyc_mobility_infra_check --eval 'printjson(db.dropDatabase())'
+{
+  ok: 1,
+  dropped: 'nyc_mobility_infra_check'
+}
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli DEL nyc:mobility:mission001:persist >/dev/null; docker exec nyc-mobility-redis redis-cli EXISTS nyc:mobility:mission001:persist
+0
+[exit=0]
+--- Vérification HDFS après nettoyage (attendu: vide)
+
+$ docker exec nyc-mobility-hadoop hdfs dfs -ls /
+Found 1 items
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-25 08:48 /tmp
+[exit=0]
+
+================ TEST 9 — Redis indisponible (dégradé infra) =============
+
+$ docker stop nyc-mobility-redis
+nyc-mobility-redis
+[exit=0]
+
+$ docker compose -f docker-compose.dev.yml ps
+NAME                   IMAGE                       COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+nyc-mobility-hadoop    nyc-mobility-hadoop:3.5.0   "/usr/local/bin/entr…"   hadoop    About a minute ago   Up About a minute (healthy)   127.0.0.1:8042->8042/tcp, 127.0.0.1:8088->8088/tcp, 127.0.0.1:9864->9864/tcp, 127.0.0.1:9870->9870/tcp
+nyc-mobility-mongodb   nyc-mobility-mongodb:8.0    "docker-entrypoint.s…"   mongodb   About a minute ago   Up About a minute (healthy)   127.0.0.1:27017->27017/tcp
+[exit=0]
+
+$ docker inspect -f '{{.Name}} status={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}}' nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis
+/nyc-mobility-hadoop status=running health=healthy
+/nyc-mobility-mongodb status=running health=healthy
+/nyc-mobility-redis status=exited health=unhealthy
+[exit=0]
+--- MongoDB toujours opérationnel sans Redis
+
+$ docker exec nyc-mobility-mongodb mongosh --quiet --eval 'db.adminCommand({"ping":1}).ok'
+1
+[exit=0]
+--- HDFS/YARN toujours opérationnels sans Redis
+
+$ docker exec nyc-mobility-hadoop bash -lc 'hdfs dfsadmin -safemode get; curl -fsS http://localhost:8088/ws/v1/cluster/metrics | python3 -c "import json,sys; d=json.load(sys.stdin)[\"clusterMetrics\"]; print({\"activeNodes\":d[\"activeNodes\"]})"'
+Safe mode is OFF
+{'activeNodes': 1}
+[exit=0]
+--- Redémarrage de Redis
+
+$ docker compose -f docker-compose.dev.yml up -d redis
+ Container nyc-mobility-redis Starting 
+ Container nyc-mobility-redis Started 
+[exit=0]
+
+$ for i in $(seq 1 30); do s=$(docker inspect -f '{{.State.Health.Status}}' nyc-mobility-redis 2>/dev/null || echo absent); [ "$s" = healthy ] && { echo redis_healthy_after_${i}s; break; }; sleep 1; done
+redis_healthy_after_6s
+[exit=0]
+
+$ docker exec nyc-mobility-redis redis-cli ping
+PONG
+[exit=0]
+
+$ docker compose -f docker-compose.dev.yml ps
+NAME                   IMAGE                       COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+nyc-mobility-hadoop    nyc-mobility-hadoop:3.5.0   "/usr/local/bin/entr…"   hadoop    About a minute ago   Up About a minute (healthy)   127.0.0.1:8042->8042/tcp, 127.0.0.1:8088->8088/tcp, 127.0.0.1:9864->9864/tcp, 127.0.0.1:9870->9870/tcp
+nyc-mobility-mongodb   nyc-mobility-mongodb:8.0    "docker-entrypoint.s…"   mongodb   About a minute ago   Up About a minute (healthy)   127.0.0.1:27017->27017/tcp
+nyc-mobility-redis     redis:8.8                   "docker-entrypoint.s…"   redis     About a minute ago   Up 6 seconds (healthy)        127.0.0.1:6379->6379/tcp
+[exit=0]
+Note: le comportement de repli applicatif (API) n'est pas testable : API/code non implémenté (hors périmètre Mission 001).
+
+================ TEST 10 — Logs, healthchecks et ressources ==============
+
+$ docker compose -f docker-compose.dev.yml ps
+NAME                   IMAGE                       COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+nyc-mobility-hadoop    nyc-mobility-hadoop:3.5.0   "/usr/local/bin/entr…"   hadoop    About a minute ago   Up About a minute (healthy)   127.0.0.1:8042->8042/tcp, 127.0.0.1:8088->8088/tcp, 127.0.0.1:9864->9864/tcp, 127.0.0.1:9870->9870/tcp
+nyc-mobility-mongodb   nyc-mobility-mongodb:8.0    "docker-entrypoint.s…"   mongodb   About a minute ago   Up About a minute (healthy)   127.0.0.1:27017->27017/tcp
+nyc-mobility-redis     redis:8.8                   "docker-entrypoint.s…"   redis     About a minute ago   Up 7 seconds (healthy)        127.0.0.1:6379->6379/tcp
+[exit=0]
+
+$ docker inspect -f '{{.Name}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}} restarts={{.RestartCount}} started={{.State.StartedAt}}' nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis
+/nyc-mobility-hadoop health=healthy restarts=0 started=2026-12-25T08:46:53.863110197Z
+/nyc-mobility-mongodb health=healthy restarts=0 started=2026-12-25T08:46:54.338841087Z
+/nyc-mobility-redis health=healthy restarts=0 started=2026-12-25T08:48:43.337056101Z
+[exit=0]
+--- Logs conteneur Hadoop (fin)
+
+$ docker logs nyc-mobility-hadoop 2>&1 | tail -30
+>>> Démarrage HDFS
+Starting namenodes on [localhost]
+localhost: Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+Starting datanodes
+localhost: Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+Starting secondary namenodes [90ab742d606a]
+90ab742d606a: Warning: Permanently added '90ab742d606a' (ED25519) to the list of known hosts.
+>>> Démarrage YARN
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+Starting resourcemanager
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+Starting nodemanagers
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+localhost: Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+localhost: WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+localhost: WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+[exit=0]
+--- Logs conteneur MongoDB (fin)
+
+$ docker logs nyc-mobility-mongodb 2>&1 | tail -10
+{"t":{"$date":"2026-12-25T08:48:48.588+00:00"},"s":"I",  "c":"NETWORK",  "id":22943,   "ctx":"listener","msg":"Connection accepted","attr":{"remote":"127.0.0.1:33298","isLoadBalanced":false,"isProxyUnixSock":false,"uuid":{"uuid":{"$uuid":"dc4815b5-1028-403e-aa7a-d735825deaa6"}},"connectionId":63,"local":"127.0.0.1:27017","connectionCount":5}}
+{"t":{"$date":"2026-12-25T08:48:48.594+00:00"},"s":"I",  "c":"NETWORK",  "id":6788700, "ctx":"conn62","msg":"Received first command on ingress connection since session start or auth handshake","attr":{"elapsedMillis":20}}
+{"t":{"$date":"2026-12-25T08:48:48.626+00:00"},"s":"I",  "c":"NETWORK",  "id":51800,   "ctx":"conn63","msg":"client metadata","attr":{"remote":"127.0.0.1:33298","client":"conn63","negotiatedCompressors":[],"doc":{"application":{"name":"mongosh 2.14.3"},"driver":{"name":"nodejs|mongosh","version":"7.5.0|2.14.3"},"platform":"Node.js v24.22.2, LE","os":{"name":"linux","architecture":"x64","version":"3.10.0-327.22.2.el7.x86_64","type":"Linux"},"env":{"container":{"runtime":"docker"}}}}}
+{"t":{"$date":"2026-12-25T08:48:48.626+00:00"},"s":"I",  "c":"ACCESS",   "id":10483900,"ctx":"conn63","msg":"Connection not authenticating","attr":{"client":"127.0.0.1:33298","doc":{"application":{"name":"mongosh 2.14.3"},"driver":{"name":"nodejs|mongosh","version":"7.5.0|2.14.3"},"platform":"Node.js v24.22.2, LE","os":{"name":"linux","architecture":"x64","version":"3.10.0-327.22.2.el7.x86_64","type":"Linux"},"env":{"container":{"runtime":"docker"}}}}}
+{"t":{"$date":"2026-12-25T08:48:48.632+00:00"},"s":"I",  "c":"NETWORK",  "id":6788700, "ctx":"conn63","msg":"Received first command on ingress connection since session start or auth handshake","attr":{"elapsedMillis":6}}
+{"t":{"$date":"2026-12-25T08:48:48.642+00:00"},"s":"I",  "c":"NETWORK",  "id":22944,   "ctx":"conn59","msg":"Connection ended","attr":{"remote":"127.0.0.1:33262","isLoadBalanced":false,"isProxyUnixSock":false,"uuid":{"uuid":{"$uuid":"a7b52d53-9fb7-471f-9458-181e64eaa771"}},"connectionId":59,"local":"127.0.0.1:27017","connectionCount":4}}
+{"t":{"$date":"2026-12-25T08:48:48.642+00:00"},"s":"I",  "c":"NETWORK",  "id":22944,   "ctx":"conn63","msg":"Connection ended","attr":{"remote":"127.0.0.1:33298","isLoadBalanced":false,"isProxyUnixSock":false,"uuid":{"uuid":{"$uuid":"dc4815b5-1028-403e-aa7a-d735825deaa6"}},"connectionId":63,"local":"127.0.0.1:27017","connectionCount":3}}
+{"t":{"$date":"2026-12-25T08:48:48.643+00:00"},"s":"I",  "c":"NETWORK",  "id":22944,   "ctx":"conn62","msg":"Connection ended","attr":{"remote":"127.0.0.1:33292","isLoadBalanced":false,"isProxyUnixSock":false,"uuid":{"uuid":{"$uuid":"1db3e1ee-a37d-43b0-8051-fe0b7f20737a"}},"connectionId":62,"local":"127.0.0.1:27017","connectionCount":2}}
+{"t":{"$date":"2026-12-25T08:48:48.643+00:00"},"s":"I",  "c":"NETWORK",  "id":22944,   "ctx":"conn60","msg":"Connection ended","attr":{"remote":"127.0.0.1:33264","isLoadBalanced":false,"isProxyUnixSock":false,"uuid":{"uuid":{"$uuid":"6b454752-e0da-4dd0-b100-2e388df13d1e"}},"connectionId":60,"local":"127.0.0.1:27017","connectionCount":1}}
+{"t":{"$date":"2026-12-25T08:48:48.644+00:00"},"s":"I",  "c":"NETWORK",  "id":22944,   "ctx":"conn61","msg":"Connection ended","attr":{"remote":"127.0.0.1:33278","isLoadBalanced":false,"isProxyUnixSock":false,"uuid":{"uuid":{"$uuid":"159705e1-e9cb-4ae8-9f9b-52c5014184f3"}},"connectionId":61,"local":"127.0.0.1:27017","connectionCount":0}}
+[exit=0]
+--- Logs conteneur Redis (fin)
+
+$ docker logs nyc-mobility-redis 2>&1 | tail -10
+1:M 25 Dec 2026 08:48:43.970 * <ReJSON> Exported RedisJSON_V5 API
+1:M 25 Dec 2026 08:48:43.970 * <ReJSON> Exported RedisJSON_V6 API
+1:M 25 Dec 2026 08:48:43.970 * <ReJSON> Exported RedisJSON_V7 API
+1:M 25 Dec 2026 08:48:43.970 * <ReJSON> Enabled diskless replication
+1:M 25 Dec 2026 08:48:43.970 * <ReJSON> Initialized shared string cache, thread safe: true.
+1:M 25 Dec 2026 08:48:43.970 * Module 'ReJSON' loaded from /usr/local/lib/redis/modules//rejson.so
+1:M 25 Dec 2026 08:48:43.970 * <search> Acquired RedisJSON_V7 API
+1:M 25 Dec 2026 08:48:43.972 * Server initialized
+1:M 25 Dec 2026 08:48:43.973 * Ready to accept connections tcp
+1:M 25 Dec 2026 08:48:43.974 # WARNING: Redis does not require authentication and is not protected by network restrictions. Redis will accept connections from any IP address on any network interface.
+[exit=0]
+--- Recherche d'erreurs FATAL/ERROR dans les logs Hadoop (volume hadoop_logs)
+
+$ docker exec nyc-mobility-hadoop bash -lc 'grep -R -E "(^|[[:space:]])(FATAL|ERROR)([[:space:]:]|$)" /home/ubuntu/.data/hadoop/logs/*.log 2>/dev/null | tail -15 || true'
+[exit=0]
+--- Ressources conteneurs
+
+$ docker stats --no-stream --format table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}} nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis
+NAME                   CPU %     MEM USAGE / LIMIT   MEM %
+nyc-mobility-hadoop    3.58%     1.316GiB / 8GiB     16.46%
+nyc-mobility-mongodb   0.56%     100.5MiB / 2GiB     4.91%
+nyc-mobility-redis     0.18%     5.797MiB / 512MiB   1.13%
+[exit=0]
+
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       7.5Gi       3.0Gi       638Mi       6.6Gi       8.0Gi
+Swap:           15Gi          0B        15Gi
+[exit=0]
+
+$ df -h /home
+Filesystem        Size  Used Avail Use% Mounted on
+/dev/mapper/root  237G  111G  125G  48% /home
+[exit=0]
+
+$ uptime
+ 08:48:53 up 13 min,  1 user,  load average: 11.80, 11.60, 6.74
+[exit=0]
+
+================ FIN DES TESTS — 2026-12-25 08:48:53 UTC ================
+
+================ VÉRIFICATIONS COMPLÉMENTAIRES (post-Test 10) — 2026-12-25 08:52:12 UTC ================
+
+$ docker compose -f docker-compose.dev.yml config --quiet && echo CONFIG_OK
+CONFIG_OK
+
+$ docker exec nyc-mobility-hadoop hdfs dfs -rm -r -f /tmp && docker exec nyc-mobility-hadoop hdfs dfs -ls / && docker exec nyc-mobility-hadoop hdfs fsck / | tail -6
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Fri Dec 25 08:52:28 UTC 2026 in 5 milliseconds
+
+
+The filesystem under path '/' is HEALTHY
+
+$ docker volumes (existants préservés)
+hadoop_namenode 2026-12-22T16:21:40Z /var/lib/docker/volumes/hadoop_namenode/_data
+hadoop_datanode 2026-12-22T16:21:40Z /var/lib/docker/volumes/hadoop_datanode/_data
+hadoop_logs 2026-12-22T16:21:40Z /var/lib/docker/volumes/hadoop_logs/_data
+hadoop_yarn_local 2026-12-22T16:21:40Z /var/lib/docker/volumes/hadoop_yarn_local/_data
+hadoop_yarn_log 2026-12-22T16:21:40Z /var/lib/docker/volumes/hadoop_yarn_log/_data
+mongo_data 2026-12-22T16:21:40Z /var/lib/docker/volumes/mongo_data/_data
+redis_data 2026-12-22T16:21:40Z /var/lib/docker/volumes/redis_data/_data
+
+$ docker inspect mounts/commandes
+Mounts=[] Cmd=["redis-server","--save","","--appendonly","no"] Restart=unless-stopped
+Cmd=["mongod","--wiredTigerCacheSizeGB","1"] MemLimit=2147483648 Restart=unless-stopped
+MemLimit=8589934592 StopGrace=30 Restart=unless-stopped
+
+$ Sauvegarde tar lecture seule du volume hadoop_namenode (hors dépôt) et vérification du contenu
+d703ca4bc2c9affb66bdf4bb4c81c66c8d1759b3c7e9589aded6805bb223c4c1  /tmp/opencode/mission001-backups/hadoop_namenode_2026-12-25.tgz
+./
+./current/
+./current/VERSION
+./current/edits_0000000000000000001-0000000000000000002
+./current/edits_0000000000000000003-0000000000000000004
+
+================ FIN DES VÉRIFICATIONS COMPLÉMENTAIRES — 2026-12-25 08:52:30 UTC ================

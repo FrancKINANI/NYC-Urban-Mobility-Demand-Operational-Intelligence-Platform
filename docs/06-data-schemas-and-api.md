@@ -1,6 +1,6 @@
 # Schémas de données, clés Redis et contrat API
 
-Ce document définit les schémas cibles **proposés**. Les index, la TTL Redis et les frameworks API/dashboard restent à valider (D-08, D-10, D-09). **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache-aside ; il n'est pas la source de vérité et le fonctionnement des requêtes ne doit pas en dépendre (fallback MongoDB).
+Ce document définit les schémas cibles **proposés**. Les index, la TTL Redis et les frameworks API/dashboard restent à valider (D-08, D-10, D-09). **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache volatile sans persistance (`redis:8.8`, `nyc-mobility-redis`) ; il n'est pas la source de vérité et le fonctionnement des requêtes ne doit pas en dépendre (fallback MongoDB à implémenter avec l'API).
 
 Schémas Archify associés :
 - Modèle documentaire MongoDB : [SVG](../diagrams/mongodb-collections.svg) · source JSON versionnée [`diagrams/sources/mongodb-collections.candidate.json`](../diagrams/sources/mongodb-collections.candidate.json) · HTML interactif local dans `.archify/` (ignoré par Git)

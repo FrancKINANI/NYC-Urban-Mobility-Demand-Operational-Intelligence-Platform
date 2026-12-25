@@ -1,45 +1,42 @@
-# Environnement d'exécution Docker — inventaire et architecture envisagée
+# Environnement d'exécution Docker — inventaire, architecture, exploitation et vérification
 
-**Date :** 2026-12-15 (révisé le 2026-12-22 : convention de nommage projet, périmètre 2025, job pilote WordCount Java)
+**Date :** 2026-12-15 (révisé le 2026-12-22 : convention de nommage projet, périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-23 : première mise en service de la stack ; révisé le 2026-12-25 : audit, stabilisation et validation Mission 001)
 **Décision :** D-02 est **retenue : Docker** pour le développement et l'exécution.
-**Statut :** architecture **envisagée** ; aucun conteneur de la stack projet n'a été démarré ni testé de bout en bout. Ne pas présenter le cluster comme opérationnel.
+**Statut :** stack Docker de développement **auditée, stabilisée et validée le 2026-12-25** par 10 tests réels (`nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`). Preuves : `reports/evidence/mission001_docker_2026-12-25.txt` ; diagnostic initial et rapport : `docs/reviews/audit-infrastructure-docker-2026-12-25.md`. Limites : cluster **pseudo-distribué mono-conteneur** (RF=1, pas de tolérance aux pannes multi-nœuds) ; Redis est un cache **volatile** (aucune persistance AOF/RDB) ; données 2025 pas encore chargées dans HDFS ; job pilote WordCount Java non implémenté ni exécuté (le test YARN de la mission a utilisé un exemple Hadoop fourni, sans lien avec D-03/T019a).
+**Décisions humaines du 2026-12-25 :** Redis sans persistance **approuvé** ; garde `ALLOW_NAMENODE_FORMAT=1` **approuvée** ; override systemd `TimeoutStopSec>=60s` **à examiner** (analyse en lecture seule §3.8, **non appliqué**).
 
-## 1. Convention de nommage et inventaire des bases locales (2026-12-15)
+## 1. Convention de nommage et inventaire des bases locales
 
 **Convention projet :** les images et conteneurs du projet utilisent le préfixe `nyc-mobility-` :
-- images cibles : `nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-api:dev` (future) ; Redis utilise l'image officielle `redis:<tag à figer>` (D-10) ;
-- conteneurs / services nommés : `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api` (les noms courts `hadoop`, `mongodb`, `redis`, `api` peuvent rester les noms de service internes du compose).
+- images : `nyc-mobility-hadoop:3.5.0` (construite depuis `docker/hadoop/Dockerfile` sur la base locale `apache/hadoop:3.5.0`), `nyc-mobility-mongodb:8.0` (tag de `mongo:8.0`), `nyc-mobility-api:dev` (future) ; Redis utilise l'image officielle locale `redis:8.8` ;
+- conteneurs / services : `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api` (future).
 
-**Important :** les tags projet `nyc-mobility-*` sont les **noms cibles** à utiliser dans le compose ; ils n'ont pas encore été construits, tagués ni testés. L'inspection du 2026-12-15 a porté sur les **bases locales** suivantes, à partir desquelles ces images projet seront construites ou taguées.
+**Important :** les images/conteneurs TP (`tp-hadoop:3.5.0`, `tp04-mongodb:8.0`, `tp05-redis`) ont été supprimés le 2026-12-23. L'image `nyc-mobility-hadoop:3.5.0` a été reconstruite le 2026-12-24/25 pour embarquer l'entrypoint stabilisé (arrêt propre sur SIGTERM, garde de non-formatage du NameNode).
 
-Inventaire obtenu avec `docker images` (Docker CLI/daemon 29.10.1) et `docker image inspect` sans déploiement de service.
+Inventaire obtenu avec `docker images` (Docker CLI/daemon 29.10.1, Compose 5.8.1) et `docker image inspect` ; état au 2026-12-25.
 
-| Rôle projet | Image / tag projet cible | Base inspectée ou état local | Informations réellement observées |
+| Rôle projet | Image / tag projet | Base inspectée ou état local | Informations réellement observées |
 |---|---|---|---|
-| Hadoop / HDFS / YARN | `nyc-mobility-hadoop:3.5.0` | Base Apache Hadoop 3.5.0 (JDK 17 `jdk17-u2404`, 2,2 GB) présente localement | Configuration pseudo-distribuée : `fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=134217728` (128 MiB), `mapreduce.framework.name=yarn`, YARN local (4096 Mo, 2 vCores), `hadoop-streaming-3.5.0.jar` et JDK 17 présents. Entrypoint : démarre `sshd`, formate le NameNode au premier démarrage (`/home/ubuntu/.data/hadoop/namenode`), puis lance `start-dfs.sh` et `start-yarn.sh` si `AUTO_START_HADOOP=1` (défaut). Ports exposés : 9870, 9864, 8088, 8042. Données : `/home/ubuntu/.data/hadoop/{tmp,namenode,datanode,yarn/local,yarn/log,logs,pids}`. |
-| Référence amont Hadoop | — | `apache/hadoop:3.5.0` présente | Image amont Apache Hadoop 3.5.0 (même base JDK 17, 2,18 GB), entrypoint `/opt/starter.sh`, configuration par défaut non pseudo-distribuée prête à l'emploi. Utile comme référence/base, pas déployable telle quelle sans configuration. |
-| MongoDB | `nyc-mobility-mongodb:8.0` | Base officielle MongoDB 8.0.38 présente (`mongo:8.0`) | MongoDB 8.0.38, `/data/db`, port 27017. |
-| Redis | `redis:<tag à figer>` (image officielle à tirer) | **Absente localement** | Aucune image `redis:*` parmi les images locales au 2026-12-15. **Redis est obligatoire pour la démonstration (exigence du professeur)** et sera déployé via Docker : tirer l'image officielle (tag à confirmer, ex. `redis:7-alpine` ou `redis:8`) lors de l'écriture du compose. Ne pas la déclarer présente tant que le tirage n'est pas exécuté. |
-| Outillage Python | `python:3.14-slim` (optionnel) | Présente | Base Python 3.14 slim (peut servir à l'outillage Python ; `pyarrow` n'y est pas vérifié). |
-| Base système | `ubuntu:24.04` | Présente | Base Ubuntu. |
-| API / Dashboard | `nyc-mobility-api:dev` (future) | **Non fournie** | Aucune image dédiée ; le framework API/dashboard est ouvert (D-09). |
+| Hadoop / HDFS / YARN | `nyc-mobility-hadoop:3.5.0` (construite, 2,2 GB ; ID `8622e2a78cbc…` après reconstruction du 2026-12-24) | Base Apache Hadoop 3.5.0 (JDK 17 `jdk17-u2404`, 2,18 GB) | Configuration pseudo-distribuée : `fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=134217728` (128 MiB), `mapreduce.framework.name=yarn`, YARN local (4096 Mo, 2 vCores), `hadoop-streaming-3.5.0.jar`, `hadoop-mapreduce-examples-3.5.0.jar` et JDK 17 présents. Entrypoint : démarre `sshd`, **refuse de formater automatiquement** un NameNode absent (`ALLOW_NAMENODE_FORMAT=1` requis explicitement pour une installation neuve), puis lance `start-dfs.sh` et `start-yarn.sh` si `AUTO_START_HADOOP=1` ; piège SIGTERM/SIGINT pour arrêter YARN et HDFS proprement. Ports publiés sur loopback : 9870, 9864, 8088, 8042. Données : `/home/ubuntu/.data/hadoop/{tmp,namenode,datanode,yarn/local,yarn/log,logs,pids}`. |
+| Référence amont Hadoop | — | `apache/hadoop:3.5.0` présente | Image amont Apache Hadoop 3.5.0 (même base JDK 17, 2,18 GB), point de départ du Dockerfile projet. |
+| MongoDB | `nyc-mobility-mongodb:8.0` (tag de `mongo:8.0`) | Base officielle MongoDB 8.0.38 présente (`mongo:8.0`) | MongoDB 8.0.38, `/data/db`, port 27017 publié sur loopback ; cache WiredTiger plafonné à 1 Go (`--wiredTigerCacheSizeGB 1`), conteneur limité à 2 Go. |
+| Redis | `redis:8.8` (image officielle locale) | Présente (`redis:8.8`, Redis 8.8.6) | **Redis est obligatoire pour la démonstration (exigence du professeur)** et déployé via Docker. Depuis la Mission 001 : cache **volatile uniquement** (`--save "" --appendonly no`), aucun volume monté, conteneur limité à 512 Mo. `redis-cli ping` → `PONG` vérifié les 2026-12-23 et 2026-12-25. |
+| Outillage Python | `python:3.14-slim` (optionnel) | Présente | Base Python 3.14 slim (outillage Python ; `pyarrow` non vérifié dans cette image). |
+| Base système | `ubuntu:24.04` | Présente | Utilisée aussi pour les sauvegardes de volumes via conteneur temporaire. |
+| API / Dashboard | `nyc-mobility-api:dev` (future) | **Non fournie** | Aucune image dédiée ; framework API/dashboard ouvert (D-09). |
 
-Autres constats :
-- La configuration HDFS de la base Hadoop (RF=1, block 128 MiB, 1 NameNode/1 DataNode) est une configuration de développement mono-nœud : elle ne démontre **pas** la tolérance aux pannes multi-nœuds.
-- Le daemon Docker répond ; cela ne prouve pas que la stack projet démarre correctement. Aucun test de démarrage HDFS/YARN/MongoDB du projet n'a été réalisé.
-- Aucun conteneur de la stack projet n'a été créé ni démarré (noms cibles `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api`).
-
-### 1.1 Ressources de la machine hôte (inventaire 2026-12-20, T010 partiel)
+### 1.1 Ressources de la machine hôte (inventaire 2026-12-20, actualisé 2026-12-25)
 
 | Ressource | Valeur observée |
 |---|---|
 | CPU | 4 vCPU |
-| RAM | 16 236 064 kB (~15,5 GiB) |
-| Disque `/home` | 253,9 GB au total ; ~136,6 GB libres à l'inventaire du 2026-12-20, actualisé à ~139,2 GB libres le 2026-12-22 |
-| Docker | CLI/daemon 29.10.1 |
+| RAM | 15,5 GiB (16 236 064 kB) ; `free -h` du 2026-12-25 : 15 Gi, ~7,5 Gi utilisés, ~8,0 Gi disponibles (charge hôte élevée pendant les tests) |
+| Disque `/home` | 237 GB au total ; 125 GB libres au 2026-12-25 (48 % utilisés) |
+| Docker | CLI/daemon 29.10.1 ; Compose 5.8.1 |
+| Limite systemd hôte | `docker.service` : `TimeoutStopUSec=5s` hérité de `/etc/systemd/system.conf.d/10-faster-shutdown.conf` (`DefaultTimeoutStopSec=5s`) ; examen complet et procédure proposée §3.8 |
 | Python / DuckDB (profilage) | Python 3.12.14 via `uv` / DuckDB 2.0.1 |
 
-Cet inventaire alimente D-04 mais **ne le tranche pas** : le dimensionnement HDFS (block size, réplication, volumes) reste à figer après démarrage Docker et mesure des couches dérivées.
+Cet inventaire alimente D-04 mais **ne le tranche pas** : le dimensionnement HDFS (block size, réplication, volumes) reste à figer après mesure des couches dérivées.
 
 ## 2. Composants Hadoop réellement nécessaires
 
@@ -48,76 +45,202 @@ Pour le périmètre Demand-Performance 2025 en mode pseudo-distribué Docker :
 | Composant | Nécessité | Commentaire |
 |---|---|---|
 | HDFS (NameNode, DataNode) | Oui | Stockage des couches `raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`, `validation/`. |
-| YARN (ResourceManager, NodeManager) | Oui si MapReduce sur YARN | L'image cible `nyc-mobility-hadoop:3.5.0` hérite de `mapreduce.framework.name=yarn`. |
-| MapReduce + Hadoop Streaming | Oui | `hadoop-streaming-3.5.0.jar` est présent dans la base Hadoop inspectée. |
-| Job pilote **WordCount Java** | Oui (validation) | Jar `nyc-mobility-wordcount.jar` (API Java `org.apache.hadoop.mapreduce`, JDK 17) à compiler depuis le code source puis soumettre via `hadoop jar` sur un corpus texte HDFS. Valide Java/YARN/HDFS ; ne produit pas les agrégats analytiques. Non implémenté ni exécuté à ce jour. |
+| YARN (ResourceManager, NodeManager) | Oui si MapReduce sur YARN | `mapreduce.framework.name=yarn` ; 1 seul nœud local. |
+| MapReduce + Hadoop Streaming | Oui | `hadoop-streaming-3.5.0.jar` présent. Un job d'exemple Hadoop (`wordcount` sur corpus texte temporaire) a été exécuté avec succès sur YARN le 2026-12-25 (test d'infrastructure uniquement). |
+| Job pilote **WordCount Java** | Oui (validation) | Jar `nyc-mobility-wordcount.jar` (API Java `org.apache.hadoop.mapreduce`, JDK 17) à compiler depuis le code source puis soumettre via `hadoop jar` sur un corpus texte HDFS. Valide Java/YARN/HDFS ; ne produit pas les agrégats analytiques. **Non implémenté, non compilé, non exécuté à ce jour** (T019a). Le test d'infrastructure YARN 2026-12-25 n'est pas T019a. |
 | `hdfs`/`hadoop` CLI | Oui | Chargement des fichiers, soumission des jobs (`hadoop jar`, Streaming). |
 | Client Python + `pyarrow` | Oui | Profilage, harmonisation, conversion Parquet→échange. |
 | SSH local | Fourni par l'image pour `start-dfs.sh`/`start-yarn.sh` | Détail d'implémentation de l'image, pas un composant applicatif. |
 | Hive/Spark/HBase | Non | Hors besoin ; ne pas multiplier les technologies. |
 
-## 3. Architecture Docker envisagée
+## 3. Architecture Docker réalisée
 
-### 3.1 Réseau
+Fichiers versionnés : `docker-compose.dev.yml`, `docker/hadoop/Dockerfile`, `docker/hadoop/entrypoint.sh`, `docker/hadoop/conf/*.xml`. Commande : `docker compose -f docker-compose.dev.yml up -d`.
 
-- Un réseau Docker bridge dédié, ex. `nyc-mob-net`, pour la stack projet.
-- Les noms de service (`hadoop`, `mongodb`, `redis`, `api`) servent de noms d'hôte internes ; les `container_name` projet sont `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api`.
-- **Exposition des ports :** aucune exposition publique par défaut pour MongoDB (27017) ni Redis ; l'interface web HDFS/YARN (9870, 8088, 8042, 9864) est utile en développement local mais doit rester liée à `127.0.0.1` si publiée.
-- Aucune connexion à des réseaux externes non maîtrisés.
+### 3.1 Réseau et interfaces
 
-### 3.2 Volumes persistants
+- Un réseau Docker bridge dédié, `nyc-mob-net`, pour la stack projet.
+- Les noms de service (`hadoop`, `mongodb`, `redis`, `api` futur) sont les noms d'hôte internes résolus par le DNS Docker ; les `container_name` sont `nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis`, `nyc-mobility-api` (future).
+- **Communication inter-conteneurs vérifiée le 2026-12-25** : résolution DNS et TCP depuis `nyc-mobility-hadoop` vers `mongodb:27017`, `redis:6379`, `hadoop:9870` ; requête MongoDB réelle depuis un conteneur temporaire `mongo:8.0` sur `nyc-mob-net` (`ping` = 1) ; `redis-cli -h redis ping` depuis un conteneur temporaire `redis:8.8` → `PONG`.
+- **Ports publiés (loopback `127.0.0.1` uniquement)** : 9870 (NameNode UI), 9864 (DataNode UI), 8088 (ResourceManager UI), 8042 (NodeManager UI), 27017 (MongoDB), 6379 (Redis). Aucune exposition publique ; la publication loopback sert au développement/diagnostic local. MongoDB et Redis n'ont pas d'authentification dans ce profil de développement local (D-15 ouvert) ; ne pas les exposer hors loopback.
 
-Les chemins listés sont ceux observés dans les bases locales ; leur montage en volumes nommés est une **proposition à mettre en œuvre**, pas un état constaté.
+### 3.2 Volumes et persistance
 
-| Volume | Point de montage | Contenu | Persistance visée |
+Les 7 volumes nommés existants (créés le 2026-12-22, tous **préservés** par la Mission 001 sans suppression ni reformatage) sont déclarés dans `docker-compose.dev.yml` :
+
+| Volume | Point de montage | Contenu | Persistance / remarque |
 |---|---|---|---|
-| `hadoop_namenode` | `/home/ubuntu/.data/hadoop/namenode` | Métadonnées NameNode | Oui, indispensable (sans quoi le NameNode est reformaté/données perdues). |
+| `hadoop_namenode` | `/home/ubuntu/.data/hadoop/namenode` | Métadonnées NameNode | Oui, indispensable ; jamais formaté automatiquement (garde `ALLOW_NAMENODE_FORMAT`) ; `VERSION` inchangé (SHA-256 identique avant/après recréation le 2026-12-25). |
 | `hadoop_datanode` | `/home/ubuntu/.data/hadoop/datanode` | Blocs HDFS | Oui. |
-| `hadoop_yarn_local` | `/home/ubuntu/.data/hadoop/yarn/local` | Données temporaires YARN | Optionnel ; purge/recréation possible mais persistance utile en dev. |
-| `hadoop_logs` | `/home/ubuntu/.data/hadoop/logs` et `/home/ubuntu/.data/hadoop/yarn/log` | Logs | Optionnel. |
-| `mongo_data` | `/data/db` | Base MongoDB | Oui. |
-| `redis_data` (optionnel) | `/data` | Snapshot AOF/RDB éventuel | Redis est obligatoire pour la démonstration mais reste un cache dérivable : la persistance n'est pas critique, ce volume est optionnel. |
+| `hadoop_yarn_local` | `/home/ubuntu/.data/hadoop/yarn/local` | Données temporaires YARN | Persistant (utile en dev). |
+| `hadoop_logs` | `/home/ubuntu/.data/hadoop/logs` | Logs Hadoop | Persistant. |
+| `hadoop_yarn_log` | `/home/ubuntu/.data/hadoop/yarn/log` | Logs YARN | Persistant. |
+| `mongo_data` | `/data/db` | Base MongoDB | Oui, vérifiée avant/après recréation le 2026-12-25. |
+| `redis_data` | **non monté** | Ancien volume créé le 2026-12-23 | **Conservé intact** (aucune suppression) mais plus monté : Redis est un cache volatile sans persistance justifiée (MongoDB source de vérité). La clé Redis disparaît après recréation, comportement attendu et vérifié. |
 
-Remarque : la base Hadoop n'expose pas de `VOLUME` déclaré dans sa config inspectée ; le montage doit être ajouté dans le `compose` à écrire. Le chemin de données HDFS étant dans `/home/ubuntu/.data/hadoop`, vérifier les droits (utilisateur `ubuntu`/groupe `users`) avant montage.
+- **Redis sans persistance** : `redis-server --save "" --appendonly no` ; `CONFIG GET appendonly` → `no`, `CONFIG GET save` → vide ; aucun montage (`Mounts=[]`). TTL/invalidation/benchmark restent à définir (D-10) ; le fallback applicatif (API) reste à implémenter.
+- **MongoDB** : volume `mongo_data` monté sur `/data/db`, cache WiredTiger limité à 1 Go, limite conteneur 2 Go. Un volume anonyme `/data/configdb` est créé par l'image officielle ; ne pas le confondre avec `mongo_data`.
+- Les répertoires de données appartiennent à `ubuntu` dans l'image Hadoop ; l'entrypoint crée les sous-répertoires manquants mais **ne formate le NameNode que si `ALLOW_NAMENODE_FORMAT=1` est explicitement fourni et que `namenode/current/VERSION` est absent**.
 
-### 3.3 Dépendances et ordre de démarrage
+### 3.3 Démarrage, arrêt, redémarrage et healthchecks
 
 ```text
-nyc-mobility-hadoop (HDFS NameNode/DataNode + YARN)
-        ├──► nyc-mobility-mongodb (indépendant, mais requis avant publication)
-        └──► nyc-mobility-redis (cache obligatoire en démonstration) ──► nyc-mobility-api (après MongoDB)
+nyc-mobility-hadoop (HDFS NameNode/DataNode + YARN RM/NM, 1 seul conteneur)
+        ├──► nyc-mobility-mongodb (source de vérité analytique)
+        └──► nyc-mobility-redis (cache volatile obligatoire en démonstration) ──► nyc-mobility-api (future, après MongoDB)
 ```
 
-- Le script d'entrypoint de l'image Hadoop cible formate le NameNode au premier démarrage et lance HDFS/YARN. Il faut attendre que le NameNode sorte du safe mode et que les DataNodes soient enregistrés (**healthcheck à définir**).
-- **Contrôles de santé proposés (à implémenter et tester) :**
-  - Hadoop : `hdfs dfsadmin -report` / `hdfs dfs -test -d /` et vérification des ports 9870/8088 ; l'entrypoint ne fournit pas de healthcheck natif.
-  - MongoDB : `mongosh --eval "db.adminCommand('ping')"` sur 27017.
-  - Redis (obligatoire en démonstration) : `redis-cli ping`.
-  - API : endpoint `/health` (à implémenter).
-- `depends_on` avec conditions de santé (`service_healthy`) à utiliser côté compose, mais un démarrage réussi devra être prouvé par des logs/commandes réels avant toute affirmation.
+- **Démarrage (`up -d`)** : l'entrypoint Hadoop démarre `sshd`, vérifie la présence de `namenode/current/VERSION` (sinon erreur explicite sans formatage sauf `ALLOW_NAMENODE_FORMAT=1`), lance `start-dfs.sh` puis `start-yarn.sh`, puis garde le shell en PID 1. MongoDB et Redis démarrent indépendamment. `restart: unless-stopped` sur les 3 services (redémarrage automatique après reboot hôte constaté le 2026-12-25).
+- **Arrêt propre (`docker compose down` / `docker stop`)** : l'entrypoint piège SIGTERM/SIGINT et exécute `stop-yarn.sh` puis `stop-dfs.sh` ; `stop_grace_period: 30s` laisse le temps à cet arrêt (mesuré ~26–28 s pour `compose down` le 2026-12-25, dû aux scripts d'arrêt Hadoop). Sortie propre constatée (exit 0 des conteneurs lors des arrêts `compose down` ; message `>>> Signal d'arrêt reçu` dans les logs Hadoop).
+- **Healthchecks (dans `docker-compose.dev.yml`)** :
+  - Hadoop : requêtes HTTP légères (~0,15–0,3 s en régime établi) — `NameNodeStatus` `State=active`, `FSNamesystemState` `FSState=Operational` + `NumLiveDataNodes>=1`, RM `state=STARTED`, métriques RM `activeNodes>=1` ; `interval 10s`, `timeout 10s`, `retries 12`, `start_period 30s`. Remplace l'ancien contrôle `hdfs dfsadmin`/`hdfs dfs -ls` qui prenait 9–24 s par appel JVM et ne vérifiait pas YARN.
+  - MongoDB : `mongosh --quiet --eval "db.adminCommand('ping').ok" | grep -q 1` (`timeout 10s`, `start_period 20s`).
+  - Redis : `redis-cli ping` (`timeout 5s`, `start_period 5s`).
+  - API : endpoint `/health` (à implémenter avec l'API).
+- **Durées observées le 2026-12-25** (hôte chargé, load ~10–12) : `compose down` 26–28 s ; `up -d` jusqu'à 3 services `healthy` 79–84 s ; redémarrage Redis seul ~6 s. Prévoir cette latence au démarrage ; `start_period`/`retries` couvrent la montée en charge.
 
-### 3.4 Séparation développement / démonstration
+### 3.4 Configuration finale, limites de ressources et variables
 
-| Aspect | Développement | Démonstration |
-|---|---|---|
-| Configuration Hadoop | `nyc-mobility-hadoop:3.5.0` mono-nœud, RF=1, block 128 MiB (valeurs de la base), `AUTO_START_HADOOP=1` | Même image ou cluster école si disponible ; ne pas prétendre à la tolérance aux pannes |
-| Données | Échantillon / sous-période 2025 pour itérer | Périmètre retenu : **2025 uniquement** (D-01, 12 fichiers, 48 722 602 lignes) ; volumes et temps mesurés |
-| MongoDB | `nyc-mobility-mongodb:8.0`, instance locale sans auth exposée uniquement sur loopback | Instance dédiée, données issues du run de démonstration |
-| Redis | `nyc-mobility-redis` (image officielle à tirer), déployé et testé (obligatoire en démonstration) | Déployé et démontré avec mesures ; le benchmark peut révéler un bénéfice faible, à rapporter honnêtement (D-10) |
-| WordCount Java | Job pilote `nyc-mobility-wordcount.jar` sur un corpus texte de validation HDFS | Peut être rejoué comme preuve de fonctionnement Java/YARN/HDFS, sans remplacer les agrégats Streaming |
-| Variables | `.env` local ignoré par Git, ports liés à `127.0.0.1` | Secrets hors Git, pas d'exposition publique |
-| Manifests | `runs/{run_id}` indicatifs | `run_id`/`dataset_version` figés et traçables |
+| Service | Image | Conteneur | Commande / limites | Ports loopback | Volumes | Santé |
+|---|---|---|---|---|---|---|
+| `hadoop` | `nyc-mobility-hadoop:3.5.0` (build `./docker/hadoop`, `network: host`) | `nyc-mobility-hadoop` | `entrypoint.sh` + `sleep infinity` ; `mem_limit: 8g` ; `stop_grace_period: 30s` ; `restart: unless-stopped` | 9870, 9864, 8088, 8042 | `hadoop_namenode`, `hadoop_datanode`, `hadoop_yarn_local`, `hadoop_logs`, `hadoop_yarn_log` | JMX NameNode + REST YARN (10 s / 10 s / 12 / 30 s) |
+| `mongodb` | `nyc-mobility-mongodb:8.0` | `nyc-mobility-mongodb` | `mongod --wiredTigerCacheSizeGB 1` ; `mem_limit: 2g` ; `restart: unless-stopped` | 27017 | `mongo_data` → `/data/db` | `mongosh ping` (10 s / 10 s / 12 / 20 s) |
+| `redis` | `redis:8.8` | `nyc-mobility-redis` | `redis-server --save "" --appendonly no` ; `mem_limit: 512m` ; `restart: unless-stopped` | 6379 | aucun (`redis_data` conservé non monté) | `redis-cli ping` (10 s / 5 s / 12 / 5 s) |
 
-Les fichiers `docker-compose.dev.yml` et éventuel `docker-compose.demo.yml` (ou overlays) ne sont **pas encore créés** ; ils relèvent de la Phase 1 après validation D-04 et des règles de qualité.
+- Configuration Hadoop (`docker/hadoop/conf/`) : `fs.defaultFS=hdfs://localhost:9000`, `dfs.replication=1`, `dfs.blocksize=128 MiB`, `dfs.namenode.name.dir=/home/ubuntu/.data/hadoop/namenode`, `dfs.datanode.data.dir=/home/ubuntu/.data/hadoop/datanode`, UI sur `0.0.0.0:9870/9864`, WebHDFS activé ; YARN : `yarn.resourcemanager.hostname=localhost`, UI `0.0.0.0:8088`, NM UI `0.0.0.0:8042`, `yarn.nodemanager.resource.memory-mb=4096`, `yarn.scheduler.maximum-allocation-mb=4096`, `yarn.nodemanager.resource.cpu-vcores=2`, `yarn.scheduler.maximum-allocation-vcores=2`, `yarn.nodemanager.aux-services=mapreduce_shuffle` ; `mapreduce.framework.name=yarn`.
+- **Dimensionnement retenu (dev)** : 4 vCPU / 15,5 GiB hôte ; limites conteneurs 8 Gi (Hadoop) + 2 Gi (MongoDB) + 512 Mi (Redis) = **10,5 Gi** de limites cumulées, laissant de la marge à l'hôte et aux autres applications ; YARN alloue 4 Gi / 2 vCores (volontairement sous-dimensionné par rapport au conteneur pour rester sobre). À mesure des couches dérivées, D-04 pourra ajuster ; pas de surdimensionnement.
+- **Variables d'environnement** : `AUTO_START_HADOOP=1` (défaut ; `0` pour ne pas lancer HDFS/YARN) ; `ALLOW_NAMENODE_FORMAT` **absent/0 par défaut** (ne doit être mis à `1` que pour une installation neuve après diagnostic et validation, jamais sur un volume existant) ; `HADOOP_HOME`, `HADOOP_CONF_DIR`, `HADOOP_LOG_DIR`, `HADOOP_PID_DIR` définis dans l'image ; aucune variable secrète dans le compose (`.env` local ignoré par Git pour l'avenir).
+- **Build Hadoop** : `docker compose -f docker-compose.dev.yml build hadoop` ; `build.network: host` est nécessaire sur cette machine car le DNS Docker par défaut (`172.17.0.1`) ne résout pas `apt` dans le build (constat 2026-12-23). Les images locales (`apache/hadoop:3.5.0`, `mongo:8.0`, `redis:8.8`, `ubuntu:24.04`) suffisent au build/à l'exécution.
 
-## 4. Ce qui reste à vérifier avant de déclarer l'environnement opérationnel
+### 3.5 Commandes d'exploitation
 
-1. Écrire le compose (ou les commandes de lancement), tirer l'image Redis officielle et démarrer réellement `nyc-mobility-hadoop`, `nyc-mobility-mongodb` et `nyc-mobility-redis`.
-2. Vérifier le formatage/redémarrage du NameNode avec volumes persistants (les données survivent-elles à un `docker compose down` sans `-v` ?).
-3. Vérifier l'accès HDFS (`hdfs dfs -ls /`), compiler et soumettre le job pilote WordCount Java (`hadoop jar ... org.nycmobility.WordCount ...`) sur un corpus texte, puis vérifier l'accès YARN (UI/ports).
-4. Vérifier MongoDB (`mongosh` ping + écriture/lecture) et l'absence d'exposition publique.
-5. Vérifier les healthchecks et les dépendances.
-6. Mesurer les ressources allouées (CPU/RAM/disque) et les consigner dans D-04.
-7. Tirer l'image Redis officielle retenue et vérifier `redis-cli ping`, les tests miss/hit/TTL et le benchmark (D-10).
+```bash
+# Démarrer / recréer les conteneurs (volumes conservés)
+docker compose -f docker-compose.dev.yml up -d
 
-Tant que ces points ne sont pas exécutés avec sorties observées, l'environnement reste **prévu, non vérifié**.
+# État et santé
+docker compose -f docker-compose.dev.yml ps
+docker inspect -f '{{.Name}} {{.State.Status}} {{.State.Health.Status}}' \
+  nyc-mobility-hadoop nyc-mobility-mongodb nyc-mobility-redis
+
+# Logs
+docker logs nyc-mobility-hadoop --tail 50
+docker logs nyc-mobility-mongodb --tail 50
+docker logs nyc-mobility-redis --tail 50
+
+# Arrêt / recréation sans toucher aux volumes
+docker compose -f docker-compose.dev.yml down
+docker compose -f docker-compose.dev.yml up -d --force-recreate
+
+# Reconstruire l'image Hadoop après modification de docker/hadoop/
+docker compose -f docker-compose.dev.yml build hadoop
+docker compose -f docker-compose.dev.yml up -d
+```
+
+**Interdits sans diagnostic + autorisation explicite :** `docker compose down -v`, `docker volume rm`, suppression/reformatage du NameNode, suppression des volumes `hadoop_*`, `mongo_data`, `redis_data`. En cas d'absence de `VERSION`, le conteneur s'arrête avec une erreur explicite ; ne jamais définir `ALLOW_NAMENODE_FORMAT=1` sur un volume existant suspect.
+
+### 3.6 Sauvegarde et restauration (procédure documentée)
+
+Les sauvegardes doivent être prises **conteneurs arrêtés** (cohérence des volumes) et stockées hors du dépôt Git. Exemple avec l'image locale `ubuntu:24.04` (lecture seule du volume, aucune écriture dans le volume) :
+
+```bash
+# 1) Arrêter la stack SANS supprimer les volumes
+docker compose -f docker-compose.dev.yml stop
+
+# 2) Sauvegarder les volumes critiques
+mkdir -p /tmp/nyc-mobility-backup
+for v in hadoop_namenode hadoop_datanode mongo_data; do
+  docker run --rm -v "$v:/src:ro" -v /tmp/nyc-mobility-backup:/backup ubuntu:24.04 \
+    tar czf "/backup/${v}_$(date -u +%Y%m%dT%H%M%SZ).tgz" -C /src .
+done
+sha256sum /tmp/nyc-mobility-backup/*.tgz
+
+# 3) Redémarrer
+docker compose -f docker-compose.dev.yml start
+```
+
+Restauration (opération sensible, **à valider** et à exécuter uniquement après diagnostic, sur une stack arrêtée) :
+
+```bash
+docker compose -f docker-compose.dev.yml stop
+# Exemple de restauration d'un volume dans un volume vide existant (remplace son contenu) :
+docker run --rm -v hadoop_namenode:/dst -v /tmp/nyc-mobility-backup:/backup ubuntu:24.04 \
+  bash -c 'find /dst -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar xzf /backup/hadoop_namenode_YYYYMMDDTHHMMSSZ.tgz -C /dst'
+docker compose -f docker-compose.dev.yml start
+```
+
+- Sauvegarder **ensemble** `hadoop_namenode` et `hadoop_datanode` (métadonnées et blocs cohérents) ; restaurer un NameNode avec un DataNode désynchronisé peut rendre des blocs indisponibles.
+- `redis_data` ne contient aucun état critique (Redis volatile, dérivé de MongoDB) : pas de sauvegarde nécessaire.
+- Alternative MongoDB à chaud : `mongodump`/`mongorestore` via `docker exec` (non exécuté dans la Mission 001).
+- **Ce qui a été fait le 2026-12-25** : création d'une archive tar du volume `hadoop_namenode` en lecture seule et vérification de son contenu (`tar tzf` affiche `current/VERSION`, `fsimage`, `edits`) ; **la restauration n'a pas été testée** (volontairement non exécutée pour ne pas risquer les volumes existants).
+
+### 3.7 Diagnostic de l'arrêt Hadoop historique (code 255)
+
+**Symptôme initial (constat 2026-12-24 sur l'état du 2026-12-23)** : `nyc-mobility-hadoop` en `Exited (255)` depuis le 2026-12-23 22:09:27 UTC, tandis que `nyc-mobility-mongodb` et `nyc-mobility-redis` étaient `Exited (0)` à 22:06:19 UTC ; aucune politique de redémarrage (`RestartPolicy=no`), `OOMKilled=false`.
+
+**Preuves collectées :**
+- `journalctl` : le 2026-12-23 à 22:06:19, `reboot requested from client ... systemctl`, `The system will reboot now!` ; `dockerd` reçoit `terminated` puis `docker.service: State 'stop-sigterm' timed out. Killing.` / `SIGKILL` à 22:06:24 (5 s, `TimeoutStopUSec=5s`) ; redémarrage de la machine à 22:06:58, redémarrage de `dockerd` à 22:09:26–30 (d'où la date `FinishedAt=22:09:27` enregistrée pour le conteneur Hadoop).
+- Ancienne image (`01ca52ca9d33…`) : entrypoint se terminant par `exec "$@"` (soit `exec sleep infinity`), **sans piège SIGTERM** ; à l'arrêt de l'hôte, Docker attend l'arrêt des conteneurs ; Redis et MongoDB sortent proprement (0) mais Hadoop, PID 1 sans gestion du signal, ne s'arrête pas dans le délai ; `dockerd` est tué par systemd, puis au redémarrage le conteneur est marqué `Exited (255)` (code de conteneur perdu lors de l'arrêt brutal du daemon).
+- Le volume `hadoop_namenode` est resté intact (`VERSION` lisible, `cTime` initial inchangé, aucun formatage au redémarrage) ; aucun OOM.
+- Un second reboot hôte le 2026-12-24 à 22:48 a reproduit le même schéma (`docker.service` tué après 5 s) ; avec l'entrypoint corrigé, le conteneur a bien reçu le signal (`>>> Signal d'arrêt reçu : arrêt de YARN et HDFS`) et la stack est remontée automatiquement au boot suivant grâce à `restart: unless-stopped` (observé le 2026-12-25).
+- Cause distincte déjà corrigée le 2026-12-23 : le premier échec de démarrage Hadoop (`ERROR: Unable to write in /home/ubuntu/.data/hadoop/logs. Aborting.`) venait d'un volume `hadoop_logs` possédé par root et de la création de répertoires par `/bin/sh` sans brace expansion ; corrigé par l'entrypoint bash et le chown de l'image. Ce n'est **pas** la cause du code 255 du 2026-12-23.
+
+**Conclusion :** l'arrêt code 255 n'était pas un crash Hadoop/NameNode ni une corruption de données, mais la conséquence d'un reboot de l'hôte pendant lequel `docker.service` a été tué après 5 s car l'ancien conteneur Hadoop ne gérait pas SIGTERM. **Corrections appliquées** : piège SIGTERM + arrêt propre YARN/HDFS, `stop_grace_period: 30s`, `restart: unless-stopped`, garde de non-formatage du NameNode. **Limite résiduelle** : `TimeoutStopUSec=5s` de `docker.service` est plus court que l'arrêt Hadoop (~26–28 s) et `stop_grace_period` n'y change rien au niveau systemd ; un reboot peut encore tuer `dockerd` avant la fin de l'arrêt propre. HDFS récupère au redémarrage et la politique `unless-stopped` remonte la stack. La cause exacte du délai de 5 s est la configuration systemd **globale** `/etc/systemd/system.conf.d/10-faster-shutdown.conf` (`DefaultTimeoutStopSec=5s`) ; l'examen complet de la procédure de démarrage/arrêt est au §3.8. Un override systemd (`TimeoutStopSec>=60s`) reste **non appliqué** (décision humaine du 2026-12-25 : à examiner avant toute modification système).
+
+### 3.8 Procédure complète de démarrage et d'arrêt de l'hôte — examen du 2026-12-25 (lecture seule)
+
+Cet examen fait suite à la décision humaine du 2026-12-25 de **ne pas modifier la configuration système avant d'avoir examiné la procédure complète**. Preuves : `reports/evidence/mission001_host_start_stop_analysis_2026-12-25.txt`. **Aucune modification système n'a été appliquée** (ni systemd, ni `daemon.json`, ni reboot de test).
+
+**Chaîne de démarrage observée (boot du 2026-12-25) :**
+- `docker.socket` est **activé** (`WantedBy=sockets.target`) ; `docker.service` est **désactivé** mais `TriggeredBy=docker.socket`, `Requires=docker.socket`, `Restart=always`. Un drop-in existant (antérieur à la mission) `/etc/systemd/system/docker.service.d/no-block-boot.conf` contient `[Unit] DefaultDependencies=no` et est conservé tel quel.
+- Journal du boot : socket à `08:35:30`, démarrage de `dockerd` à `08:35:55` (`dockerd -H fd:// --containerd=/run/containerd/containerd.sock`), les 3 conteneurs `restart: unless-stopped` rejoignent `nyc-mob-net` à `08:35:57`, `Started Docker` à `08:36:01` ; les healthchecks les passent `healthy` ensuite. Aucune commande `docker compose up` n'est nécessaire après un reboot.
+- `dockerd` lit `/etc/docker/daemon.json` (sans `shutdown-timeout` ni `default-stop-timeout` : valeurs par défaut Docker 15 s et 10 s). Les conteneurs : Hadoop `StopTimeout=30` (via `stop_grace_period: 30s`), MongoDB/Redis `StopTimeout` non défini (défaut 10 s), tous `unless-stopped`.
+
+**Chaîne d'arrêt observée et cause exacte du délai de 5 s :**
+- `docker.socket` est `Before=shutdown.target` et `wanted` par `sockets.target` ; son arrêt arrête `docker.service` (`Requires=docker.socket`). Systemd envoie `SIGTERM` à `dockerd` (`KillSignal=15`, `KillMode=process`) puis attend `TimeoutStopSec`.
+- Le délai de 5 s observé sur `docker.service` vient de la configuration **globale** de l'hôte `/etc/systemd/system.conf.d/10-faster-shutdown.conf` : `DefaultTimeoutStopSec=5s` (systemd 262) ; l'unité `docker.service` n'a pas de `TimeoutStopSec` propre.
+- À `5 s`, systemd tue `dockerd` (`SIGKILL`, journal des 2026-12-23 et 2026-12-24). Or l'arrêt propre Hadoop (trap SIGTERM → `stop-yarn.sh`/`stop-dfs.sh`) prend **26–28 s** (`compose down` mesuré). Avec l'ancien entrypoint, aucun trap → arrêt non propre et `Exited (255)` ; avec le nouvel entrypoint, le signal est bien reçu mais les scripts d'arrêt sont interrompus par le `SIGKILL` de `dockerd` à 5 s.
+- Côté Docker Engine, lors de l'arrêt du daemon, la fenêtre accordée aux conteneurs est `max(--shutdown-timeout du daemon [défaut 15 s], max(StopTimeout conteneur + 5 s))` (code Moby `daemon.shutdownTimeout`, `daemon/daemon.go`) → pour Hadoop `max(15, 30+5) = 35 s`. `docker compose down` n'utilise pas ce chemin systemd et a donc fonctionné normalement (26–28 s).
+
+**Procédure proposée (non appliquée, à valider) :**
+1. Créer un drop-in dédié `/etc/systemd/system/docker.service.d/timeout-stop.conf` : `[Service]` / `TimeoutStopSec=60s` (ne pas toucher à `no-block-boot.conf` ni au `DefaultTimeoutStopSec=5s` global).
+2. `systemctl daemon-reload` puis vérifier `systemctl show docker -p TimeoutStopUSec` → `1min` (60 s).
+3. Aucun changement de `daemon.json` n'est nécessaire tant que `stop_grace_period` Hadoop vaut 30 s (fenêtre dockerd 35 s < 60 s) ; si ce délai augmente, recalculer `TimeoutStopSec > max(shutdown-timeout, StopTimeout+5) + marge`.
+4. Valider par un reboot contrôlé : absence de `docker.service: State 'stop-sigterm' timed out` dans le journal, présence de `>>> Signal d'arrêt reçu : arrêt de YARN et HDFS` dans les logs du conteneur, puis remontée automatique `healthy` au boot suivant et volumes/NameNode intacts.
+5. Rollback : supprimer le drop-in, `systemctl daemon-reload`.
+
+**Impact attendu :** l'arrêt de l'hôte sera allongé d'environ 25–30 s lors d'un reboot (attente de l'arrêt propre Hadoop), avec 60 s côté systemd contre une fenêtre dockerd de 35 s et un arrêt mesuré de 26–28 s. **Statut : à examiner / non appliqué** tant que la décision humaine n'est pas prise.
+
+## 4. Vérifications exécutées le 2026-12-25 (Mission 001)
+
+Preuves complètes (commandes, sorties, statuts) : `reports/evidence/mission001_docker_2026-12-25.txt` (exécution interrompue une fois par redémarrage de l'environnement pendant le Test 8, reprise explicitement notée dans le fichier ; tous les tests ont été exécutés). Rapport : `docs/reviews/audit-infrastructure-docker-2026-12-25.md`.
+
+| # | Test | Statut | Résultat observé (extraits) |
+|---|---|---|---|
+| 1 | Démarrage / arrêt / redémarrage | OK | `compose down` exit 0 en 26 s ; `up -d` + 3 services `healthy` en 81 s ; aucun formatage NameNode dans les logs (0 occurrence). |
+| 2 | Santé / healthchecks | OK | 3 conteneurs `running healthy`, `RestartCount=0` ; HDFS `Safe mode is OFF`, 1 DataNode live, 124,97 GB restants ; YARN `Total Nodes:1`, `activeNodes=1`, 4096 MB / 2 vCores ; Mongo `ping=1`, Redis `PONG` ; ports tous sur `127.0.0.1`. |
+| 3 | HDFS mkdir/put/read/rm | OK | Fichier de test `/tmp/mission001-2026-12-25/hdfs/test.txt` créé, relu (`nyc mobility mission 001` / `line2`), supprimé (`No such file or directory` ensuite). |
+| 4 | YARN RM/NM + job test | OK | RM STARTED, NM `RUNNING` ; `hadoop-mapreduce-examples-3.5.0.jar wordcount` sur corpus temporaire : `application_1798188112946_0001` `Final-State : SUCCEEDED` ; sortie `hello 2`, `hadoop 1`, `mission 1`, `world 1`. |
+| 5 | MongoDB insert/read/delete | OK | Base temporaire `nyc_mobility_infra_check` : `count_before=0`, insertion/lecture du document `mission001-temp`, `deletedCount=1`, `count_after_delete=0` ; base supprimée ensuite. |
+| 6 | Redis write/read/expiration | OK | `SET`/`GET` OK ; `EXPIRE 2` → TTL 2 → après 3 s `EXISTS=0` ; `appendonly=no`, `save` vide. |
+| 7 | Communication inter-conteneurs | OK | `nyc-mob-net` : `mongodb 172.18.0.4:27017`, `redis 172.18.0.2:6379`, `hadoop 172.18.0.3:9870` résolus/joignables ; `mongosh --host mongodb` ping=1 ; `redis-cli -h redis ping` → `PONG`. |
+| 8 | Persistance après arrêt/recréation | OK (Redis volatile attendu) | IDs de conteneurs changés ; `down` 28 s + `up --force-recreate` + healthy 87 s ; fichier HDFS `mission001-persist-check` relu ; document MongoDB retrouvé ; clé Redis absente (`EXISTS=0`) ; hash SHA-256 de `namenode/current/VERSION` identique, 0 formatage. Nettoyage des données temporaires effectué (HDFS racine vide, base supprimée, clé supprimée). |
+| 9 | Redis indisponible | OK (infra) / non testable (applicatif) | `docker stop nyc-mobility-redis` : Hadoop et MongoDB restent `running healthy` ; MongoDB `ping=1` ; HDFS `Safe mode OFF`, YARN `activeNodes=1` ; Redis redémarré et `healthy` en 6 s, `PONG`. Le repli applicatif (API) n'est pas testable : API non implémentée (hors périmètre). |
+| 10 | Logs, healthchecks, ressources | OK | 3 services `healthy`, `RestartCount=0` ; logs Hadoop sans erreur `FATAL/ERROR` dans `hadoop_logs` ; avertissements bénins `YARN_LOG_DIR replaced` et Redis sans auth (attendu en local) ; `docker stats` : Hadoop ~1,3 GiB/8 GiB, MongoDB ~100 MiB/2 GiB, Redis ~5,8 MiB/512 MiB ; `hdfs fsck /` → `HEALTHY`. |
+
+Vérifications complémentaires : `hdfs dfs -ls /` vide en fin de mission (les données temporaires de test ont été supprimées ; aucune donnée 2025 chargée, aucun traitement des 48,7 M de lignes) ; `docker compose config --quiet` OK ; sauvegarde tar de `hadoop_namenode` créée et contenu listé (restauration non testée).
+
+## 5. Limites connues, points restants et décisions à valider
+
+- **Mono-nœud / pseudo-distribué** : un seul conteneur Hadoop, 1 NameNode + 1 DataNode + 1 NodeManager ; ce n'est **pas** un cluster multi-nœuds tolérant aux pannes (RF=1). Ne pas le présenter comme tel.
+- **Arrêt sur reboot hôte** : `docker.service` a `TimeoutStopUSec=5s` (global `/etc/systemd/system.conf.d/10-faster-shutdown.conf`) alors que l'arrêt propre Hadoop prend ~26–28 s et que la fenêtre dockerd est de 35 s ; un reboot peut tuer `dockerd` avant la fin. Atténué par l'entrypoint (signal géré), `restart: unless-stopped` et la garde de non-formatage. Procédure complète examinée le 2026-12-25 (§3.8) : drop-in `TimeoutStopSec=60s` proposé, **à examiner / non appliqué** (décision humaine).
+- **Redis** : volatilité **approuvée par l'humain le 2026-12-25** (cache dérivable, MongoDB source de vérité) ; le volume historique `redis_data` est conservé non monté. Le repli applicatif réel (try/except, `cached=false`, lecture MongoDB) reste à implémenter et tester avec l'API (Phase 4) ; TTL/invalidation/benchmark restent ouverts (D-10). Redis n'a pas d'authentification dans le profil local (D-15 ouvert ; loopback uniquement).
+- **MongoDB** : pas d'authentification dans le profil local (D-15 ouvert ; loopback uniquement).
+- **Job pilote WordCount Java (T019a)** : toujours non implémenté/compilé/exécuté ; le test YARN du 2026-12-25 a utilisé un exemple fourni par Hadoop (validation d'infrastructure uniquement, sans choix D-03).
+- **Données 2025** : non chargées dans HDFS ; aucun benchmark de couches dérivées ; D-04 reste ouvert.
+- **Sauvegarde/restauration** : procédure documentée et sauvegarde tar testée (lecture) ; **restauration non exécutée** ; une politique de sauvegarde périodique reste à définir.
+- **Configuration de démonstration** : `docker-compose.demo.yml` non créé ; API/dashboard non implémentés (D-09).
+- **Environnement hôte** : pendant les tests, la charge hôte était élevée (~10–12), ce qui explique les temps de démarrage (~80 s) ; les healthchecks restent rapides en régime établi.
+- **Documentation** : cahier des charges Markdown/PDF non régénéré après la Mission 001 (le PDF reste daté 2026-12-22) ; modifications locales non commitées (aucun commit/push sans autorisation).
+
+**Distinction explicite :** implémenté = compose + Dockerfile/entrypoint stabilisé, healthchecks, garde NameNode, Redis volatile, `restart`, limites mémoire ; approuvé par l'humain le 2026-12-25 = Redis sans persistance, garde `ALLOW_NAMENODE_FORMAT=1` ; testé OK = 10 tests ci-dessus, sauvegarde tar lecture seule ; échoué = aucun échec bloquant ; non testable = repli applicatif Redis (API absente), restauration de volume ; à examiner = override systemd (`TimeoutStopSec=60s`, analyse §3.8, non appliqué) ; à valider = authentification D-15, paramètres D-10 (TTL/invalidation/benchmark).
