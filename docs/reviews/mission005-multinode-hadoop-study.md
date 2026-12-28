@@ -15,7 +15,7 @@ L'infrastructure actuelle est un **pseudo-cluster mono-conteneur** : `nyc-mobili
 
 **Recommandation principale (soumise à validation) : Topologie B — 1 maître (NameNode + ResourceManager) + 2 workers (DataNode + NodeManager chacun), soit 3 conteneurs, `RF=2`, blocksize de laboratoire 1 MiB, budget total ≈ 5,5 GiB de limites mémoire.**
 
-- **Topologie B** tient sur 16 Go avec une marge hôte réelle, permet de démontrer la réplication (`RF=2`, panne d'un DataNode, blocs sous-répliqués, re-réplication), la distribution des blocs et l'exécution sur deux NodeManagers. C'est le meilleur compromis pédagogie/risque.
+- **Topologie B** tient sur 16 Go avec une marge hôte théorique ≈ 3,5 Gi au pire cas (toutes limites atteintes, stack Mission 001 arrêtée, base hôte hors stack ≈ 6,5 Gi), permet de démontrer la réplication (`RF=2`, panne d'un DataNode, blocs sous-répliqués, récupération), la distribution des blocs et l'exécution sur deux NodeManagers. C'est le meilleur compromis pédagogie/risque.
 - **Topologie C** (1 maître + 3 workers) est la seule à permettre `RF=3` réellement satisfait et une vraie re-réplication après perte d'un DataNode. Elle est **viable sous conditions** (stack applicative arrêtée, hôte allégé) et **risquée** avec le navigateur/desktop chargé ; une variante économe est proposée.
 - **Séparer NameNode et ResourceManager** dans deux conteneurs dédiés est **exclu** sur cette machine : coût mémoire supplémentaire sans bénéfice pédagogique proportionné ; la séparation logique existe déjà dans le plan de contrôle (deux JVM distinctes) même colocalisées dans le conteneur maître.
 - **Topologie A** reste la référence actuelle, non modifiée, et servira de base de comparaison.
@@ -93,6 +93,7 @@ L'infrastructure actuelle est un **pseudo-cluster mono-conteneur** : `nyc-mobili
 ### 3.1 Principes communs
 
 - **Les conteneurs worker n'exécutent que des rôles de travail** (DataNode + NodeManager). **Le maître n'exécute que NameNode + ResourceManager** (pas de DataNode ni de NodeManager sur le maître), ce qui rend la distribution des blocs et la répartition YARN immédiatement observable.
+- **SecondaryNameNode volontairement omis dans le labo** (B et C, donc absent du maître) : c'est un rôle de *checkpoint* des métadonnées (fsimage/edits), **pas** un standby ni un mécanisme de haute disponibilité, et aucune expérience E1–E10 ne l'exige. L'héberger sur le maître ajouterait une JVM (~256–384 Mo de heap + overhead ≈ 0,35–0,5 Gi) alors que la limite maître de 1,5 Gi est déjà dimensionnée pour NN 512m + RM 512m ; il faudrait la porter à ~1,8–2,0 Gi (B ≈ 5,8–6,0 Gi de limites). Limitation documentée : le labo ne démontre pas les checkpoints/compaction du fsimage, les métadonnées du labo restant minuscules. Un ajout ultérieur sur le maître avec la limite ajustée reste possible sans changer l'architecture.
 - **Identité stable** : noms de service Compose `master`, `worker1`, `worker2`, `worker3` (résolution DNS Docker) ; noms de conteneurs `nyc-mobility-lab-master`, `nyc-mobility-lab-worker1`, etc. ; pas d'adresses IP fixes.
 - **Réseau dédié** : projet Compose `nyc-mobility-lab-multinode`, réseau `nyc-mob-lab-net`, volumes préfixés `lab_*` — **strictement séparés** de `nyc-mobility`/`nyc-mob-net`/`hadoop_*`/`mongo_data`/`redis_data`.
 - **Pas de réutilisation des volumes Mission 001.** Le laboratoire a son propre NameNode formaté une seule fois, explicitement, dans ses propres volumes.
@@ -118,7 +119,7 @@ L'infrastructure actuelle est un **pseudo-cluster mono-conteneur** : `nyc-mobili
 | Élément | Définition |
 |---|---|
 | Conteneurs | 3 : `nyc-mobility-lab-master`, `nyc-mobility-lab-worker1`, `nyc-mobility-lab-worker2` |
-| Rôles Hadoop | Master : NameNode + ResourceManager. Worker1/Worker2 : DataNode + NodeManager chacun |
+| Rôles Hadoop | Master : NameNode + ResourceManager (**SecondaryNameNode volontairement omis**, voir §3.1). Worker1/Worker2 : DataNode + NodeManager chacun |
 | Volumes | `lab_namenode` (master), `lab_worker1_datanode`, `lab_worker2_datanode` (un volume distinct par DataNode), `lab_worker1_yarn_local`, `lab_worker2_yarn_local`, `lab_logs_master`, `lab_logs_worker1`, `lab_logs_worker2`, `lab_yarn_log_worker1`, `lab_yarn_log_worker2` (les logs peuvent être des binds locaux hors dépôt) |
 | Réseau | `nyc-mob-lab-net` (projet `nyc-mobility-lab-multinode`) |
 | Ports | Loopback uniquement : 9870 et 8088 sur le maître ; UIs workers optionnelles via ports hôte distincts (ex. 19864/18042/19865/18043) ou inspection par `docker exec`/HTTP interne |
@@ -134,7 +135,7 @@ L'infrastructure actuelle est un **pseudo-cluster mono-conteneur** : `nyc-mobili
 | Élément | Définition |
 |---|---|
 | Conteneurs | 4 : `nyc-mobility-lab-master`, `nyc-mobility-lab-worker1`, `...worker2`, `...worker3` |
-| Rôles Hadoop | Master : NameNode + ResourceManager. 3 workers : DataNode + NodeManager chacun |
+| Rôles Hadoop | Master : NameNode + ResourceManager (**SecondaryNameNode volontairement omis**, voir §3.1). 3 workers : DataNode + NodeManager chacun |
 | Volumes | `lab_namenode` + `lab_worker{1..3}_datanode` + `lab_worker{1..3}_yarn_local` + logs par nœud |
 | Réseau | `nyc-mob-lab-net` |
 | Ports | Idem B, plus UIs des 3 workers (ports hôte distincts ou interne) |
@@ -157,18 +158,21 @@ L'infrastructure actuelle est un **pseudo-cluster mono-conteneur** : `nyc-mobili
 | Conteneurs Hadoop | 1 | 3 | 4 |
 | NameNode / ResourceManager | 1 / 1 (colocalisés) | 1 / 1 (colocalisés) | 1 / 1 (colocalisés) |
 | DataNodes / NodeManagers | 1 / 1 | 2 / 2 | 3 / 3 |
+| SecondaryNameNode | 1 (dans le conteneur Hadoop existant) | 0 (omis volontairement, voir §3.1) | 0 (omis volontairement, voir §3.1) |
 | `RF` pleinement satisfait | 1 | 1 ou 2 | 1, 2 ou 3 |
 | Panne d'un DataNode | perte totale des blocs | lecture OK, blocs sous-répliqués, pas de re-réplication possible sans 3ᵉ nœud ; retour du nœud = récupération | lecture OK, blocs sous-répliqués puis **re-réplication** sur le 3ᵉ nœud ; retour = réplication supplémentaire gérée |
 | Distribution MapReduce | aucune (1 NM) | 2 NMs | 3 NMs |
 | RAM YARN agrégée | 4096 Mo | 2048 Mo | 3072 Mo (ou 2304 Mo en variante économe) |
 | vCores YARN | 2 | 4 | 6 (ou 6) |
 | Limites mémoire conteneurs | 8 Gi (Hadoop seul) ; 10,5 Gi avec stack | 5,5 Gi | 7,5 Gi (ou 5,75 Gi) |
-| Blocs de test 1 MiB | 1 DataNode | répartis sur 2 DNs, 2 répliques | répartis sur 3 DNs, 3 répliques |
+| Blocs de test (blocksize 1 MiB) | 1 DataNode ; R1 comparable = référence labo à 1 MiB ; A existante en 128 MiB = R0 contextuel, voir §5.4 | répartis sur 2 DNs, 2 répliques | répartis sur 3 DNs, 3 répliques |
 | Isolation vs Mission 001 | existant | projet/réseau/volumes dédiés | idem |
 | Viable sur 16 Go | oui (référence) | **oui** | **sous conditions / risquée** |
 | Intérêt pédagogique | base | élevé : réplication, panne, 2 workers | maximal : + re-réplication et RF=3 réel |
 
 **Choix de blocksize :** laisser 128 MiB ne permettrait pas d'observer la distribution entre DataNodes avec de petits fichiers de test (un fichier de 20 Mo = 1 bloc = 1 seul DataNode). Le laboratoire doit utiliser **1 MiB** (ou 2–4 MiB selon la taille des jeux de test), valeur clairement marquée « laboratoire uniquement » et distincte de la configuration de production (`D-04` non tranchée).
+
+**Règle de comparabilité A/B/C :** la configuration Mission 001 (A, 128 MiB) n'est **pas modifiée**. Pour comparer A/B/C à nombre de splits identique, toutes les mesures comparables utilisent le **même blocksize de 1 MiB**, le **même corpus** (ex. 20 MiB → 20 blocs/splits), le même job et le même nombre de reduces : la référence « A » comparable est alors **A_lab**, exécutée dans le labo avec les mêmes images/configurations et **un seul worker actif** (DN+NM). Une mesure de la stack A existante reste possible uniquement comme **contexte R0** (128 MiB → 1 split), explicitement exclue de la comparaison A/B/C.
 
 ---
 
@@ -188,7 +192,14 @@ L'infrastructure actuelle est un **pseudo-cluster mono-conteneur** : `nyc-mobili
 | Exemple volume brut 2025 (829 973 299 o) | ≈ 0,83 GB | ≈ 1,66 GB | ≈ 2,49 GB |
 | Remarque | configuration actuelle de dev | défaut recommandé pour le labo B | défaut du labo C ; `dfs.replication` Hadoop vaut 3 par défaut |
 
-**Point important sur RF=2 et la tolérance aux pannes :** avec exactement 2 DataNodes et `RF=2`, arrêter un DataNode laisse le cluster lisible mais **le facteur de réplication ne peut pas être restauré** tant que le nœud n'est pas revenu (aucun troisième emplacement où écrire la copie manquante). La re-réplication (écriture effective d'une nouvelle copie vers un autre DataNode) nécessite **au moins 3 DataNodes** pour un `RF=2` ou **4 DataNodes** pour un `RF=3`. La Topologie B démontre donc la *détection* des blocs sous-répliqués et la *récupération au retour du nœud* ; la Topologie C avec `RF=2` permet en plus la *re-réplication effective*, et avec `RF=3` elle démontre la tolérance à 1 panne avec répliques restantes.
+**Point important — disponibilité des données ≠ restauration du facteur de réplication :** ce sont deux questions distinctes. La *disponibilité* demande s'il reste au moins une copie lisible ; la *restauration du RF* demande si HDFS peut réécrire une copie manquante sur un DataNode vivant.
+
+| Question | RF=2, 2 DNs, 1 arrêté | RF=2, 3 DNs, 1 arrêté | RF=3, 3 DNs, 1 arrêté | RF=3, 4 DNs, 1 arrêté |
+|---|---|---|---|---|
+| Les données restent-elles lisibles ? | Oui (1 copie) | Oui (2 copies) | Oui (2 copies) | Oui (3 copies) |
+| Le facteur de réplication peut-il être restauré **sans** le nœud perdu ? | Non | Oui (3ᵉ DN libre) | Non (2 DNs restants < RF=3) | Oui |
+
+Avec exactement 2 DataNodes et `RF=2`, arrêter un DataNode laisse le cluster lisible mais **le facteur de réplication ne peut pas être restauré** tant que le nœud n'est pas revenu (aucun troisième emplacement où écrire la copie manquante). La re-réplication (écriture effective d'une nouvelle copie vers un autre DataNode) nécessite **au moins 3 DataNodes** pour un `RF=2` ou **4 DataNodes** pour un `RF=3`. La Topologie B démontre donc la *détection* des blocs sous-répliqués et la *récupération au retour du nœud* ; la Topologie C avec `RF=2` permet en plus la *re-réplication effective*, et avec `RF=3` elle démontre la tolérance à 1 panne avec répliques restantes (mais pas la restauration du RF=3 sans 4ᵉ DataNode).
 
 ### 4.2 Mécanismes HDFS à observer
 
@@ -254,13 +265,15 @@ Sur cette machine :
 
 ### 5.4 Benchmark reproductible proposé (non exécuté dans cette mission)
 
-Objectif : comparer A / B / C **à ressources hôte comparables** et faire apparaître la différence entre parallélisme logiciel et débit réel.
+Objectif : comparer A_lab / B / C **à ressources hôte comparables** et faire apparaître la différence entre parallélisme logiciel et débit réel.
+
+**Aucun benchmark n'a été exécuté dans cette mission** : les lignes ci-dessous décrivent un protocole et des résultats attendus, pas des mesures ; aucune conclusion de gain ou de perte de performance n'est tirée avant les mesures de la Mission 006.
 
 **Principes :**
-1. **Même image, même configuration de labo** (blocksize, timeouts, heaps) ; seuls le nombre de workers et les tailles de YARN changent.
+1. **Même image, même configuration de labo** (blocksize **1 MiB**, timeouts, heaps) et **même corpus / même nombre de splits** (ex. 20 MiB → 20 splits) pour toutes les runs comparables ; seuls le nombre de workers et les tailles de YARN changent. La stack Mission 001 (A, 128 MiB) n'est pas modifiée : elle ne sert que de contexte R0 non comparable ; la référence comparable **A_lab** est un seul worker actif (DN+NM) dans le labo.
 2. **Jeux de données contrôlés et synthétiques**, jamais les 48,7 M de lignes TLC : par exemple, générer des fichiers texte (ou Parquet) de 5, 20, 50 MiB, **répliqués sur HDFS au préalable**, avec un nombre de splits connu (blocksize 1 MiB → 5, 20, 50 blocs). Privilégier un corpus à clés distribuées (ex. lignes `zone=XX,heure=YY,montant=…`) pour un WordCount-like / agrégat simple.
 3. **Job de référence stable** : le job pilote WordCount Java déjà validé (`poc/wordcount/`, `nyc-mobility-wordcount.jar`) ou un job de comptage simple fourni par Hadoop (`hadoop-mapreduce-examples`), **sans modifier le code** entre topologies.
-4. **Réplicas par défaut de l'expérience** : RF=2 pour les comparaisons inter-topologies (pour que C ne soit pas avantagé par RF=3) ; RF=1 refuse le calcul parallèle ? Non : RF=1 fonctionne mais n'illustre pas la réplication. Documenter explicitement RF, blocksize, nombre de splits/maps/reduces (`mapreduce.job.reduces` fixé).
+4. **Réplication contrôlée** : pour les comparaisons inter-topologies A_lab/B/C (R1–R3), utiliser **RF=1 partout** afin que le coût de réplication (écritures, réseau) soit identique et que la seule variable soit le nombre de workers ; l'effet de RF est mesuré séparément à topologie fixe (E3, R4–R5). Toujours documenter RF, blocksize, nombre de splits/maps/reduces (`mapreduce.job.reduces` fixé).
 5. **Répétitions** : minimum 3 exécutions par configuration (à froid/à chaud précisé), rapporter médiane et min/max, pas une seule mesure.
 6. **Collecte** : temps mural de l'application YARN (`Application-Id`, `StartTime`/`FinishTime`/`Elapsed` via REST `/ws/v1/cluster/apps` ou UI 8088), compteurs MapReduce (nombre de maps, reduces, bytes lus/écrits, `Spilled Records`, `Shuffle`), nombre de containers et leur répartition (NM hostnames), durée par phase (map, shuffle, reduce), `docker stats` échantillonné, `free -h` hôte, `hdfs fsck` avant/après.
 7. **Conditions de validité** : même charge hôte, stack applicative Mission 001 **arrêtée** pendant le benchmark, aucun autre job concurrent ; consigner l'état hôte (`free`, load average) avant chaque run.
@@ -272,11 +285,14 @@ Objectif : comparer A / B / C **à ressources hôte comparables** et faire appar
 
 | Run | Topologie | RF | Blocksize | Données | Maps attendues | Reduces | Mesure principale |
 |---|---|---|---|---|---|---|---|
-| R1 | A | 1 | 1 MiB (labo) ou 128 MiB selon config | 20 MiB | ≈20 blocs | 1 | référence |
-| R2 | B | 2 | 1 MiB | 20 MiB | ≈20 répartis sur 2 NMs | 1 puis 0 | distribution + temps |
-| R3 | C | 2 | 1 MiB | 20 MiB | ≈20 répartis sur 3 NMs | 1 puis 0 | distribution + temps |
-| R4 | B | 2 | 1 MiB | 20 MiB | idem | 2 | shuffle/reduce distribué |
-| R5 | C | 3 | 1 MiB | 20 MiB | idem | 1 | réplication + temps |
+| R0 | A (Mission 001 inchangée) | 1 | 128 MiB | 20 MiB | 1 bloc / 1 split | 1 | contexte seul, **non comparable** (splits différents) |
+| R1 | A_lab (maître + 1 worker DN/NM, labo) | 1 | 1 MiB | 20 MiB | ≈20 | 1 | référence comparable |
+| R2 | B | 1 | 1 MiB | 20 MiB | ≈20 répartis sur 2 NMs | 1 | distribution + temps |
+| R3 | C | 1 | 1 MiB | 20 MiB | ≈20 répartis sur 3 NMs | 1 | distribution + temps |
+| R4 | B | 2 | 1 MiB | 20 MiB | ≈20 | 1 | coût de la réplication (comparer à R2) |
+| R5 | C | 3 | 1 MiB | 20 MiB | ≈20 | 1 | coût de la réplication ×3 (comparer à R3) |
+
+> R1–R3 partagent blocksize (1 MiB), corpus (20 MiB), nombre de splits (≈20), job et nombre de reduces : seule la topologie change. Pour observer le shuffle/plusieurs reducers, exécuter une variante de R2/R3 avec `mapreduce.job.reduces=2` (mêmes blocs/splits). R4–R5 ne servent pas à comparer les workers entre eux mais le coût de la réplication à topologie fixe.
 
 ---
 
@@ -284,7 +300,8 @@ Objectif : comparer A / B / C **à ressources hôte comparables** et faire appar
 
 ### 6.1 Hypothèses de dimensionnement
 
-- **Hôte** : 15,5 GiB nominal, ~8,3 GiB actuellement utilisés (desktop/session + stack), ~7,2 GiB disponibles, zram 15,5 Go (ne pas compter dessus).
+- **Hôte (snapshot 2026-12-28)** : 15,5 GiB nominal ; ~8,3 GiB utilisés **stack Mission 001 en marche** (dont ~1,8 GiB de consommation réelle des conteneurs : Hadoop 1,64 GiB, MongoDB 0,14 GiB, Redis 0,006 GiB), ~7,2 GiB « available » ; base hôte **hors stack** estimée ≈ 6,5 GiB ; zram 15,5 Go (ne pas compter dessus). Après arrêt de la stack Mission 001, la mémoire disponible attendue est ≈ 9 GiB (15,5 − 6,5), à **mesurer** par `free -h` avant chaque campagne (le cache réclamable peut fausser une lecture naïve de `free`).
+- **Trois notions distinctes** : (1) **limite cgroup** = plafond (`mem_limit`), jamais une consommation ; (2) **consommation réelle** = usage effectif à mesurer (`docker stats`, pics) ; (3) **mémoire disponible** = ce que l'hôte peut encore allouer après arrêt de la stack, mesurée avant chaque run. Le budget ci-dessous vérifie le pire cas « toutes limites atteintes » ; il ne remplace pas les mesures.
 - **Marge de sécurité hôte visée : ≥ 2–3 GiB libres en permanence** (hors cache), jamais d'allocation de la totalité de la RAM.
 - **Heaps JVM explicites** (ne pas dépendre des défauts Hadoop, ~1 Go par daemon) : NameNode 512 Mo, ResourceManager 512 Mo, DataNode 256 Mo, NodeManager 256 Mo ; overhead JVM/natif estimé 100–200 Mo par JVM.
 - **Les containers YARN s'exécutent dans le conteneur worker** : la limite mémoire du worker doit couvrir DN + NM + overhead + `yarn.nodemanager.resource.memory-mb`. Un worker limité à 2 Gi avec `yarn.nodemanager.resource.memory-mb=1024` laisse ~1 Gi pour DN/NM/overhead.
@@ -306,9 +323,10 @@ Objectif : comparer A / B / C **à ressources hôte comparables** et faire appar
 | Redis (si lancé) | 512 Mi | 512 Mi (à arrêter) | 512 Mi (à arrêter) | 512 Mi (à arrêter) |
 | Docker daemon / système hôte | ~0,2+ Gi + hôte | ~0,2+ Gi + hôte | ~0,2+ Gi + hôte | ~0,2+ Gi + hôte |
 | Total avec stack applicative complète | 10,5 Gi de limites | 8,0 Gi (B + Mongo + Redis) | 10,0 Gi (C + Mongo + Redis) | 8,25 Gi |
-| Marge hôte si hôte=8,3 Gi et limites atteintes | ≈ −3,3 Gi (déjà tendu, usage réel plus bas) | 15,5 − (8,3+5,5) ≈ **1,7 Gi** (tight) ; usage réel attendu plus bas ; **arrêter la stack applicative** | ≈ −0,3 Gi → **risqué / à éviter ainsi** | ≈ +1,45 Gi → acceptable |
+| **Marge théorique pire cas — stack Mission 001 arrêtée** (base hôte hors stack ≈ 6,5 Gi) | référence | 15,5 − (6,5 + 5,5) = **≈ 3,5 Gi** | 15,5 − (6,5 + 7,5) = **≈ 1,5 Gi** | 15,5 − (6,5 + 5,75) = **≈ 3,25 Gi** |
+| **Marge théorique pire cas — stack Mission 001 en marche** (hôte ≈ 8,3 Gi utilisé, limites atteintes) | référence (mesuré : 8,3 Gi utilisés, 7,2 Gi disponibles) | 15,5 − (8,3 + 5,5) = **≈ 1,7 Gi** (tight) | 15,5 − (8,3 + 7,5) = **≈ −0,3 Gi** | 15,5 − (8,3 + 5,75) = **≈ +1,45 Gi** |
 
-> Les « limites » sont des plafonds cgroup, pas la consommation réelle : au repos, un worker B (DN+NM) consomme plutôt ~0,7–1,2 Gi et le maître ~1,2–1,6 Gi. Le tableau sert à vérifier qu'**aucune limite ne peut être franchie sans marge** et à interdire les configurations qui dépassent la RAM. Les chiffres d'usage réel devront être mesurés en Mission 006.
+> **Lecture du budget :** les « limites » sont des plafonds cgroup, pas la consommation réelle. Les marges ci-dessus sont des **pires cas « toutes limites atteintes »** ; la consommation réelle attendue est plus basse (au repos, estimations non mesurées : worker B DN+NM ~0,7–1,2 Gi, maître ~1,2–1,6 Gi) et sera mesurée en Mission 006. La base hôte hors stack ≈ 6,5 Gi est une estimation à partir du snapshot (8,3 Gi utilisés − ~1,8 Gi de conteneurs) ; la mémoire réellement disponible après arrêt de la stack doit être mesurée par `free -h`. Le tableau sert à vérifier qu'**aucune limite ne peut être franchie sans marge** et à interdire les configurations qui dépassent la RAM.
 
 ### 6.3 CPU
 
@@ -325,11 +343,11 @@ Sans limite CPU, un worker peut monopoliser les 4 threads et affamer l'hôte ; a
 | Configuration | Verdict | Justification |
 |---|---|---|
 | A (actuelle, 1 conteneur 8 Gi + stack) | **Viable — référence** | Validée Mission 001 (10 tests) ; limites cumulées 10,5 Gi mais usage réel faible |
-| B (1 maître 1,5 Gi + 2 workers 2 Gi, stack applicative arrêtée) | **Viable — recommandée** | 5,5 Gi de limites ; ~7–9 Gi de marge hôte ; permet réplication, panne, 2 NMs |
-| B + MongoDB + Redis + apps hôte chargées | **Risquée** | 8,0 Gi de limites labo + ~8,3 Gi hôte ≈ 16 Gi > 15,5 Gi si tout atteint ses limites ; arrêter la stack applicative |
-| C standard (1,5 + 3×2 = 7,5 Gi, stack arrêtée, hôte ≈ 6–7 Gi utilisés) | **Viable sous conditions** | Marge ~1–2 Gi ; à surveiller ; recommandé uniquement pour les expériences RF=3 / re-réplication |
-| C standard avec hôte à 8,3 Gi utilisés | **Risquée** | Marge quasi nulle voire négative aux limites → OOM-kill possible, swap zram → latences |
-| C économe (1,25 + 3×1,5 = 5,75 Gi) | **Viable — repli recommandé de C** | Même empreinte que B ; `RF=3` et 3 NMs conservés, mémoire YARN par worker réduite à 768 Mo |
+| B (1 maître 1,5 Gi + 2 workers 2 Gi, stack applicative arrêtée) | **Viable — recommandée** | 5,5 Gi de limites ; marge théorique ≈ 3,5 Gi au pire cas (base hôte hors stack ≈ 6,5 Gi ; consommation réelle attendue plus basse, à mesurer) ; ~1,7 Gi seulement si la stack reste en marche et toutes les limites sont atteintes ; permet réplication, panne, 2 NMs |
+| B + MongoDB + Redis + apps hôte chargées | **Risquée** | 8,0 Gi de limites labo + base hôte hors stack ≈ 6,5 Gi ≈ 14,5 Gi si tout atteint ses limites → marge théorique ≈ 1 Gi ; arrêter la stack applicative |
+| C standard (1,5 + 3×2 = 7,5 Gi, stack arrêtée, hôte ≈ 6–7 Gi utilisés) | **Viable sous conditions** | Marge théorique ≈ 1,5 Gi au pire cas (base 6,5 Gi) ; à surveiller ; recommandé uniquement pour les expériences RF=3 / re-réplication |
+| C standard avec hôte à 8,3 Gi utilisés (stack en marche) | **Risquée** | Marge théorique ≈ −0,3 Gi aux limites → OOM-kill possible, swap zram → latences |
+| C économe (1,25 + 3×1,5 = 5,75 Gi) | **Viable — repli recommandé de C** | Marge théorique ≈ 3,25 Gi au pire cas (base 6,5 Gi) ; `RF=3` et 3 NMs conservés, mémoire YARN par worker réduite à 768 Mo |
 | Master séparé en 2 conteneurs NN + RM | **À exclure sur cette machine** | +1–1,5 Gi pour un bénéfice pédagogique marginal ; sur 64 Go pourquoi pas, pas ici |
 | C avec `yarn.nodemanager.resource.memory-mb=4096` par worker (défaut actuel) | **À exclure** | 3 × 4 Gi = 12 Gi de containers YARN seuls > RAM disponible, incohérent avec les limites conteneur (OOM garanti) |
 | Multi-nœuds + traitement complet 48,7 M lignes TLC | **À exclure** | Hors périmètre de l'étude et des ressources ; jeux contrôlés uniquement |
@@ -432,7 +450,7 @@ flowchart LR
 | E6 | Observer la récupération après redémarrage | Le redémarrage du DataNode restaure les répliques de ses blocs ; HDFS revient à l'état nominal | `docker start nyc-mobility-lab-worker1` ; attendre enregistrement/heartbeat/block report ; `fsck` et `report` ; relire le fichier | `docker start`, `hdfs dfsadmin -report`, `hdfs fsck`, JMX, `hdfs dfs -get` | `Live datanodes (N)` ; `UnderReplicatedBlocks` revient à 0 (après réconciliation) ; `fsck HEALTHY` ; fichier lisible | durée de récupération, état `UnderReplicatedBlocks`/`fsck`, `DFS Used` | Retour à `NumLiveDataNodes=N`, `UnderReplicatedBlocks=0`, `fsck HEALTHY`, fichier lisible ; volume du worker intact |
 | E7 | Soumettre un job MapReduce | Un job s'exécute sur YARN, lit HDFS et écrit HDFS, avec AM + containers sur les NMs | Utiliser le jar pilote WordCount (`poc/wordcount/`, déjà validé) ou un job d'exemple sur un corpus synthétique HDFS ; soumettre via `hadoop jar` depuis le maître ou le worker ; suivre l'application | `hadoop jar ...`, UI/REST 8088 `/ws/v1/cluster/apps`, `yarn logs -applicationId`, `hdfs dfs -cat` sortie, compteurs | Application `SUCCEEDED`, sortie conforme et réconciliée (comptage attendu), containers visibles | Application-Id, temps mural, nb maps/reduces, compteurs, sortie vérifiée | `Final-State : SUCCEEDED` ; sortie exacte (réconciliation) ; application visible avec NMs actifs |
 | E8 | Observer la répartition des tâches entre NodeManagers | Avec plusieurs NMs et assez de splits, les maps sont distribuées sur plusieurs workers (localité NODE_LOCAL privilégiée) | Job sur un corpus de plusieurs blocs (ex. 10–20 Mo / blocs 1 MiB, RF=2 sur 2 DNs), `mapreduce.job.reduces=1` puis 0 ; relever l'affectation des containers | REST `/ws/v1/cluster/apps/{app}/...`, `yarn logs`, UI 8088 (containers par node), compteurs de localité | Maps réparties sur worker1 et worker2 (puis worker3 en C) ; lieux des blocs alignés avec les DNs (NODE_LOCAL quand possible) | nb containers par NM, hôte des maps, nb NODE_LOCAL/RACK_LOCAL/OFF_SWITCH, temps par phase | Au moins 2 NMs utilisés (B) / 3 (C) pour assez de splits ; localité cohérente avec le placement des blocs ; sortie identique entre topologies |
-| E9 | Comparer les performances avec différents nombres de workers | Plus de workers/logique de parallélisme ne garantit pas un gain proportionnel : le CPU/disque physique est partagé | Même corpus, même job, même RF, même nb de reduces, 3 répétitions par topologie (A, B, C) à charge hôte comparable ; mesurer et rapporter médiane/min/max | REST YARN (temps inicio/fin), compteurs, `docker stats`, `free -h`, `uptime`/load, journal des runs | Résultats mesurés et honnêtes : gain éventuel sur certaines charges, plateau/dégradation possible par saturation CPU/disque ; aucune extrapolation TLC | temps mural, CPU moyen par conteneur, pic RAM, temps map/shuffle/reduce, écart-type | Protocole identique respecté ; mesures répétées et brutes archivées ; conclusion distinguant parallélisme logiciel et ressources matérielles ; aucun chiffre inventé |
+| E9 | Comparer les performances avec différents nombres de workers | Plus de workers/logique de parallélisme ne garantit pas un gain proportionnel : le CPU/disque physique est partagé | Même corpus 20 MiB, même blocksize 1 MiB (≈20 splits), même job, même RF=1, même nb de reduces, 3 répétitions par topologie (A_lab, B, C) à charge hôte comparable ; R0 (A existante 128 MiB) séparé et non comparé ; mesurer et rapporter médiane/min/max | REST YARN (temps inicio/fin), compteurs, `docker stats`, `free -h`, `uptime`/load, journal des runs | Résultats mesurés et honnêtes : gain éventuel sur certaines charges, plateau/dégradation possible par saturation CPU/disque ; aucune extrapolation TLC | temps mural, CPU moyen par conteneur, pic RAM, temps map/shuffle/reduce, écart-type | Protocole identique respecté ; mesures répétées et brutes archivées ; conclusion distinguant parallélisme logiciel et ressources matérielles ; aucun chiffre inventé |
 | E10 | Arrêter un NodeManager | L'arrêt d'un NM retire ses ressources du RM ; les tâches en cours sur ce NM échouent/relancées ; les DataNodes restent disponibles si le même conteneur héberge DN et NM (attention à l'arrêt couplé) | Arrêter le NodeManager isolément (commande interne au conteneur worker, ex. `yarn --daemon stop nodemanager`) plutôt que le conteneur entier si on veut garder le DataNode ; lancer ou soumettre un job avant/après et observer le RM | `yarn node -list`, REST `/ws/v1/cluster/nodes`, UI 8088, `yarn --daemon stop/start nodemanager`, logs YARN, `hdfs dfsadmin -report` | RM voit `N-1` NMs actifs ; capacité YARN réduite ; nouvelle application s'exécute avec moins de containers ou reste en attente ; si un conteneur tournait sur le NM arrêté, l'AM le relaie/détecte l'échec selon le cas ; DataNode toujours live si arrêt NM seul | `activeNodes`, capacité mémoire/vCores RM, états des applications, temps de reprise après redémarrage NM | `yarn node -list` reflète la perte ; le job soumis après s'exécute sur les NMs restants ou reste en attente de ressources (attendu et documenté) ; HDFS non affecté si DN conservé ; redémarrage NM ⇒ `activeNodes=N` |
 
 **Jeux de données contrôlés :** fichiers texte synthétiques générés localement (ex. quelques fichiers de 5–20 MiB avec lignes structurées simples), copiés dans le HDFS du **labo** uniquement. **Aucune donnée TLC, aucun des 48 722 602 lignes.** Les sorties des expériences restent dans le HDFS du labo ou sont exportées localement ; preuves archivées dans le dépôt.
@@ -463,7 +481,7 @@ flowchart LR
 
 | Risque | Probabilité | Impact | Mitigation |
 |---|---|---|---|
-| Contention mémoire (hôte ~8 Gi utilisés + cluster) | Élevée | Élevé | Stack applicative arrêtée ; topologie B par défaut ; C économe si besoin ; marge ≥ 2–3 Gi ; surveillance `free -h` |
+| Contention mémoire (hôte ≈ 6,5 Gi hors stack, ≈ 8,3 Gi stack en marche, + cluster) | Élevée | Élevé | Stack applicative arrêtée ; topologie B par défaut ; C économe si besoin ; surveiller la mémoire disponible réelle et la consommation (pas seulement les limites) via `free -h` et `docker stats` ; arrêter le run si < 1 Gi disponible |
 | OOM-kill d'un worker (DN/NM + containers YARN dans la limite cgroup) | Moyenne | Moyen | Limites conteneur cohérentes avec `yarn.nodemanager.resource.memory-mb` ; heaps explicites ; `pmem-check=true` |
 | Détection de panne DataNode trop lente (~10,5 min par défaut) | Certaine avec défauts | Moyen (TP trop long) | `dfs.namenode.heartbeat.recheck-interval=30000` (≈90 s) ; documenter le seuil |
 | Confusion des volumes avec la Mission 001 | Faible si discipline | Élevé (perte de données) | Projet/noms/volumes `lab_*` distincts ; interdiction explicite de monter `hadoop_*`/`mongo_data`/`redis_data` ; garde de formatage |
@@ -482,6 +500,7 @@ flowchart LR
 6. **Valider le programme d'expérimentation E1–E10** et les jeux de données synthétiques (aucun TLC).
 7. **Maintenir D-04 ouverte** : ces éléments ne tranchent pas le dimensionnement HDFS de production ; ils préparent une décision ultérieure après mesures.
 8. **Valider les mises à jour documentaires** proposées (référence dans `docs/12`, `docs/14`, `docs/10`).
+9. **Valider l'omission volontaire du SecondaryNameNode dans le labo** (A la conserve ; ajout possible plus tard sur le maître avec limite portée à ~1,8–2,0 Gi) et la règle de comparabilité (A_lab à 1 MiB, R0 A existante en 128 MiB contextuelle uniquement).
 
 ### 10.3 Proposition de Mission 006 (à valider avant toute création)
 
@@ -500,10 +519,10 @@ flowchart LR
 
 1. **Audit de l'existant** : un conteneur Hadoop unique `nyc-mobility-hadoop` (NameNode + DataNode + SecondaryNameNode + ResourceManager + NodeManager), `RF=1`, blocksize 128 MiB, YARN 4096 Mo / 2 vCores, limite 8 Gi, aucune limite CPU ; MongoDB 2 Gi, Redis 512 Mi, réseau `nyc-mob-net`, volumes `hadoop_*`/`mongo_data`/`redis_data`, ports loopback ; hôte i7-6600U 2 cœurs/4 threads, 15,5 GiB (≈8,3 Gi utilisés), 120 Go libres, Docker 29.10.1. Preuves : `reports/evidence/mission005_multinode_hadoop_audit_2026-12-28.txt`.
 2. **Topologies comparées** : A référence (1 conteneur) ; **B recommandée** (1 maître NN+RM + 2 workers DN+NM, 3 conteneurs, 5,5 Gi, RF=2, 2 NMs) ; C (1 maître + 3 workers, 4 conteneurs, 7,5 Gi standard / 5,75 Gi économe, RF=3, 3 NMs) viable sous conditions ; séparation NN/RM exclue sur 16 Go.
-3. **Budget de ressources** : NN 512m + RM 512m (maître 1,5 Gi) ; DN 256m + NM 256m + YARN 1024 Mo par worker (worker 2 Gi) ; total B 5,5 Gi, C 7,5 Gi ou 5,75 Gi ; marge hôte ≥ 2–3 Gi ; arrêter MongoDB/Redis et la stack Mission 001 pendant les campagnes ; configs risquées/exclues identifiées.
+3. **Budget de ressources** : NN 512m + RM 512m (maître 1,5 Gi) ; DN 256m + NM 256m + YARN 1024 Mo par worker (worker 2 Gi) ; total B 5,5 Gi, C 7,5 Gi ou 5,75 Gi ; limites cgroup ≠ consommation réelle ; marge théorique pire cas ≈ 3,5 Gi en B stack arrêtée (base hôte hors stack ≈ 6,5 Gi), ≈ 1,7 Gi si la stack reste en marche ; disponible après arrêt ≈ 9 Gi estimés à mesurer ; arrêter MongoDB/Redis et la stack Mission 001 pendant les campagnes ; configs risquées/exclues identifiées.
 4. **Architecture Docker recommandée** : projet `nyc-mobility-lab-multinode`, réseau `nyc-mob-lab-net`, DNS par noms de service, noms de conteneurs fixes `nyc-mobility-lab-*`, volumes indépendants par DataNode (`lab_*`), aucun volume Mission 001 réutilisé, healthchecks adaptés, démarrage maître → workers, arrêt gracieux inverse, configuration centralisée, ports loopback uniquement. **Non créée dans cette mission.**
 5. **Configurations HDFS/YARN proposées** : `fs.defaultFS=hdfs://master:9000`, `dfs.replication=2` (B) / 3 (C), `dfs.blocksize=1 MiB` (labo), `dfs.namenode.heartbeat.recheck-interval=30000` (détection ~90 s), heaps explicites, YARN `memory-mb=1024` et `cpu-vcores=2` par worker, `maximum-allocation-mb=1024`, AM 256–384 Mo, maps/reduces 256–384 Mo, `vmem-check=false`, `pmem-check=true`, `aux-services=mapreduce_shuffle`.
-6. **Programme d'expérimentation** : E1 écriture HDFS, E2 répartition des blocs, E3 RF=1/2/3, E4 arrêt DataNode, E5 blocs sous-répliqués, E6 récupération, E7 job MapReduce, E8 répartition des tâches, E9 comparaison A/B/C sans gain inventé, E10 arrêt NodeManager — hypothèse, procédure, commandes d'observation, résultat attendu, mesures et critères fournis au §8 ; jeux synthétiques uniquement.
+6. **Programme d'expérimentation** : E1 écriture HDFS, E2 répartition des blocs, E3 RF=1/2/3, E4 arrêt DataNode, E5 blocs sous-répliqués, E6 récupération, E7 job MapReduce, E8 répartition des tâches, E9 comparaison A_lab/B/C à blocksize 1 MiB et splits identiques (R0 A existante en 128 MiB contextuelle, aucun benchmark exécuté, aucun gain inventé), E10 arrêt NodeManager — hypothèse, procédure, commandes d'observation, résultat attendu, mesures et critères fournis au §8 ; jeux synthétiques uniquement.
 7. **Risques et limites** : CPU/disque uniques, réseau virtuel, pas de redondance matérielle, NameNode/RM uniques sans HA, même noyau/hôte ; risques mémoire/OOM, détection lente par défauts, confusion de volumes, interprétation abusive des benchmarks ; mitigations listées.
 8. **Décisions nécessitant validation** : topologie B par défaut, budget/RAM/CPU, nommage/isolation, paramètres labo HDFS/YARN, arrêt de la stack applicative, programme E1–E10, maintien de D-04 ouverte, mises à jour documentaires (§10.2).
 9. **Proposition de Mission 006** : mise en œuvre du labo isolé (Topologie B, extension C si validée), validation de démarrage, exécution E1–E10 avec preuves, mesures utiles à D-04, rapport dédié, sans traiter le corpus TLC ni toucher à l'infrastructure Mission 001 (§10.3).
