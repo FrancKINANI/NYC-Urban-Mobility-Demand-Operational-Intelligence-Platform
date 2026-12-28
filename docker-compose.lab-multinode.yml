@@ -1,0 +1,146 @@
+name: nyc-mobility-lab-multinode
+
+x-lab-common: &lab-common
+  image: nyc-mobility-hadoop-lab:3.5.0
+  build:
+    context: ./docker/hadoop-multinode
+  restart: "no"
+  stop_grace_period: 45s
+  networks:
+    - nyc-mob-lab-net
+
+services:
+  master:
+    <<: *lab-common
+    container_name: nyc-mobility-lab-master
+    hostname: master
+    mem_limit: 1536m
+    cpus: 0.5
+    environment:
+      LAB_ROLE: master
+    ports:
+      - "127.0.0.1:19870:9870"
+      - "127.0.0.1:18088:8088"
+    volumes:
+      - lab_namenode:/home/ubuntu/.data/hadoop/namenode
+      - lab_logs_master:/home/ubuntu/.data/hadoop/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 5 'http://localhost:9870/jmx?qry=Hadoop:service=NameNode,name=NameNodeStatus' | grep -Eq '\"State\"[[:space:]]*:[[:space:]]*\"active\"' && curl -fsS --max-time 5 'http://localhost:9870/jmx?qry=Hadoop:service=NameNode,name=FSNamesystemState' | grep -Eq '\"FSState\"[[:space:]]*:[[:space:]]*\"Operational\"' && curl -fsS --max-time 5 'http://localhost:8088/ws/v1/cluster/info' | grep -q '\"state\":\"STARTED\"'"]
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 60s
+
+  worker1:
+    <<: *lab-common
+    container_name: nyc-mobility-lab-worker1
+    hostname: worker1
+    mem_limit: 2048m
+    cpus: 1.0
+    environment:
+      LAB_ROLE: worker
+    depends_on:
+      master:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:19864:9864"
+      - "127.0.0.1:18042:8042"
+    volumes:
+      - lab_worker1_datanode:/home/ubuntu/.data/hadoop/datanode
+      - lab_worker1_yarn_local:/home/ubuntu/.data/hadoop/yarn/local
+      - lab_worker1_yarn_log:/home/ubuntu/.data/hadoop/yarn/log
+      - lab_logs_worker1:/home/ubuntu/.data/hadoop/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 5 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | grep -Eq '\"ActorState\"[[:space:]]*:[[:space:]]*\"RUNNING\"' && curl -fsS --max-time 5 'http://localhost:8042/ws/v1/node/info' | grep -q '\"nodeHealthy\":true'"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+  worker2:
+    <<: *lab-common
+    profiles: ["b", "c"]
+    container_name: nyc-mobility-lab-worker2
+    hostname: worker2
+    mem_limit: 2048m
+    cpus: 1.0
+    environment:
+      LAB_ROLE: worker
+    depends_on:
+      master:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:19865:9864"
+      - "127.0.0.1:18043:8042"
+    volumes:
+      - lab_worker2_datanode:/home/ubuntu/.data/hadoop/datanode
+      - lab_worker2_yarn_local:/home/ubuntu/.data/hadoop/yarn/local
+      - lab_worker2_yarn_log:/home/ubuntu/.data/hadoop/yarn/log
+      - lab_logs_worker2:/home/ubuntu/.data/hadoop/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 5 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | grep -Eq '\"ActorState\"[[:space:]]*:[[:space:]]*\"RUNNING\"' && curl -fsS --max-time 5 'http://localhost:8042/ws/v1/node/info' | grep -q '\"nodeHealthy\":true'"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+  worker3:
+    <<: *lab-common
+    profiles: ["c"]
+    container_name: nyc-mobility-lab-worker3
+    hostname: worker3
+    mem_limit: 2048m
+    cpus: 1.0
+    environment:
+      LAB_ROLE: worker
+    depends_on:
+      master:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:19866:9864"
+      - "127.0.0.1:18044:8042"
+    volumes:
+      - lab_worker3_datanode:/home/ubuntu/.data/hadoop/datanode
+      - lab_worker3_yarn_local:/home/ubuntu/.data/hadoop/yarn/local
+      - lab_worker3_yarn_log:/home/ubuntu/.data/hadoop/yarn/log
+      - lab_logs_worker3:/home/ubuntu/.data/hadoop/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 5 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | grep -Eq '\"ActorState\"[[:space:]]*:[[:space:]]*\"RUNNING\"' && curl -fsS --max-time 5 'http://localhost:8042/ws/v1/node/info' | grep -q '\"nodeHealthy\":true'"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+networks:
+  nyc-mob-lab-net:
+    name: nyc-mob-lab-net
+
+volumes:
+  lab_namenode:
+    name: lab_namenode
+  lab_logs_master:
+    name: lab_logs_master
+  lab_worker1_datanode:
+    name: lab_worker1_datanode
+  lab_worker1_yarn_local:
+    name: lab_worker1_yarn_local
+  lab_worker1_yarn_log:
+    name: lab_worker1_yarn_log
+  lab_logs_worker1:
+    name: lab_logs_worker1
+  lab_worker2_datanode:
+    name: lab_worker2_datanode
+  lab_worker2_yarn_local:
+    name: lab_worker2_yarn_local
+  lab_worker2_yarn_log:
+    name: lab_worker2_yarn_log
+  lab_logs_worker2:
+    name: lab_logs_worker2
+  lab_worker3_datanode:
+    name: lab_worker3_datanode
+  lab_worker3_yarn_local:
+    name: lab_worker3_yarn_local
+  lab_worker3_yarn_log:
+    name: lab_worker3_yarn_log
+  lab_logs_worker3:
+    name: lab_logs_worker3
