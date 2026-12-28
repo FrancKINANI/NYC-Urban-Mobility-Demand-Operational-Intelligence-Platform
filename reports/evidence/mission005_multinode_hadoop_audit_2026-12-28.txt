@@ -1,0 +1,80 @@
+Mission 005 (volet cluster Hadoop multi-nœuds) — audit de l'existant en lecture seule
+Date : 2026-12-28
+Portée : aucune modification d'infrastructure, aucun arrêt/redémarrage de conteneur, aucun commit/push.
+Commandes exécutées : inventaire hôte, `docker ps -a`, `docker network ls`, `docker volume ls`,
+`docker stats --no-stream`, `docker inspect` (mémoire/restart), `yarn node -list`,
+`hdfs dfsadmin -report`, `docker system df -v`, lecture des fichiers versionnés
+(`docker-compose.dev.yml`, `docker/hadoop/*`, docs 10/12/14, ADR-003).
+
+== Inventaire hôte ==
+CPU(s): 4
+Model name: Intel(R) Core(TM) i7-6600U CPU @ 2.60GHz
+Thread(s) per core: 2 ; Core(s) per socket: 2 ; Socket(s): 1
+Mem: 15Gi total, 8.3Gi used, 484Mi free, 8.9Gi buff/cache, 7.2Gi available
+Swap: /dev/zram0 15.5G, 209M used
+Disque : /home 237G, 116G utilisés, 120G libres (50%)
+
+== Docker ==
+Server 29.10.1 ; Docker Compose 5.8.1
+Conteneurs (2026-12-28) :
+nyc-mobility-hadoop   nyc-mobility-hadoop:3.5.0   Up 31 hours (healthy)
+nyc-mobility-mongodb  nyc-mobility-mongodb:8.0    Up 31 hours (healthy)
+nyc-mobility-redis    redis:8.8                   Up 31 hours (healthy)
+(list-postgres, postgres:15, Exited (0), hors projet)
+Réseaux : bridge, host, none, nyc-mob-net (bridge, projet)
+Volumes projet : hadoop_datanode, hadoop_logs, hadoop_namenode, hadoop_yarn_local,
+hadoop_yarn_log, mongo_data, redis_data (conservé non monté)
+
+== Limites / snapshot docker stats ==
+nyc-mobility-hadoop   3.59%  1.636GiB / 8GiB    20.45%
+nyc-mobility-mongodb  85.84% 139.7MiB / 2GiB    6.82%   (snapshot ponctuel, hors interprétation)
+nyc-mobility-redis    8.13%  5.773MiB / 512MiB  1.13%
+Inspect nyc-mobility-hadoop : Memory=8589934592 (8 GiB), NanoCpus=0, CpuShares=0,
+RestartPolicy=unless-stopped, StopTimeout=30.
+mongodb / redis : pas de StopTimeout explicite (défaut Docker), restart unless-stopped.
+
+== YARN ==
+Total Nodes: 1
+Node-Id              Node-State  Node-Http-Address  Number-of-Running-Containers
+90ab742d606a:43873   RUNNING     90ab742d606a:8042  0
+
+== HDFS (1 DataNode live) ==
+Configured Capacity: 253893804032 (236.46 GB)
+DFS Used: 839532544 (800.64 MB)
+DFS Remaining: 128763138048 (119.92 GB)
+DFS Used%: 0.65%
+Live datanodes (1):
+  Name: 127.0.0.1:9866 (localhost)
+  Hostname: 90ab742d606a
+  Decommission Status : Normal
+  Configured Capacity: 253893804032 (236.46 GB)
+  DFS Used: 839532544 (800.64 MB)
+  Non DFS Used: 123024338944 (114.58 GB)
+  DFS Remaining: 128763138048 (119.92 GB)
+
+== Tailles des volumes projet (docker system df -v) ==
+hadoop_datanode   839.3MB
+hadoop_namenode   12.72MB
+hadoop_logs       18.43MB
+hadoop_yarn_local 0B
+hadoop_yarn_log   0B
+mongo_data        238.5MB
+redis_data        571B
+
+== Configuration versionnée constatée (lecture seule) ==
+- Compose projet `nyc-mobility` : services hadoop (1 conteneur = NN + DN + SecondaryNN + RM + NM),
+  mongodb, redis ; réseau dédié `nyc-mob-net` ; ports publiés en 127.0.0.1 uniquement
+  (9870, 9864, 8088, 8042, 27017, 6379) ; limites mémoire 8g / 2g / 512m ; aucune limite CPU.
+- HDFS : fs.defaultFS=hdfs://localhost:9000 ; dfs.replication=1 ; dfs.blocksize=134217728 (128 MiB) ;
+  dfs.namenode.rpc-address=localhost:9000 ; dfs.webhdfs.enabled=true.
+- YARN : yarn.resourcemanager.hostname=localhost ; yarn.nodemanager.resource.memory-mb=4096 ;
+  yarn.scheduler.maximum-allocation-mb=4096 ; cpu-vcores=2 ; max-allocation-vcores=2 ;
+  aux-services=mapreduce_shuffle ; mapreduce.framework.name=yarn.
+- Entrypoint : sshd, garde ALLOW_NAMENODE_FORMAT, start-dfs.sh puis start-yarn.sh,
+  trap SIGTERM/SIGINT → stop-yarn.sh/stop-dfs.sh ; workers=localhost.
+- Documents lus : docker-compose.dev.yml, docker/hadoop/Dockerfile, entrypoint.sh et conf/*.xml,
+  docs/10-open-decisions-and-risks.md, docs/12-docker-environment.md,
+  docs/14-analytical-pipeline-architecture.md, docs/adr/ADR-003-hdfs-layout-and-replication.md.
+
+Aucune modification de l'infrastructure, des volumes, des conteneurs ou des décisions ouvertes
+n'a été effectuée. Aucun commit ni push.

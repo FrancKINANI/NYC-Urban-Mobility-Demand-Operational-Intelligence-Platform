@@ -1,0 +1,27 @@
+{
+  "directories": [
+    {
+      "path": "/data/nyc_mobility/staging/yellow_taxi",
+      "type": "DIRECTORY"
+    },
+    {
+      "path": "/data/nyc_mobility/clean/yellow_taxi",
+      "type": "DIRECTORY"
+    },
+    {
+      "path": "/data/nyc_mobility/quarantine/yellow_taxi",
+      "type": "DIRECTORY"
+    },
+    {
+      "path": "/data/nyc_mobility/features/exchange",
+      "type": "DIRECTORY"
+    },
+    {
+      "path": "/data/nyc_mobility/aggregates",
+      "type": "DIRECTORY"
+    }
+  ],
+  "hdfs_root": "/data/nyc_mobility",
+  "note": "Création idempotente (-mkdir -p), aucune donnée existante modifiée.",
+  "status": "SUCCEEDED"
+}

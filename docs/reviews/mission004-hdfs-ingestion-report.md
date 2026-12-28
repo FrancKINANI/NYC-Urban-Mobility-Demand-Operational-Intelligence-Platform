@@ -1,7 +1,7 @@
 # Mission 004 — Audit, ingestion et validation des données NYC TLC 2025 dans HDFS
 
 **Date :** 2026-12-25
-**Statut :** **mission réalisée et vérifiée** — les 12 fichiers Parquet Yellow Taxi 2025 et le Taxi Zone Lookup sont chargés dans HDFS, intégrité et manifeste vérifiés indépendamment ; le job pilote WordCount Java (T019a) est compilé et exécuté avec succès sur YARN/HDFS. **Aucune analyse métier, aucun nettoyage D-05, aucune agrégation, aucune API/dashboard, aucune modification de l'infrastructure Docker, aucun commit/push.**
+**Statut :** **mission réalisée et vérifiée** — les 12 fichiers Parquet Yellow Taxi 2025 et le Taxi Zone Lookup sont chargés dans HDFS, intégrité et manifeste vérifiés indépendamment ; le job pilote WordCount Java (T019a) est compilé et exécuté avec succès sur YARN/HDFS. **Aucune analyse métier, aucun nettoyage D-05, aucune agrégation, aucune API/dashboard, aucune modification de l'infrastructure Docker.** *(Traçabilité Git : aucun commit/push n'a été effectué **pendant** l'exécution de la Mission 004 ; ses livrables ont ensuite été intégrés au commit `2296f0d` sur `main`, aligné sur `origin/main` avant la Mission 005. Voir l'addendum dans `reports/evidence/mission004_hdfs_ingestion_2025.txt`.)*
 **Preuves :** [`reports/evidence/mission004_hdfs_ingestion_2025.txt`](../../reports/evidence/mission004_hdfs_ingestion_2025.txt)
 **Code :** [`src/ingestion/`](../../src/ingestion/README.md) (ingestion, contrats, vérification), [`poc/wordcount/`](../../poc/wordcount/README.md) (T019a)
 **Décisions :** D-03, D-04, D-05, D-06, D-07, D-13, D-14 restent **ouvertes** ; aucune décision n'est tranchée par cette mission.
@@ -273,7 +273,7 @@ Conforme au comptage attendu. **Validation technique Java/YARN/HDFS uniquement**
 | Infrastructure reste saine | **OK** (3 conteneurs healthy, YARN 0 échec, fsck HEALTHY) | §3, preuves §[9] |
 | Aucune analyse métier lancée | **OK** | aucun job analytique, aucun nettoyage/agrégation |
 | T019a WordCount Java | **OK** (compilé, YARN `SUCCEEDED`, sortie conforme) | §7 |
-| Aucun commit/push | **OK** | modifications laissées non commitées |
+| Aucun commit/push pendant la mission | **OK à l'exécution** | modifications laissées non commitées le 2026-12-25 ; livrables intégrés ensuite au commit `2296f0d` sur `main` (addendum dans les preuves Mission 004) |
 
 **Limites restantes** : aucune analyse métier ; D-04 et décisions ouvertes non tranchées ; restauration de volume non testée ;
 persistance après recréation non retestée dans cette mission ; le débit dépend fortement du démarrage JVM par commande `hdfs dfs`.

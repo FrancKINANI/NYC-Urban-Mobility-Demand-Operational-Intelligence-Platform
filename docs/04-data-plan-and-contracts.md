@@ -1,6 +1,6 @@
 # Data Plan, schéma canonique et contrats de données
 
-**Statut :** les règles et formats marqués `TBD` restent ouverts (D-05, D-06, D-13, D-14). Les chiffres 2025 proviennent des mesures du 2026-12-15 (métadonnées) et du **profilage complet 2025 du 2026-12-22** (`docs/03-data-feasibility-report.md`, `reports/data-profile-2026-12-22.md`, `reports/evidence/`). L'architecture d'exécution du pipeline (étapes A–F, préparation par lots, publication MongoDB, formats proposés) est décrite dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (Mission 003, conception seule, recommandations soumises à validation) ; ce document reste la référence du plan de données et des contrats.
+**Statut :** les règles et formats marqués `TBD` restent ouverts (D-05, D-06, D-13, D-14). Les chiffres 2025 proviennent des mesures du 2026-12-15 (métadonnées) et du **profilage complet 2025 du 2026-12-22** (`docs/03-data-feasibility-report.md`, `reports/data-profile-2026-12-22.md`, `reports/evidence/`). L'architecture d'exécution du pipeline (étapes A–F, préparation par lots, publication MongoDB, formats proposés) est décrite dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (Mission 003, conception ; étape A réalisée Mission 004 ; **socle B par lots réalisé Mission 005 sans règles de production ni écriture HDFS dérivée**, voir `src/quality/README.md` et `docs/reviews/mission005-batch-quality-report.md`) ; ce document reste la référence du plan de données et des contrats.
 
 ## 1. Source, périmètre et niveau de preuve
 
@@ -32,7 +32,7 @@ Une ligne ne peut être classée que dans **une seule** catégorie finale : vali
 
 ## 3. Schéma canonique proposé
 
-Le périmètre 2025 ne présente qu'une seule variante (C, 20 colonnes). Le schéma canonique reste néanmoins appliqué par robustesse et pour préparer une éventuelle extension à 2022–2024 (variantes A/B). Les types cibles sont une proposition à confirmer lors de l'implémentation.
+Le périmètre 2025 ne présente qu'une seule variante (C, 20 colonnes). Le schéma canonique reste néanmoins appliqué par robustesse et pour préparer une éventuelle extension à 2022–2024 (variantes A/B). Les types cibles ci-dessous sont une proposition ; **le socle B (Mission 005, 2026-12-28) implémente la variante C active 2025 vers `canonical_v1` (`src/quality/canonical.py`) : 20 champs canoniques nullables + 5 champs de provenance = 25 colonnes en staging (`staging_schema()`), sans filtrage ni décision de validité.** Le mapping des variantes A/B reste documenté pour l'extension différée et n'est pas implémenté.
 
 | Champ source | Nom canonique | Type cible proposé | Requis MVP | Note d'harmonisation |
 |---|---|---|---|---|
@@ -63,16 +63,18 @@ Le périmètre 2025 ne présente qu'une seule variante (C, 20 colonnes). Le sch�
 |---|---|
 | `schema_version` | version du schéma canonique appliquée |
 | `source_file` | chemin/URL logique du fichier d'origine |
-| `source_row_number` | position dans le fichier source (base 0 ou 1 à documenter) |
+| `source_row_number` | position dans le fichier source — **base 0** (index physique continu par fichier, à travers row groups et lots ; décision d'implémentation Mission 005) |
 | `run_id` | identifiant du run d'ingestion/traitement |
 | `dataset_version` | version du jeu de données |
-| `trip_id` | identifiant technique déterministe si nécessaire (stratégie D-14) |
-| `pickup_date`, `pickup_hour`, `pickup_dow`, `pickup_month` | features temporelles dérivées (heure locale, D-06) |
+| `trip_id` | identifiant technique déterministe si nécessaire (stratégie D-14 — **non ajouté au staging**, D-14 ouverte) |
+| `pickup_date`, `pickup_hour`, `pickup_dow`, `pickup_month` | features temporelles dérivées (heure locale, D-06 — **non ajoutées au staging**, D-06 ouverte) |
 | `duration_minutes` | `(dropoff_datetime - pickup_datetime)` en minutes |
 | `estimated_speed_mph` | `trip_distance_mi / (duration_minutes / 60)` si `duration_minutes > 0` et `trip_distance_mi` définie et `> 0` |
 | `quality_flags` | liste de codes de flags non bloquants |
 | `is_valid` | booléen de validité bloquante |
 | `quarantine_reasons` | motifs de rejet en quarantaine |
+
+> **Socle B implémenté (Mission 005, 2026-12-28) :** le schéma staging effectif contient les 20 champs canoniques (tous nullables pour préserver les NULL bruts) + les 5 champs de provenance non nuls (`schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version`) ; `trip_id`, les features temporelles, `quality_flags`, `is_valid` et `quarantine_reasons` sont hors staging. Les schémas `clean_schema()` (staging + `quality_flags` + `is_valid`) et `quarantine_schema()` (staging + `quarantine_reasons` + `is_valid`) existent dans `src/quality/partition.py` mais aucune classification de production n'a été exécutée (D-05/D-06/D-14 ouvertes).
 
 ## 4. Qualité, flags et quarantaine
 
@@ -106,6 +108,8 @@ Les règles suivantes sont **candidates** ; aucun seuil n'est validé malgré le
 
 **Règle d'or :** aucune ligne n'est supprimée silencieusement. Chaque ligne rejetée est écrite en quarantaine avec fichier source, position, motifs et `run_id`. Les valeurs atypiques (ex. durée longue, vitesse élevée) doivent être distinguées des **erreurs certaines** (dropoff < pickup, timestamps manquants, identifiant hors référentiel) : un flag n'est pas une preuve d'erreur.
 
+**Mécanique disponible (Mission 005, 2026-12-28) :** `src/quality/partition.py` fournit `partition_batch(harmonized, blocking_masks=..., flag_masks=...)` où les masques booléens sont **fournis par l'appelant** (aucune règle par défaut) ; chaque ligne est classée exactement une fois (valide ou rejetée avec au moins un motif), `flagged_rows` est un sous-ensemble de `valid_rows`, et l'invariant `raw_rows = valid_rows + rejected_rows` est vérifié à chaque lot (`ReconciliationError` sinon). Seuls des tests sur fixtures avec des codes synthétiques `TEST_ONLY_*` l'ont exercée ; aucune règle D-05/D-06/D-14 n'est implémentée et aucun traitement B de production n'a été lancé.
+
 ## 5. Traçabilité et conditions de réconciliation
 
 Règle : `raw_rows = valid_rows + rejected_rows`.
@@ -131,12 +135,14 @@ Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. **Si 
 | Reference | `/data/nyc_mobility/reference/taxi_zone_lookup/` | Lookup CSV | CSV versionné |
 | Staging | `/data/nyc_mobility/staging/yellow_taxi/` | Schéma harmonisé | Parquet |
 | Clean | `/data/nyc_mobility/clean/yellow_taxi/` | Lignes valides + features + flags | Parquet |
-| Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs | Parquet/JSONL (D-13) |
+| Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs | Parquet recommandé (types et motifs conservés) ; format exact à confirmer, **indépendant de D-13** qui ne concerne que l'échange Streaming |
 | Exchange | `/data/nyc_mobility/features/exchange/` | Enregistrements texte Streaming (si Option B retenue ; inutile si Option A Java native) | D-13 |
 | Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/` | Agrégats produits | JSONL/TSV puis publication |
 | Runs | `/data/nyc_mobility/runs/{run_id}/` | Manifest, paramètres, métriques | JSON |
 
 Partitionnement proposé : `year=YYYY/month=MM/` pour raw/staging/clean ; agrégats par `dataset_version` et éventuellement mois selon volume mesuré.
+
+**État HDFS (2026-12-28) :** les dossiers `staging/yellow_taxi`, `clean/yellow_taxi`, `quarantine/yellow_taxi`, `features/exchange` et `aggregates` existent et sont **vides** (créés par `src/quality/hdfs_layout.py`, Mission 005) ; `raw/`, `reference/`, `runs/` et `validation/` sont inchangés depuis la Mission 004. Aucune écriture de production dans les couches dérivées.
 
 ## 8. Contrats de sortie des agrégats
 
@@ -160,7 +166,7 @@ Partitionnement proposé : `year=YYYY/month=MM/` pour raw/staging/clean ; agrég
 
 ## 9. Profilage complet 2025 (réalisé) et suite
 
-Le profilage complet 2025 a été exécuté le 2026-12-22 (DuckDB 2.0.1, aucun échantillonnage, script `scripts/profile_data.py`) : `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json`. Il couvre par fichier et pour le corpus : tailles/répartition des lignes, schéma exact (variante C), nulls par colonne, min/max temporels et pickups hors mois/période, cardinalité et validité des LocationID (dont 264/265), doublons, distributions durées/distances/vitesses (quantiles), heures DST. Il servira à figer D-05, D-06 et D-14, **encore ouvertes**.
+Le profilage complet 2025 a été exécuté le 2026-12-22 (DuckDB 2.0.1, aucun échantillonnage, script `scripts/profile_data.py`) : `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json`. Il couvre par fichier et pour le corpus : tailles/répartition des lignes, schéma exact (variante C), nulls par colonne, min/max temporels et pickups hors mois/période, cardinalité et validité des LocationID (dont 264/265), doublons, distributions durées/distances/vitesses (quantiles), heures DST. Il servira à figer D-05, D-06 et D-14, **encore ouvertes**. Depuis la Mission 005 (2026-12-28), le profilage incrémental par lots (`src/quality/profile.py`) couvre nulls, bornes et zones 264/265 sur échantillon borné (fixtures 12 lignes, échantillon HDFS 100 000 lignes) ; quantiles, distributions et doublons exacts restent fournis par le profilage DuckDB complet.
 
 ## 10. Versionnement et idempotence
 

@@ -611,3 +611,14 @@ SHA-256 jar WordCount : b1f402e1d55f9c472b4f8ee59c5309bf5af6955271b6b63de0a5dc4f
 SHA-256 corpus WordCount (local = HDFS) : 4a61d75b5792e8c6215a29c458cd7b1af4ea0e433cfa8c78a29158d701aa175a
 SHA-256 sortie WordCount part-r-00000 : 3cd044dc13ec259a6cad161614a11b7fc606b8a046f07fd13320075d7456044c
 
+
+
+==========================================================================================
+[ADDENDUM 2026-12-28] CORRECTION DE TRAÇABILITÉ GIT
+==========================================================================================
+La mention « Aucun commit ni push Git effectué » en tête de ce fichier décrit l'état au moment
+de l'exécution de la Mission 004 (2026-12-25). Les livrables de la Mission 004 (code
+src/ingestion/, poc/wordcount/, rapport et preuves) ont ensuite été intégrés au commit
+2296f0d (« feat: add independent verification script for HDFS ingestion ») sur main, aligné
+sur origin/main avant la Mission 005. Aucun commit ni push n'a été effectué pendant la
+Mission 005 (modifications laissées non commitées).

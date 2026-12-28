@@ -8,7 +8,7 @@
 - **Ville :** New York City
 - **Source primaire :** NYC Taxi & Limousine Commission (TLC), Yellow Taxi Trip Records
 - **Source officielle :** https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
-- **Statut :** cadrage et conception — infrastructure Docker, ingestion HDFS 2025 et job pilote WordCount Java réalisés (Missions 001/004, 2026-12-25) ; pipeline analytique (qualité, agrégats, API, dashboard) non implémenté ; Docker retenu (D-02), période 2025 actée (D-01), seuils à valider
+- **Statut :** cadrage et conception — infrastructure Docker, ingestion HDFS 2025, job pilote WordCount Java et socle B de préparation/qualité par lots réalisés (Missions 001/004/005, 2026-12-25 et 2026-12-28) ; règles qualité de production, agrégats, API et dashboard non implémentés ; Docker retenu (D-02), période 2025 actée (D-01), seuils à valider
 
 ## 2. Contexte
 
@@ -98,6 +98,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - L'environnement Docker est retenu (D-02 tranchée) et la **stack de développement a été construite, démarrée et vérifiée le 2026-12-23, puis auditée, stabilisée et validée par 10 tests réels le 2026-12-25** (Mission 001) : `nyc-mobility-hadoop:3.5.0` (HDFS/YARN), `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` (image officielle `redis:8.8`, **cache volatile sans persistance**) sains ; persistance HDFS/MongoDB vérifiée après `down`/`up --force-recreate` sans `-v`, NameNode non reformaté (preuves : `reports/evidence/docker_stack_2026-12-23.txt`, `reports/evidence/mission001_docker_2026-12-25.txt` ; rapport : `docs/reviews/audit-infrastructure-docker-2026-12-25.md`). `nyc-mobility-api:dev` reste future. Redis est obligatoire en démonstration ; la configuration est mono-nœud (RF=1), le dimensionnement D-04 et le nombre de nœuds restent à confirmer.
 - Le calendrier exact et les livrables du professeur restent à confirmer ; la contrainte éventuelle sur jobs/mappers/reducers (D-03) reste à clarifier.
 - Le job pilote WordCount Java est implémenté, compilé et exécuté (Mission 004, `application_1798188482141_0008` `SUCCEEDED`) ; il ne remplace pas les agrégats Hadoop Streaming.
+- Le socle B de préparation/qualité par lots (`src/quality/`) est implémenté et testé sur fixtures et un échantillon HDFS borné de 100 000 lignes (Mission 005, 2026-12-28 : 18 tests unitaires, harmonisation variante C 25 colonnes, réconciliation mécanique, 5 répertoires HDFS dérivés créés et vides) ; il n'applique aucune règle qualité de production (D-05/D-06/D-14 ouvertes) et n'écrit pas dans `staging/`, `clean/` ou `quarantine/` HDFS.
 
 ## 11. Parties prenantes et validation
 

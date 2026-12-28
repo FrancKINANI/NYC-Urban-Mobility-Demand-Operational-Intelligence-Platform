@@ -1,0 +1,226 @@
+{
+  "classification": "NOT_RUN_DECISIONS_OPEN (D-05/D-06/D-14)",
+  "counts": {
+    "batches": 2,
+    "files": [
+      {
+        "rows_read": 100000,
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet"
+      }
+    ],
+    "flagged_rows": null,
+    "raw_rows_read": 100000,
+    "reconciliation_raw_eq_staged": true,
+    "rejected_rows": null,
+    "staged_rows_written": 100000,
+    "valid_rows": null
+  },
+  "metrics": {
+    "download_seconds": 3.809,
+    "output_bytes": 2140942,
+    "output_files": [
+      {
+        "bytes": 2140942,
+        "path": "/tmp/opencode/mission005/hdfs_out/00_yellow_tripdata_2025-01.staging.parquet"
+      }
+    ],
+    "peak_rss_bytes": 151068672,
+    "peak_rss_mib": 144.07,
+    "source_download_size_bytes": 59158238,
+    "wall_seconds": 4.411
+  },
+  "mission": "Mission 005 — socle B par lots (échantillon borné, sans règles qualité)",
+  "parameters": {
+    "batch_size": 50000,
+    "dataset_version": "yellow_2025_v001",
+    "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet",
+    "max_rows": 100000,
+    "output_dir": "/tmp/opencode/mission005/hdfs_out",
+    "run_id": "run_mission005_hdfs_sample",
+    "schema_version": "canonical_v1"
+  },
+  "production_B_run": false,
+  "profile": {
+    "columns": {
+      "airport_fee": {
+        "max": 1.75,
+        "min": -1.75,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "cbd_congestion_fee": {
+        "max": 0.0,
+        "min": 0.0,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "congestion_surcharge": {
+        "max": 2.5,
+        "min": -2.5,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "dataset_version": {
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "string"
+      },
+      "dropoff_datetime": {
+        "max": "2025-01-04T09:37:01",
+        "min": "2024-12-31T20:54:00",
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "timestamp[us]"
+      },
+      "dropoff_location_id": {
+        "max": 265,
+        "min": 1,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "int32"
+      },
+      "extra": {
+        "max": 11.75,
+        "min": -6.0,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "fare_amount": {
+        "max": 826.2,
+        "min": -826.2,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "improvement_surcharge": {
+        "max": 1.0,
+        "min": -1.0,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "mta_tax": {
+        "max": 0.5,
+        "min": -0.5,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "passenger_count": {
+        "max": 9,
+        "min": 0,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "int32"
+      },
+      "payment_type": {
+        "max": 4,
+        "min": 1,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "int32"
+      },
+      "pickup_datetime": {
+        "max": "2025-01-02T13:11:14",
+        "min": "2024-12-31T20:47:55",
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "timestamp[us]"
+      },
+      "pickup_location_id": {
+        "max": 265,
+        "min": 1,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "int32"
+      },
+      "ratecode_id": {
+        "max": 99,
+        "min": 1,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "int32"
+      },
+      "run_id": {
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "string"
+      },
+      "schema_version": {
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "string"
+      },
+      "source_file": {
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "string"
+      },
+      "source_row_number": {
+        "max": 99999,
+        "min": 0,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "int64"
+      },
+      "store_and_fwd_flag": {
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "string"
+      },
+      "tip_amount": {
+        "max": 137.0,
+        "min": -86.0,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "tolls_amount": {
+        "max": 82.69,
+        "min": -82.69,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "total_amount": {
+        "max": 865.39,
+        "min": -865.39,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "trip_distance_mi": {
+        "max": 133.3,
+        "min": 0.0,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "double"
+      },
+      "vendor_id": {
+        "max": 7,
+        "min": 1,
+        "non_null_count": 100000,
+        "null_count": 0,
+        "type": "int32"
+      }
+    },
+    "rows": 100000,
+    "zones_264_265": {
+      "dropoff_location_id": {
+        "264": 357,
+        "265": 713
+      },
+      "pickup_location_id": {
+        "264": 239,
+        "265": 121
+      }
+    }
+  },
+  "quality_script_version": "1.0.0",
+  "scope": "bounded_batch_sample",
+  "status": "SUCCEEDED"
+}

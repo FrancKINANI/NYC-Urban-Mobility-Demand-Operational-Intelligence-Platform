@@ -1,7 +1,7 @@
 # Data Model — Core NYC Mobility Analytics
 
-**Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025)  
-**Statut :** proposition à valider avec les décisions D-05, D-06, D-07, D-13, D-14. Périmètre actif : **2025 uniquement** (D-01), 12 fichiers, 48 722 602 lignes, variante C ; 2022–2024 différé.
+**Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025 ; révisé le 2026-12-28 : socle B staging 25 colonnes)  
+**Statut :** proposition à valider avec les décisions D-05, D-06, D-07, D-13, D-14. Périmètre actif : **2025 uniquement** (D-01), 12 fichiers, 48 722 602 lignes, variante C ; 2022–2024 différé. **Socle B implémenté le 2026-12-28 (Mission 005)** : le schéma staging effectif (`src/quality/canonical.py`) contient les 20 champs canoniques nullables + 5 champs de provenance non nuls (`schema_version`, `source_file`, `source_row_number` base 0, `run_id`, `dataset_version`) = 25 colonnes ; `trip_id` (D-14) et les features temporelles (D-06) sont **exclus du staging** ; `clean_schema()` et `quarantine_schema()` existent dans `src/quality/partition.py` sans classification de production exécutée. Aucune règle D-05/D-06/D-14 n'est implémentée.
 
 ## 0. Couches d'enregistrement et provenance
 
@@ -20,9 +20,9 @@ Champs issus des fichiers TLC après harmonisation :
 
 | Champ | Type | Contrainte / note |
 |---|---|---|
-| `trip_id` | string | identifiant technique déterministe (stratégie D-14) |
+| `trip_id` | string | identifiant technique déterministe (stratégie D-14 — **hors staging**, D-14 ouverte) |
 | `source_file` | string | fichier TLC d'origine |
-| `source_row_number` | int64 | position dans le fichier source |
+| `source_row_number` | int64 | position dans le fichier source — **base 0**, index physique continu (implémentation Mission 005) |
 | `run_id` | string | run d'ingestion |
 | `schema_version` | string | version du schéma canonique |
 | `dataset_version` | string | version du dataset figé |
@@ -33,10 +33,10 @@ Champs issus des fichiers TLC après harmonisation :
 | `trip_distance_mi` | double | requis pour performance ; >= 0 |
 | `duration_minutes` | double | dérivé : `(dropoff - pickup)` en minutes |
 | `estimated_speed_mph` | double nullable | dérivé si `duration_minutes > 0` et `trip_distance_mi` définie et `> 0` |
-| `pickup_hour` | timestamp | bucket horaire dérivé |
-| `pickup_date` | date | dérivé |
-| `pickup_dow` | int8 | 0..6 (convention à documenter) |
-| `pickup_month` | int8 | 1..12 |
+| `pickup_hour` | timestamp | bucket horaire dérivé — **hors staging** (D-06) |
+| `pickup_date` | date | dérivé — **hors staging** (D-06) |
+| `pickup_dow` | int8 | 0..6 (convention à documenter) — **hors staging** (D-06) |
+| `pickup_month` | int8 | 1..12 — **hors staging** (D-06) |
 | `passenger_count` | int32 nullable | non requis |
 | `vendor_id` | int32 nullable | harmonisé |
 | `ratecode_id` | int32 nullable | harmonisé |

@@ -1,0 +1,203 @@
+MISSION 005 — PREUVES DU SOCLE B PAR LOTS (SANS RÈGLES DE PRODUCTION)
+=========================================================================
+Date d'exécution : 2026-12-28 (UTC)
+Périmètre : socle de préparation/qualité par lots B — configuration Python (T020),
+structure HDFS dérivée (T021), harmonisation canonique variante C, profilage par lots,
+lecture/écriture bornée, mécanique de partition/réconciliation, fixtures et tests.
+Hôte : Linux x86_64 (Python 3.12.14 via .venv, pyarrow 17.0.0, pymongo 4.10.1,
+redis 5.2.1, pytest 8.3.4).
+Conteneurs : nyc-mobility-hadoop Up healthy, nyc-mobility-redis Up healthy,
+nyc-mobility-mongodb Up healthy (inchangés, non redémarrés pendant la mission).
+Aucun commit ni push Git effectué pendant la mission 005 (modifications laissées non commitées).
+
+Limites de périmètre :
+- AUCUN traitement B de production : valid_rows / rejected_rows / flagged_rows restent null
+  (classification NON EXÉCUTÉE — décisions D-05/D-06/D-14 ouvertes) ;
+- AUCUNE règle qualité de production, AUCUNE écriture HDFS staging/clean/quarantine ;
+- AUCUN job analytique C, AUCUNE analyse métier, AUCUNE publication MongoDB/Redis ;
+- infrastructure Docker, NameNode, fichiers raw/ HDFS et sources locales non modifiés ;
+- lecture HDFS plafonnée (--max-rows 100000 obligatoire en mode HDFS) ; aucun chargement
+  des 48 722 602 lignes en RAM ;
+- T008/T012/T013 du fichier specs/001-core-analytics/tasks.md remises non cochées
+  (elles avaient été cochées à tort dans le commit 2296f0d alors que D-03/D-05/D-06/D-13
+  restent ouvertes).
+
+Versions vérifiées :
+python 3.12.14
+pyarrow 17.0.0
+pymongo 4.10.1
+redis 5.2.1
+pytest 8.3.4
+
+
+==========================================================================================
+[1] STRUCTURE HDFS DÉRIVÉE (T021) — src.quality.hdfs_layout
+==========================================================================================
+
+Commande :
+  .venv/bin/python -m src.quality.hdfs_layout --json-out /tmp/opencode/mission005/hdfs_layout.json
+
+Sortie JSON (copie : reports/evidence/mission005_hdfs_layout.json) :
+{
+  "directories": [
+    {"path": "/data/nyc_mobility/staging/yellow_taxi", "type": "DIRECTORY"},
+    {"path": "/data/nyc_mobility/clean/yellow_taxi", "type": "DIRECTORY"},
+    {"path": "/data/nyc_mobility/quarantine/yellow_taxi", "type": "DIRECTORY"},
+    {"path": "/data/nyc_mobility/features/exchange", "type": "DIRECTORY"},
+    {"path": "/data/nyc_mobility/aggregates", "type": "DIRECTORY"}
+  ],
+  "hdfs_root": "/data/nyc_mobility",
+  "note": "Création idempotente (-mkdir -p), aucune donnée existante modifiée.",
+  "status": "SUCCEEDED"
+}
+
+Seconde exécution (idempotence) : status SUCCEEDED, mêmes 5 répertoires, sortie JSON
+identique (comparaison effectuée dans /tmp/opencode/mission005/hdfs_layout_second.json).
+
+Contrôle HDFS après création :
+  hdfs dfs -ls /data/nyc_mobility -> 9 entrées : aggregates, clean, features, quarantine,
+  raw (2026-12-25), reference (2026-12-25), runs (2026-12-25), staging (2026-12-28),
+  validation (2026-12-25)
+  hdfs dfs -ls .../staging/yellow_taxi, .../clean/yellow_taxi,
+    .../quarantine/yellow_taxi, .../features/exchange, .../aggregates -> répertoires vides
+  hdfs dfs -du -s -h :
+    /data/nyc_mobility/raw/yellow_taxi/year=2025   791.5 M   791.5 M
+    /data/nyc_mobility/reference                    12.0 K    12.0 K
+    /data/nyc_mobility/staging                       0         0
+    /data/nyc_mobility/clean                         0         0
+    /data/nyc_mobility/quarantine                    0         0
+    /data/nyc_mobility/features                      0         0
+    /data/nyc_mobility/aggregates                    0         0
+  raw/yellow_taxi/year=2025 : 12 fichiers Parquet présents (inchangés, aucune écriture)
+  Répertoire temporaire hôte /tmp/opencode/mission005-quality : vide après les lectures HDFS.
+
+
+==========================================================================================
+[2] ÉCHANTILLON LOCAL SUR FIXTURES (variante C, 12 lignes, 2 fichiers fixtures)
+==========================================================================================
+
+Fixture déterministe : tests/fixtures/build_fixtures.py (12 lignes, 2 row groups 7+5,
+anomalies contrôlées : pickup NULL, passenger_count NULL, vendor_id/distance négatifs,
+zones 264/265, cbd_congestion_fee, timestamp hors période).
+Le répertoire /tmp/opencode/mission005/fixtures contient deux copies de cette fixture de 12 lignes
+(a_month.parquet, b_month.parquet). Avec --max-rows 8, la lecture s'arrête dans le premier fichier :
+seul a_month.parquet est lu (8 lignes, 2 lots 5+3, source_row_number 0..7) ; le second fichier
+n'est pas ouvert dans cet échantillon (le test CLI répertoire complet lit bien les 24 lignes).
+
+Commande :
+  .venv/bin/python -m src.quality.prepare_batches \
+    --input-dir /tmp/opencode/mission005/fixtures \
+    --batch-size 5 --max-rows 8 \
+    --output-dir /tmp/opencode/mission005/local_out \
+    --run-id run_mission005_fixture_demo \
+    --json-out /tmp/opencode/mission005/local_sample.json
+
+Résultat observé (exit=0, JSON complet : reports/evidence/mission005_local_fixture_sample.json) :
+status                  : SUCCEEDED
+scope                   : bounded_batch_sample
+production_B_run        : false
+classification          : NOT_RUN_DECISIONS_OPEN (D-05/D-06/D-14)
+raw_rows_read           : 8
+staged_rows_written     : 8
+valid_rows / rejected / flagged : null / null / null (non exécuté)
+batches                 : 2 (lots 5 + 3, tronqué par --max-rows 8)
+reconciliation_raw_eq_staged : true
+wall_seconds            : 0.041
+download_seconds        : 0.0
+peak_rss_mib            : 78.52 (82 329 600 octets)
+output_bytes            : 18 854 (1 fichier Parquet zstd)
+source_row_number       : min 0, max 7 (index physique base 0)
+nulls profilés (8 lignes) : airport_fee=1, passenger_count=3, pickup_datetime=1,
+  ratecode_id=2, store_and_fwd_flag=2, vendor_id=1
+bornes pickup_datetime : 2025-01-01T08:00:00 -> 2025-12-31T23:55:00
+zones 264/265 : pickup {264:1, 265:1}, dropoff {264:1, 265:2}
+sortie : /tmp/opencode/mission005/local_out/00_a_month.staging.parquet
+sha256 sortie : d0085d33d285a35a05136d4862705b6ca3e40e794339a8e7fdb1f952df925422
+
+
+==========================================================================================
+[3] ÉCHANTILLON HDFS BORNÉ (sans traitement B de production)
+==========================================================================================
+
+Commande :
+  .venv/bin/python -m src.quality.prepare_batches \
+    --hdfs-path /data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet \
+    --batch-size 50000 --max-rows 100000 \
+    --output-dir /tmp/opencode/mission005/hdfs_out \
+    --run-id run_mission005_hdfs_sample \
+    --json-out /tmp/opencode/mission005/hdfs_sample.json
+
+Résultat observé (exit=0, JSON complet : reports/evidence/mission005_hdfs_bounded_sample.json) :
+status                  : SUCCEEDED
+scope                   : bounded_batch_sample
+production_B_run        : false
+classification          : NOT_RUN_DECISIONS_OPEN (D-05/D-06/D-14)
+raw_rows_read           : 100 000 (fichier source 3 475 226 lignes -> échantillon borné 2,88 %)
+staged_rows_written     : 100 000
+valid_rows / rejected / flagged : null / null / null (non exécuté)
+batches                 : 2 (50 000 + 50 000)
+reconciliation_raw_eq_staged : true
+download_seconds        : 3.809 (téléchargement 59 158 238 octets via docker cp/hdfs get)
+wall_seconds            : 4.411
+peak_rss_mib            : 144.07 (151 068 672 octets)
+output_bytes            : 2 140 942 (1 fichier Parquet zstd)
+source_row_number       : min 0, max 99 999
+nulls profilés (100 000 lignes) : aucun null sur les 25 colonnes du lot échantillonné
+bornes pickup_datetime : 2024-12-31T20:47:55 -> 2025-01-02T13:11:14
+  (les pickups hors mois sont conservés tels quels : aucune règle D-05/D-06 appliquée)
+zones 264/265 : pickup {264:239, 265:121}, dropoff {264:357, 265:713}
+sortie : /tmp/opencode/mission005/hdfs_out/00_yellow_tripdata_2025-01.staging.parquet
+sha256 sortie : 5b60e635fa4f457d3ad605b252c1825063a949fc7c270db07ad77f9598390a26
+nettoyage : répertoire temporaire /tmp/opencode/mission005-quality vide après le run
+  (fichier HDFS téléchargé supprimé par le context manager)
+remarque : aucun fichier n'a été écrit dans HDFS (staging/clean/quarantine restent vides).
+
+
+==========================================================================================
+[4] TESTS UNITAIRES (fixtures + faux client HDFS pour le layout)
+==========================================================================================
+
+Commande :
+  .venv/bin/python -m pytest -v
+
+Résultat observé : 18 passed in 0.28s (exit=0)
+- tests/unit/test_quality_batches.py : 6 tests PASS (bornes/offsets des lots, batch_size invalide,
+  écriture/lecture bornée, mauvais schéma refusé, nettoyage téléchargement HDFS succès/erreur)
+- tests/unit/test_quality_canonical.py : 3 tests PASS (25 colonnes = 20 canoniques + 5 provenance,
+  harmonisation sans perte/anomalies préservées, schéma non variante C refusé)
+- tests/unit/test_quality_cli_and_layout.py : 5 tests PASS (CLI échantillon borné avec sortie Parquet,
+  CLI répertoire complet fixtures, --max-rows obligatoire en HDFS, layout HDFS en une commande,
+  refus d'un chemin non répertoire)
+- tests/unit/test_quality_partition.py : 3 tests PASS (réconciliation 12=10+2 sur masques
+  SYNTHÉTIQUES TEST_ONLY_*, erreur de réconciliation, masques invalides refusés)
+- tests/unit/test_quality_profile.py : 1 test PASS (profilage lot par lot == un seul lot, nulls,
+  bornes, zones 264/265 sur fixture)
+
+Note : les masques TEST_ONLY_* des tests de partition ne sont PAS des règles D-05 ; ils vérifient
+uniquement la mécanique (classification unique, motifs, flags, comptages).
+
+
+==========================================================================================
+[5] EMPREINTES DES PREUVES JSON ARCHIVÉES
+==========================================================================================
+
+reports/evidence/mission005_hdfs_layout.json            sha256 (source /tmp) : 181363c96d989ace0380e119bca33bfe511d444ca940e6511d3feac2d3c4d061
+reports/evidence/mission005_local_fixture_sample.json   sha256 (source /tmp) : 37bc1a22a7abae9c6cb940d4c8a517fa518759108d89c329544765c92d5ab023
+reports/evidence/mission005_hdfs_bounded_sample.json    sha256 (source /tmp) : 77ff627cc782f2c07c8ea758c5783eba21ee5ce19990a5430b77c0a7b606473e
+(copies à l'identique des JSON produits par les commandes ci-dessus)
+
+
+==========================================================================================
+[6] ÉTAT DES DÉCISIONS ET SUITE
+==========================================================================================
+
+Décisions inchangées : D-01 (2025 uniquement), D-02 (Docker), D-10 partielle (Redis obligatoire
+en démonstration, volatil) et garde ALLOW_NAMENODE_FORMAT=1 restent acquises. D-03/D-13
+(architecture Hadoop / format d'échange) restent ouvertes et bloquent C ; D-05/D-06/D-14
+(seuils qualité, DST, déduplication) restent ouvertes et bloquent un traitement B de production.
+D-04/D-07/D-08/D-10 (paramètres)/D-11/D-12/D-15 restent ouvertes.
+
+Restent non implémentés / non exécutés : écriture HDFS staging/clean/quarantine de production,
+règles qualité (D-05/D-06), trip_id/déduplication (D-14), features (D-06), conversion échange
+(D-13/T030), jobs analytiques C (D-03/D-13), publication MongoDB, API/cache Redis, prévision,
+dashboard. Aucune analyse métier n'a été lancée.

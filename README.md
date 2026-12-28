@@ -65,7 +65,7 @@ flowchart LR
 | Hadoop Streaming / MapReduce | Ingestion de données, agrégats et réconciliation | Ingestion HDFS réalisée ; PoC lecture Parquet Java et job pilote WordCount validés sur YARN ; agrégats à concevoir (D-03/D-13 ouvertes) |
 | MongoDB | Source analytique documentaire des agrégats | Conteneur validé |
 | Redis | Cache-aside obligatoire de démonstration | Conteneur validé, cache volatile |
-| Python / DuckDB | Profilage, qualité, conversion et préparation | Profilage reproductible disponible |
+| Python / DuckDB | Profilage, qualité, conversion et préparation | Profilage DuckDB reproductible ; **socle B par lots (`src/quality/`) implémenté et testé (Mission 005, sans règles de production)** : harmonisation variante C 25 colonnes, profilage, réconciliation mécanique, 18 tests unitaires, échantillon HDFS borné |
 | API | Lecture des agrégats et filtres métier | À implémenter |
 | Dashboard | Visualisation des indicateurs | À implémenter |
 | Prévision | Modèles horaire par zone | À implémenter |
@@ -102,6 +102,7 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 - Stack Docker de développement démarrée, auditée et validée ;
 - **Ingestion HDFS 2025 validée (Mission 004)** : 12 fichiers Parquet + Taxi Zone Lookup, 48 722 602 lignes, 829 973 299 octets, SHA-256 source = HDFS, manifeste d'ingestion, idempotence et refus d'écrasement vérifiés ;
 - **Job pilote WordCount Java (T019a)** compilé et exécuté sur YARN/HDFS (`SUCCEEDED`, sortie conforme) ;
+- **Socle de préparation/qualité par lots B (Mission 005)** : harmonisation variante C → `canonical_v1` (20 champs + 5 de provenance = 25 colonnes), profilage par lots, lecture/écriture bornée, mécanique de partition/réconciliation, CLI d'échantillon borné, 5 répertoires HDFS dérivés créés et vides, fixtures et **18 tests unitaires** (`18 passed`), échantillon HDFS borné 100 000 lignes (2 lots, `raw == staged`, pic RSS 144,07 MiB) — **aucune règle qualité de production, aucune écriture HDFS dérivée** ;
 - Étude comparative et PoC de lecture Parquet sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel limité 100 000 lignes ; conversion Option B mesurée localement) ;
 - HDFS, YARN, MongoDB et Redis fonctionnels ;
 - Healthchecks et persistance HDFS/MongoDB vérifiés ;
@@ -118,9 +119,10 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 | Stack Docker | Implémenté |
 | Chargement HDFS des données 2025 | **Implémenté et vérifié (Mission 004, 2026-12-25)** : 12 fichiers + lookup, 48 722 602 lignes, 829 973 299 octets, manifeste `SUCCEEDED`, vérification indépendante 31/31 ; code `src/ingestion/`, rapport `docs/reviews/mission004-hdfs-ingestion-report.md` |
 | PoC lecture Parquet Java (Mission 002) | Validé sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel 100 000 lignes ; non analytique) |
-| Architecture pipeline analytique (Mission 003) | Conçue et documentée (`docs/14`) ; **étape A ingestion réalisée (Mission 004)** ; étapes B–F non implémentées, recommandations soumises à validation |
+| Architecture pipeline analytique (Mission 003) | Conçue et documentée (`docs/14`) ; **étape A ingestion réalisée (Mission 004)** ; **socle B par lots réalisé (Mission 005, sans règles de production)** ; B de production à F non implémentées, recommandations soumises à validation |
 | Job pilote WordCount Java | **Implémenté, compilé et exécuté sur YARN/HDFS (T019a, 2026-12-25)** : `application_1798188482141_0008` `SUCCEEDED`, sortie conforme, code `poc/wordcount/` |
-| Jobs de qualité et d'agrégation | À implémenter |
+| Socle B préparation/qualité par lots | **Implémenté et testé (Mission 005, 2026-12-28)** : `src/quality/` (harmonisation variante C 25 colonnes, profilage par lots, lecture/écriture bornée, partition/réconciliation sur masques explicites, CLI borné, layout HDFS dérivé), 18 tests unitaires, échantillon HDFS borné 100 000 lignes ; **aucune règle D-05/D-06/D-14, aucune écriture HDFS dérivée** ; rapport `docs/reviews/mission005-batch-quality-report.md` |
+| Règles qualité de production, features, agrégation C, conversion D-13 | À implémenter (bloquées par D-05/D-06/D-14 et D-03/D-13) |
 | MongoDB | Infrastructure disponible, publication des agrégats à implémenter |
 | Redis | Infrastructure disponible, TTL et benchmark à définir |
 | API | À implémenter |
@@ -137,8 +139,8 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 
 - Docker avec Docker Compose
 - Git
-- Python 3.12 recommandé pour les scripts de profilage
-- `uv` recommandé pour installer les dépendances DuckDB / PyArrow à la demande
+- Python 3.12 (`pyproject.toml`, `.python-version`) pour le pipeline Python et le profilage
+- `uv` recommandé pour créer `.venv` et installer les dépendances épinglées (`uv pip install --python .venv/bin/python -e ".[dev]"`)
 - JDK 17 pour les futurs travaux Java/Hadoop
 
 ### 1. Cloner le dépôt
@@ -230,6 +232,26 @@ docker exec -u ubuntu nyc-mobility-hadoop bash -lc \
 
 Sortie attendue : `hadoop 4`, `hdfs 2`, `java 1`, `mapreduce 2`, `mobility 1`, `nyc 1`, `wordcount 1`, `yarn 2`. Voir [poc/wordcount/README.md](poc/wordcount/README.md).
 
+### 7. Socle B — tests et échantillons bornés (Mission 005)
+
+Configuration Python 3.12 et dépendances épinglées (`pyarrow==17.0.0`, `pymongo==4.10.1`, `redis==5.2.1`, dev `pytest==8.3.4`) :
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/python -m pytest -q
+```
+
+Échantillon borné depuis HDFS (téléchargement d'un fichier Parquet, lecture plafonnée par `--max-rows` obligatoire, sortie locale optionnelle, aucune écriture HDFS) :
+
+```bash
+.venv/bin/python -m src.quality.prepare_batches \
+  --hdfs-path /data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet \
+  --batch-size 50000 --max-rows 100000
+```
+
+Ce socle **n'applique aucune règle qualité de production** (D-05/D-06/D-14 ouvertes) et n'écrit pas dans `staging/`, `clean/` ou `quarantine/` HDFS. Détails : [src/quality/README.md](src/quality/README.md), [rapport Mission 005](docs/reviews/mission005-batch-quality-report.md).
+
 ---
 
 ## Structure du dépôt
@@ -244,8 +266,8 @@ Sortie attendue : `hadoop 4`, `hdfs 2`, `java 1`, `mapreduce 2`, `mobility 1`, `
 │   └── reference/              # Référentiel des zones TLC
 ├── poc/                        # PoC et jobs pilotes (parquet-hadoop/, wordcount/)
 ├── scripts/                    # Profilage et outils reproductibles
-├── src/                        # Code applicatif (src/ingestion/ implémenté Mission 004)
-├── tests/                      # Tests à implémenter
+├── src/                        # Code applicatif (src/ingestion/ Mission 004, src/quality/ Mission 005)
+├── tests/                      # Fixtures et 18 tests unitaires du socle B (Mission 005)
 ├── docs/
 │   ├── adr/                    # Décisions d'architecture
 │   └── reviews/                # Audits et revues documentaires
@@ -275,7 +297,7 @@ Sortie attendue : `hadoop 4`, `hdfs 2`, `java 1`, `mapreduce 2`, `mobility 1`, `
 
 Les règles de validation sont documentées dans [docs/09-testing-and-validation-criteria.md](docs/09-testing-and-validation-criteria.md).
 
-À chaque pull request et à chaque mise à jour de `main`, GitHub Actions vérifie la syntaxe des scripts Python et Bash, la présence des liens locaux du README et la validité de la configuration Docker Compose. Ces contrôles ne téléchargent pas les fichiers TLC et ne démarrent pas la stack. Les tests métier et d'intégration seront ajoutés avec l'implémentation du pipeline.
+À chaque pull request et à chaque mise à jour de `main`, GitHub Actions vérifie la syntaxe des scripts Python et Bash, la présence des liens locaux du README et la validité de la configuration Docker Compose. Ces contrôles ne téléchargent pas les fichiers TLC et ne démarrent pas la stack. Depuis la Mission 005, **18 tests unitaires** (`pytest`) couvrent le socle B sur fixtures (harmonisation, lots bornés, profilage, partition/réconciliation, CLI/layout) ; les tests de règles qualité de production, d'intégration HDFS et de contrat C seront ajoutés avec le pipeline.
 
 Les contrôles prévus couvrent notamment :
 
@@ -308,6 +330,7 @@ Le point d'entrée documentaire est [docs/README.md](docs/README.md).
 - [Analyse Hadoop / Parquet](docs/13-processing-and-parquet-analysis.md)
 - [Architecture complète du pipeline analytique (Mission 003)](docs/14-analytical-pipeline-architecture.md)
 - [Rapport d'ingestion HDFS 2025 (Mission 004)](docs/reviews/mission004-hdfs-ingestion-report.md)
+- [Rapport du socle B par lots (Mission 005)](docs/reviews/mission005-batch-quality-report.md)
 - [Étude et PoC de lecture Parquet avec Hadoop (Mission 002)](docs/reviews/parquet-hadoop-ingestion-study.md)
 - [Rapport d'audit et de stabilisation Docker (Mission 001)](docs/reviews/audit-infrastructure-docker-2026-12-25.md)
 - [Décisions et risques ouverts](docs/10-open-decisions-and-risks.md)
@@ -339,7 +362,7 @@ Les sujets encore ouverts incluent les seuils de qualité, la politique temporel
 ## Limites connues
 
 - Le périmètre actif est limité à 2025 ;
-- les données 2025 et le lookup sont chargés et vérifiés dans HDFS (Mission 004, 2026-12-25) ; aucune analyse métier ni agrégation n'a encore été exécutée ;
+- les données 2025 et le lookup sont chargés et vérifiés dans HDFS (Mission 004, 2026-12-25) et les 5 répertoires HDFS dérivés existent vides (Mission 005, 2026-12-28) ; le socle B par lots est testé sur fixtures et un échantillon HDFS borné de 100 000 lignes, sans règles qualité de production ni écriture HDFS dérivée ; aucune analyse métier ni agrégation n'a encore été exécutée ;
 - Hadoop Streaming ne lit pas directement Parquet : si Streaming est retenu, une conversion préalable est nécessaire (D-13 ouverte ; TSV recommandé parmi les formats mesurés) ; l'Option A Java MapReduce native lisant directement Parquet est validée par PoC sur YARN (Mission 002) mais non adoptée (D-03 ouverte) ;
 - les 12 fichiers 2025 n'ont pas été lus intégralement : le PoC de lecture Parquet porte sur une fixture synthétique (120 lignes) et un échantillon réel limité (100 000 lignes, 0,205 %) ;
 - aucun modèle de prévision ni API n'est encore disponible ;
