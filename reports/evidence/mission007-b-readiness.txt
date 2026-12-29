@@ -1,0 +1,478 @@
+MISSION 007 — PREUVES DE READINESS DU CLUSTER HADOOP B (PRÉFLIGHT LECTURE SEULE)
+================================================================================
+Fenêtre d'exécution UTC : 2026-12-29T14:29:24Z → 2026-12-29T14:31:12Z
+Objet : auditer la configuration B (master + worker1 + worker2), mesurer l'hôte,
+        vérifier l'intégrité/persistance sans démarrer de conteneur, puis décider
+        GO / NO-GO / BORDERLINE pour le cluster Hadoop B.
+Portée : AUCUN démarrage de conteneur ; B, C, worker2/worker3 et TLC interdits ;
+         aucun benchmark/job MapReduce ; aucune modification de configuration,
+         limites CPU/RAM ou image ; aucun formatage NameNode ; aucune suppression
+         de volume/réseau ; aucun commit/push.
+Décision : **GO** — marge théorique B = ≈ 4,11–4,15 GiB (14:29–14:30Z) puis
+          ≈ 2,23–2,24 GiB (14:33Z, apparition processus `code`) ; toujours
+          ≥ 2 GiB (seuil GO), avec forte variabilité de la charge bureau.
+
+================================================================================
+1. BASELINE GIT ET ÉTAT INITIAL (2026-12-29T14:29:24Z)
+================================================================================
+HEAD :
+c176279069d62f637c6fa95aedea97fcc21abf07 | 2026-12-29T00:34:33Z | feat: add healthcheck validation for workers in docker-compose.lab-multinode.yml
+Historique récent :
+  e5e08beb29586b31732c091036685a7877538ff4 | 2026-12-29T00:18:56Z | feat: add milestone report and validation evidence for Mission 006 A_lab
+  eea65a4c49273605811c02405142dbbd838d5975 | 2026-12-28T23:45:23Z | Refactor code structure for improved readability and maintainability
+  4de218807b021a6729c8758c19d6e9d1fdc6b5a5 | 2026-12-28T23:37:20Z | Implement code changes to enhance functionality and improve performance
+  f812ad8e939dfa57c604ab4c4fbdd019e5923026 | 2026-12-28T23:32:15Z | Add multi-node Hadoop setup with Docker Compose
+Working tree au début de Mission 007 : propre (git status --short vide).
+Note : HEAD a avancé après 006-C (commit externe c176279 du 2026-12-29T00:34:33Z
+contenant les livrables 006-C et les healthchecks corrigés). Aucun commit/push
+effectué par Mission 007.
+
+Fichiers clés présents :
+  docker-compose.lab-multinode.yml                                  5342 o
+  docs/10-open-decisions-and-risks.md                              51253 o
+  docs/reviews/mission006c-worker-healthcheck-report.md            19513 o
+  reports/evidence/mission006c-worker-healthcheck-validation.txt   18752 o
+  docker/hadoop-multinode/{Dockerfile,entrypoint.sh,conf/*}
+
+Empreintes SHA-256 des fichiers de configuration audités :
+  1d6b20fe02eeaa168b22c18b23cfb8d4da87f5f1ad8131e79f23a6e5d41670d2  docker-compose.lab-multinode.yml
+  96a671c5a8cf978d6dca67cb09b05dd8ba7e38c355f67ba4482289e41d258ed0  docker/hadoop-multinode/conf/capacity-scheduler.xml
+  9d01b39a969b290588ded829c23960ee816cf9a6296c672565c6116eb4740d1f  docker/hadoop-multinode/conf/core-site.xml
+  c9c4c58cdb1063e0c71982fcd2c406e2963b4ee80724dcc0589f764ff9f7077e  docker/hadoop-multinode/conf/hadoop-env.sh
+  ab88cadb86a5b36b63c8dc9d7ebd004e317af953b66fa27c17000475c82bb0cf  docker/hadoop-multinode/conf/hdfs-site.xml
+  066ca7d2b1fd66a049aeed845fc19d1bba64102c62b4b37de85c8bb79f7673d6  docker/hadoop-multinode/conf/mapred-site.xml
+  4b4c34ed8eb543cbf521f9c0fc19cc64a13106e502ccd8cf1a1d1889d021a9d0  docker/hadoop-multinode/conf/yarn-site.xml
+  fc1a0f6a1bed2351bbebb44e82de6b3fc4563243b125ce0f97f3733ce4d6cc5a  docker/hadoop-multinode/Dockerfile
+  102a9e97e426cd1952bca304b43dd1d788567fa43e6ceb89fde03d439a5bc8e9  docker/hadoop-multinode/entrypoint.sh
+
+Versions : Docker 29.10.1 (build c48360f51c), Docker Compose 5.8.1, Python 3.14.10.
+Boot hôte : 2026-12-29 14:23:54 UTC (uptime 7 min à 14:31:12Z).
+
+================================================================================
+2. PHASE A — AUDIT DE LA CONFIGURATION B (LECTURE SEULE)
+================================================================================
+Configuration Compose rendue : docker compose --profile b --profile c
+  -f docker-compose.lab-multinode.yml config --format json
+
+2.1 Services par profil
+  Profil par défaut : master, worker1
+  Profil b          : master, worker1, worker2
+  Profil c          : master, worker1, worker2, worker3
+  → B cible exactement 3 services : master + worker1 + worker2 ; worker3 exclu.
+
+2.2 Services, ressources, ports, volumes, dépendances, healthchecks
+  master :
+    image nyc-mobility-hadoop-lab:3.5.0 ; build ./docker/hadoop-multinode
+    container nyc-mobility-lab-master ; hostname master ; LAB_ROLE=master
+    mem_limit 1536m (1 610 612 736 o = 1,50 GiB)
+    memswap_limit 1536m ; cpus 1.0 ; restart "no" ; stop_grace_period 45s
+    ports 127.0.0.1:19870->9870, 127.0.0.1:18088->8088
+    volumes lab_namenode->/home/ubuntu/.data/hadoop/namenode
+            lab_logs_master->/home/ubuntu/.data/hadoop/logs
+    depends_on : aucun
+    healthcheck : curl NameNodeStatus "State":"active" ET
+                  ws/v1/cluster/info "state":"STARTED" (2 curl --max-time 3)
+                  interval 10s, timeout 10s, retries 18, start_period 150s
+
+  worker1 :
+    container nyc-mobility-lab-worker1 ; hostname worker1 ; LAB_ROLE=worker
+    mem_limit 2048m (2 147 483 648 o = 2,00 GiB)
+    memswap_limit 2048m ; cpus 1.0 ; restart "no" ; stop_grace_period 45s
+    ports 127.0.0.1:19864->9864, 127.0.0.1:18042->8042
+    volumes lab_worker1_datanode->.../datanode
+            lab_worker1_yarn_local->.../yarn/local
+            lab_worker1_yarn_log->.../yarn/log
+            lab_logs_worker1->.../logs
+    depends_on master (condition service_healthy)
+    healthcheck jq (DataNode ActorState RUNNING + NM nodeHealthy==true)
+                interval 10s, timeout 10s, retries 12, start_period 60s
+
+  worker2 :
+    profiles ["b","c"] ; container nyc-mobility-lab-worker2 ; hostname worker2
+    LAB_ROLE=worker ; mem_limit 2048m ; memswap_limit 2048m ; cpus 1.0
+    ports 127.0.0.1:19865->9864, 127.0.0.1:18043->8042
+    volumes lab_worker2_datanode, lab_worker2_yarn_local, lab_worker2_yarn_log,
+            lab_logs_worker2 (volumes pas encore créés, cf. Phase C)
+    depends_on master (condition service_healthy)
+    healthcheck jq identique worker1/worker3
+                interval 10s, timeout 10s, retries 12, start_period 60s
+
+  worker3 :
+    profiles ["c"] uniquement → exclu de B.
+
+  Égalité des healthchecks workers dans le rendu Compose : true
+  (worker1 == worker2 == worker3 ; commande jq : parsing BPServiceActorInfo par
+  fromjson, exigence ActorState == "RUNNING", puis nodeInfo.nodeHealthy == true).
+  jq présent dans l'image : /usr/bin/jq (30 872 o), vérifié par docker cp sur le
+  conteneur arrêté worker1 sans le démarrer (version 1.7 établie en 006-C).
+  Aucune dépendance ajoutée. Healthcheck master inchangé.
+
+2.3 Limites cgroup déjà appliquées aux conteneurs existants
+  docker inspect (sans démarrage) :
+  nyc-mobility-lab-master  exited exit=0 oom=false Memory=1610612736
+    MemorySwap=1610612736 NanoCpus=1000000000
+  nyc-mobility-lab-worker1 exited exit=0 oom=false Memory=2147483648
+    MemorySwap=2147483648 NanoCpus=1000000000
+  Image des deux conteneurs : sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847
+  worker2/worker3 : aucun conteneur présent (absents de docker ps -a).
+
+2.4 Configuration Hadoop multi-nœuds (docker/hadoop-multinode/conf)
+  HDFS (hdfs-site.xml) :
+    dfs.replication = 2
+    dfs.blocksize = 1048576 (1 MiB)
+    dfs.namenode.rpc-address = master:9000
+    dfs.namenode.http-address = 0.0.0.0:9870
+    dfs.datanode.http.address = 0.0.0.0:9864
+    dfs.datanode.address = 0.0.0.0:9866
+    dfs.datanode.ipc.address = 0.0.0.0:9867
+    dfs.namenode.name.dir = file:///home/ubuntu/.data/hadoop/namenode
+    dfs.datanode.data.dir = file:///home/ubuntu/.data/hadoop/datanode
+    dfs.namenode.heartbeat.recheck-interval = 30000
+    dfs.webhdfs.enabled = true
+  Core (core-site.xml) :
+    fs.defaultFS = hdfs://master:9000
+    hadoop.tmp.dir = /home/ubuntu/.data/hadoop/tmp
+  YARN (yarn-site.xml) :
+    yarn.resourcemanager.hostname = master
+    yarn.resourcemanager.webapp.address = 0.0.0.0:8088
+    yarn.nodemanager.webapp.address = 0.0.0.0:8042
+    yarn.nodemanager.aux-services = mapreduce_shuffle
+    yarn.nodemanager.resource.memory-mb = 1024
+    yarn.nodemanager.resource.cpu-vcores = 2
+    yarn.scheduler.maximum-allocation-mb = 1024
+    yarn.scheduler.minimum-allocation-mb = 128
+    yarn.scheduler.maximum-allocation-vcores = 2
+    yarn.scheduler.minimum-allocation-vcores = 1
+    yarn.nodemanager.vmem-check-enabled = false
+    yarn.nodemanager.pmem-check-enabled = true
+    yarn.nodemanager.local-dirs = /home/ubuntu/.data/hadoop/yarn/local
+    yarn.nodemanager.log-dirs = /home/ubuntu/.data/hadoop/yarn/log
+  MapReduce (mapred-site.xml) :
+    mapreduce.framework.name = yarn
+    yarn.app.mapreduce.am.resource.mb = 256
+    yarn.app.mapreduce.am.resource.cpu-vcores = 1
+    yarn.app.mapreduce.am.command-opts = -Xmx192m
+    mapreduce.map.memory.mb = 384 ; mapreduce.reduce.memory.mb = 384
+    mapreduce.map.cpu.vcores = 1 ; mapreduce.reduce.cpu.vcores = 1
+    mapreduce.map.java.opts = -Xmx288m ; mapreduce.reduce.java.opts = -Xmx288m
+    mapreduce.input.fileinputformat.split.minsize = 1048576
+    mapreduce.input.fileinputformat.split.maxsize = 1048576
+  CapacityScheduler (capacity-scheduler.xml) :
+    maximum-am-resource-percent = 0.5
+    resource-calculator = DefaultResourceCalculator (mémoire seule)
+    root.default capacity 100, maximum-capacity 100, état RUNNING
+    per-node-heartbeat.maximum-offswitch-assignments = 1
+  Heaps JVM (hadoop-env.sh) :
+    HDFS_NAMENODE_OPTS = -Xmx512m ; YARN_RESOURCEMANAGER_OPTS = -Xmx512m
+    HDFS_DATANODE_OPTS = -Xmx256m ; YARN_NODEMANAGER_OPTS = -Xmx256m
+  Entrypoint (lecture seule) :
+    - master : refuse de démarrer si current/VERSION absent sans
+      ALLOW_NAMENODE_FORMAT=1 ; formatage uniquement via --format-namenode
+      explicite (jamais automatique).
+    - démarre NN+RM sur master, DN+NM sur worker ; trap TERM/INT → arrêt
+      gracieux ; PID1 reste le shell ; CMD sleep infinity.
+    - user ubuntu ; image apache/hadoop:3.5.0.
+
+2.5 Cohérence indicative de la configuration
+  - Budget B : 1536 + 2048 + 2048 = 5632 MiB = 5,50 GiB de limites cgroup.
+  - YARN agrégé B : 2 NM × 1024 MiB = 2048 MiB (2,0 GiB) ;
+    2 NM × 2 vCores = 4 vCores déclarés.
+  - Capacité AM : 2048 × 0,5 = 1024 MiB → jusqu'à 4 AM de 256 MiB.
+  - Master : NN 512m + RM 512m = 1024 MiB de heaps pour 1536 MiB de limite
+    (≈ 512 MiB de marge pour overhead JVM/natif).
+  - Worker : DN 256m + NM 256m + conteneurs YARN jusqu'à 1024 Mo = 1536 MiB
+    avant overhead JVM/natif (estimé 250–350 MiB) pour 2048 MiB de limite
+    (marge résiduelle estimée ≈ 0,2–0,3 GiB).
+  - memswap_limit = mem_limit : aucune réserve swap cgroup additionnelle.
+
+================================================================================
+3. PHASE B — MESURES SYSTÈME HÔTE (AUCUN CONTENEUR EN MARCHE)
+================================================================================
+Hôte : Julie ; Linux 7.3.11-1-omarchy x86_64 ; Docker 29.10.1.
+CPU : Intel(R) Core(TM) i7-6600U @ 2.60GHz — 2 cœurs physiques, 4 threads
+      (CPU(s)=4, 1 socket, 2 threads/core) ; min 400 MHz / max 3400 MHz.
+
+3.1 Mesure 1 (2026-12-29T14:29:52Z, ~6 min après boot)
+  Load average : 2.72 / 2.52 / 1.26 ; 10/969 tâches, dernière PID 12921.
+  /proc/meminfo :
+    MemTotal       16 233 688 kB = 16 623 296 512 o = 15,48 GiB
+    MemFree         5 386 176 kB =  5 515 444 224 o
+    MemAvailable   10 079 604 kB = 10 321 514 496 o =  9,61 GiB
+    Buffers             3 844 kB
+    Cached          6 094 972 kB
+    Shmem             963 656 kB
+    SReclaimable      654 208 kB
+    SwapTotal      16 233 468 kB = 16 623 071 232 o = 15,48 GiB (zram0)
+    SwapFree       16 233 468 kB (0 utilisé)
+  free -b :
+    Mem    total 16 623 296 512 ; used 6 301 782 016 (5,87 GiB) ;
+           free 5 515 444 224 ; shared 986 783 744 ; buff/cache 6 915 096 576 ;
+           available 10 321 514 496 (9,61 GiB)
+    Swap   total 16 623 071 232 ; used 0 ; free 16 623 071 232
+  /proc/swaps : /dev/zram0 partition 16 233 468 ko utilisé 0 priorité 100
+  PSI :
+    memory some avg10=0.00 avg60=0.00 avg300=0.00 total=665
+           full avg10=0.00 avg60=0.00 avg300=0.00 total=42
+    cpu    some avg10=4.43 avg60=6.61 avg300=8.39 total=57 776 764
+           full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+    io     some avg10=10.99 avg60=10.51 avg300=6.62 total=32 859 635
+           full avg10=8.30 avg60=6.85 avg300=3.93 total=18 477 615
+  Échantillon CPU 2 s (/proc/stat) :
+    total_jiffies=799 idle_jiffies=278 busy=65.21 % idle=34.79 %
+    (pic transitoire de démarrage de l'hôte)
+  Disque :
+    / et /home (/dev/mapper/root) : 253 893 804 032 o (236,4 GiB) ;
+      utilisé 123 865 657 344 o (115,4 GiB) ; disponible 128 803 508 224 o
+      (119,96 GiB) ; 50 % ; inodes 0/0/- (overlay)
+    /tmp tmpfs : 7,8 GiB, 33 MiB utilisés, 1 %
+  Processus : 285 processus.
+  Principaux consommateurs mémoire (RSS agrégé par comm, top 12) :
+    ChatGPT 2298.7 MiB ; brave 898.6 MiB ; opencode 630.1 MiB ;
+    voxtype 491.2 MiB ; hermes 439.6 MiB ; quickshell 385.9 MiB ;
+    codex 252.5 MiB ; Hyprland 161.6 MiB ; dockerd 97.9 MiB ; qs 83.4 MiB ;
+    xdg-desktop-por 81.1 MiB ; alacritty 75.8 MiB.
+  Top processus individuels (RSS) : ChatGPT 569 812 ko ; voxtype 502 940 ko ;
+    ChatGPT 473 296 ko ; hermes 450 164 ko ; quickshell 395 084 ko ;
+    opencode 371 220 ko ; brave 346 692 ko ; opencode 274 220 ko ;
+    codex 258 556 ko ; ChatGPT 200 068 ko ; ... ; dockerd 100 204 ko.
+  Aucun processus arrêté par Mission 007.
+
+  Ports en écoute (ss -ltn) :
+    172.17.0.1:53 ; 0.0.0.0:22 ; 127.0.0.53%lo:53 ; 127.0.0.1:47443 ;
+    127.0.0.1:49374 ; 127.0.0.1:631 ; 127.0.0.1:33481 ;
+    100.116.117.118:8765 ; 100.116.117.118%tailscale0:49188 ;
+    127.0.0.54:53 ; [::]:22 ; [::1]:631 ;
+    [fd7a:115c:a1e0::4201:75f1]%tailscale0:64540
+  Conflits ports labo : libres
+    19870 free, 18088 free, 19864 free, 18042 free, 19865 free, 18043 free,
+    19866 free, 18044 free, 9870 free, 8088 free, 9864 free, 8042 free.
+
+3.2 Mesure 2 de contrôle (2026-12-29T14:30:30Z, ~7 min après boot)
+  Load average : 2.27 / 2.45 / 1.29 ; 6/947 tâches, dernière PID 13483.
+  MemAvailable : 10 119 232 kB = 10 362 093 568 o = 9,65 GiB
+  free -b : used 6 261 202 944 (5,83 GiB) ; available 10 362 093 568 (9,65 GiB)
+  Swap zram0 : 16 233 468 ko, 0 utilisé.
+  PSI memory : some/full avg10=0.00 avg60=0.00 avg300=0.00
+      (total some=665, full=42 inchangés depuis la mesure 1)
+  PSI cpu : some avg10=1.79 avg60=5.15 avg300=7.84 ; full 0.00
+  PSI io : some avg10=3.83 avg60=8.96 avg300=6.74
+           full avg10=2.87 avg60=6.21 avg300=4.16
+  Échantillon CPU 2 s : busy=7.95 % idle=92.05 %
+  Top comm : ChatGPT 2284.4 MiB ; brave 898.8 ; opencode 668.5 ;
+    voxtype 491.2 ; hermes 439.8 ; quickshell 383.3 ; codex 251.6 ;
+    Hyprland 161.6 ; dockerd 97.9 ; qs 83.4 ; xdg-desktop-por 81.1 ;
+    alacritty 75.8 MiB.
+  Conteneurs en marche : aucun ; docker stats : aucune ligne.
+  Ports labo : aucun en écoute.
+
+3.2 bis Mesure 3 de contrôle (2026-12-29T14:33:13Z → 14:33:19Z, contrôle final)
+  Un processus `code` (VS Code) est apparu entre 14:30:30Z et 14:33:13Z
+  (RSS agrégé 3075.7 MiB) ; aucun processus arrêté.
+  14:33:13Z : MemAvailable 8 109 652 kB = 8 304 283 648 o = 7,73 GiB
+  14:33:19Z : MemAvailable 8 115 984 kB = 8 310 767 616 o = 7,74 GiB
+    free -b utilisé 8 312 586 240 o (7,74 GiB) ;
+    available 8 310 710 272 o (7,74 GiB) ; buff/cache 8 529 547 264 o ;
+    shared 1 295 011 840 o ; Cached 7 548 668 kB ; SReclaimable 777 124 kB.
+  Swap zram0 : 0 utilisé (16 233 468 kB).
+  PSI memory : some/full avg10=0.00 avg60=0.00 avg300=0.00
+    (total some=669, full=46).
+  Load average : 4,62 / 3,59 / 1,91 ; 1/1218 tâches, dernière PID 16943.
+  Top comm : code 3075.7 MiB ; ChatGPT 2343.1 MiB ; brave 898.6 ;
+    opencode 663.2 ; voxtype 491.2 ; hermes 440.2 ; quickshell 386.7 ;
+    codex 250.8 MiB.
+  Conteneurs en marche : 0 ; ports labo : aucun.
+
+3.3 Calcul de la marge théorique B (pire cas : toutes limites atteintes)
+  Limites B = master 1536 MiB + worker1 2048 MiB + worker2 2048 MiB
+            = 5632 MiB = 5 905 580 032 o = 5,50 GiB.
+
+  Mesure 1 (14:29:52Z) :
+    MemAvailable = 10 321 514 496 o = 9,61 GiB
+    Marge = 10 321 514 496 − 5 905 580 032 = 4 415 934 464 o = 4,11 GiB
+  Mesure intermédiaire (relecture /proc/meminfo lors des contrôles config) :
+    MemAvailable = 10 312 331 264 o = 9,60 GiB
+    Marge = 4 406 751 232 o = 4,10 GiB
+  Mesure 2 (14:30:30Z) :
+    MemAvailable = 10 362 093 568 o = 9,65 GiB
+    Marge = 4 456 513 536 o = 4,15 GiB
+  Mesure 3 (14:33:13Z / 14:33:19Z, après apparition processus `code`) :
+    MemAvailable = 8 104–8 116 MiB = 7,73–7,74 GiB
+    Marge 14:33:13Z = 8 304 283 648 − 5 905 580 032 = 2 398 703 616 o = 2,23 GiB
+    Marge 14:33:19Z = 8 310 767 616 − 5 905 580 032 = 2 405 187 584 o = 2,24 GiB
+
+  Seuils Mission 007 :
+    GO         : marge ≥ 2 GiB     → vérifié sur les 3 séries
+                 (4,11–4,15 GiB puis 2,23–2,24 GiB ≥ 2 GiB)
+    BORDERLINE : 1 GiB ≤ marge < 2 GiB → non applicable
+    NO-GO      : marge < 1 GiB     → non applicable
+    Arrêt de toute expérience ultérieure si MemAvailable < 1 GiB → non atteint
+                (MemAvailable mesuré 9,61–9,65 GiB puis 7,73–7,74 GiB).
+  Verdict budget mémoire : **GO** (maintenu) ; la baisse de 1,9 GiB en ~3 min
+  (apparition `code` ≈ 3,08 GiB) impose un préflight immédiat avant démarrage.
+
+3.4 Docker (snapshot 14:29:52Z)
+  Conteneurs (docker ps -a) :
+    nyc-mobility-lab-worker1  nyc-mobility-hadoop-lab:3.5.0  Exited (0) 14 h
+    nyc-mobility-lab-master   nyc-mobility-hadoop-lab:3.5.0  Exited (0) 14 h
+    nyc-mobility-hadoop       nyc-mobility-hadoop:3.5.0      Exited (0) 15 h
+    nyc-mobility-redis        redis:8.8                      Exited (0) 15 h
+    nyc-mobility-mongodb      nyc-mobility-mongodb:8.0       Exited (0) 15 h
+    olist-postgres            postgres:15                    Exited (0) 2 j
+  docker ps (en marche) : aucun conteneur.
+  docker stats --no-stream : aucune ligne (aucun conteneur actif).
+  docker system df :
+    Images 18 total / 5 actives / 12.55 GB (réclamable 8.102 GB)
+    Containers 6 / 0 actif / 12.95 MB
+    Local Volumes 28 / 14 actifs / 2.322 GB (réclamable 1.652 MB)
+    Build Cache 155 / 0 actif / 10.87 GB (réclamable 3.313 GB)
+  Rien supprimé/nettoyé.
+
+3.5 OOM et journal noyau
+  Aucun événement `oom-kill`, `Out of memory:` ou `Killed process` dans
+  journalctl -k -b depuis le boot (seule la ligne systemd « Listening on
+  Userspace Out-Of-Memory (OOM) Killer Socket » correspond au motif large).
+
+================================================================================
+4. PHASE C — INTÉGRITÉ ET PERSISTANCE (SANS DÉMARRAGE)
+================================================================================
+4.1 Conteneurs et états
+  nyc-mobility-lab-master  status=exited exit=0 oom=false
+    started=2026-12-29T00:25:18.454035237Z finished=2026-12-29T00:29:50.178382509Z
+  nyc-mobility-lab-worker1 status=exited exit=0 oom=false
+    started=2026-12-29T00:27:00.796641681Z finished=2026-12-29T00:29:47.722142308Z
+  TLC : nyc-mobility-hadoop, nyc-mobility-redis, nyc-mobility-mongodb Exited (0) 15 h ;
+        olist-postgres Exited (0) 2 j.
+  worker2/worker3 : absents (aucun conteneur créé).
+  Rupture d'état : aucune (états inchangés avant/après lectures).
+
+4.2 Volumes
+  6 volumes labo présents et inchangés :
+    lab_logs_master (485 kB), lab_logs_worker1 (910.2 kB),
+    lab_namenode (4.197 MB, créé 2026-12-28T23:22:22Z,
+      mountpoint /var/lib/docker/volumes/lab_namenode/_data,
+      labels compose project nyc-mobility-lab-multinode),
+    lab_worker1_datanode (3.52 MB), lab_worker1_yarn_local (0 B),
+    lab_worker1_yarn_log (0 B).
+  Volumes worker2/worker3 : absents (lab_worker2_*, lab_logs_worker2,
+    lab_worker3_*, lab_logs_worker3) — création prévue au premier démarrage B.
+  Volumes TLC présents : hadoop_datanode, hadoop_logs, hadoop_namenode,
+    hadoop_yarn_local, hadoop_yarn_log, mongo_data, redis_data.
+
+4.3 Réseau, image
+  Réseau nyc-mob-lab-net : id 9ca5ae93ada9727210e27a5a092f85d58accfe43222171f2f24b0768e203fd15,
+    driver bridge, scope local, containers=0.
+  Image labo conservée : nyc-mobility-hadoop-lab:3.5.0, ID b8fa4d56c2f1
+    (sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847),
+    2.18 GB, créée 2026-12-28 23:22:17Z. Image TLC distincte
+    nyc-mobility-hadoop:3.5.0 (ID 8622e2a78cbc) non touchée.
+  Aucun build/rebuild exécuté.
+
+4.4 Métadonnées NameNode persistées (lues par docker cp sur master arrêté)
+  Fichier /home/ubuntu/.data/hadoop/namenode/current/VERSION :
+    #Tue Dec 29 00:26:46 UTC 2026
+    namespaceID=1497113036
+    blockpoolID=BP-641149703-172.19.0.2-1798500169630
+    storageType=NAME_NODE
+    cTime=1798500169729
+    clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+    layoutVersion=-67
+  SHA-256 du fichier VERSION : ef8d2897ebe2e05d96034b4926d668907e4568ed248f69f4711eeff2f47aea04
+  Comparaison 006-C : clusterID, namespaceID, blockpoolID, cTime et layoutVersion
+  identiques ; en-tête de commentaire inchangé depuis le checkpoint normal de
+  006-C. Aucun formatage.
+  Master resté exited exit=0 oom=false après lecture ; worker1 resté exited exit=0
+  après vérification jq par docker cp. Aucun conteneur démarré.
+
+4.5 Ports labo
+  ss -ltn filtré sur 19870/18088/19864/18042/19865/18043/19866/18044 :
+  aucun port labo en écoute.
+  git status --short après contrôles : vide.
+
+================================================================================
+5. PHASE D — ÉVALUATION DE FAISABILITÉ B
+================================================================================
+5.1 Verdict global : **GO** (maintenu après mesure 3)
+  - Marge mémoire théorique pire cas : 4,11 GiB (14:29:52Z), 4,10 GiB
+    (relecture), 4,15 GiB (14:30:30Z), puis 2,23–2,24 GiB (14:33:13–19Z) ;
+    toujours ≥ 2 GiB (seuil GO) et au-dessus du plancher 1 GiB.
+  - MemAvailable 9,61–9,65 GiB puis 7,73–7,74 GiB, très au-dessus de 1 GiB
+    (seuil d'arrêt) ; variabilité forte en quelques minutes (processus `code`
+    ≈ 3,08 GiB apparu).
+  - Pression mémoire PSI some/full avg10 = 0.00 aux trois mesures.
+  - Swap zram : 0 utilisé (15,48 GiB disponibles mais non comptés comme RAM).
+  - Aucun OOM noyau, aucun conteneur actif, aucun port occupé, 120 GiB libres.
+
+5.2 Cohérence de la configuration B
+  - Services B : master + worker1 + worker2 (3 conteneurs, 5,50 GiB de limites,
+    3,0 vCPU de limites cgroup).
+  - HDFS : RF=2 par défaut (hdfs-site.xml), blocksize 1 MiB, 2 DataNodes ciblés
+    → RF=2 pleinement satisfiable en nominal ; panne d'un DN = blocs
+    sous-répliqués lisibles, restauration au retour du nœud (pas de
+    re-réplication possible avec seulement 2 DN tant qu'un est arrêté).
+  - YARN : 2 NM × 1024 MiB = 2048 MiB agrégés, 4 vCores déclarés ; AM 256 MiB,
+    maps/reduces 384 MiB (2 maps max par worker avec AM sur 1024 MiB) ; capacité
+    AM 1024 MiB (max-am-resource-percent 0.5) suffisante.
+  - Santé/démarrage : workers dépendants de master `service_healthy`
+    (master healthy ~105 s observé en 006-C) ; healthchecks workers identiques
+    et validés statiquement (jq, 11/11 tests en 006-C) ; worker1 validé
+    dynamiquement en 006-C ; worker2 non encore démarré.
+  - Image unique nyc-mobility-hadoop-lab:3.5.0 (b8fa4d56c2f1) non reconstruite ;
+    jq présent dans l'image sans dépendance ajoutée.
+  - Ports loopback distincts et libres : master 19870/18088, worker1
+    19864/18042, worker2 19865/18043.
+  - Disque : 120 GiB disponibles (suffisant pour blocs 1 MiB et réplication ×2),
+    volumes labo ≈ 2,3 GB au total.
+
+5.3 Points d'attention / risques (à traiter lors de la mission B autorisée)
+  1. Mesures prises ~6–10 min après le boot (load 2,72 → 2,27 → 4,62 ; CPU
+     transitoire 65,21 % puis 7,95 % ; MemAvailable 9,61 → 9,65 → 7,73 GiB) :
+     la charge bureau fluctue fortement (apparition processus `code`
+     ≈ 3,08 GiB pendant la mission ; ChatGPT ≈ 2,34 GiB, brave ≈ 0,90 GiB,
+     opencode ≈ 0,66 GiB). Refaire un préflight immédiat avant tout démarrage
+     B ; cible GO : MemAvailable ≥ 7,5 GiB (marge ≥ 2 GiB) ; BORDERLINE
+     6,5–7,5 GiB ; NO-GO < 6,5 GiB ; à 14:33Z la marge n'était plus que
+     2,23–2,24 GiB : libérer des applications bureau ou accepter un risque de
+     bascule BORDERLINE si la charge augmente.
+  2. Pression E/S hôte non nulle (PSI io some 3,83–10,99, full 2,87–8,30) :
+     latences HDFS/YARN possibles ; pression mémoire nulle.
+  3. CPU : 2 cœurs physiques / 4 threads ; limites B = 3,0 vCPU (master 1,0 +
+     2 workers 1,0) et YARN déclare 4 vCores (2 par NM) → sursouscription
+     logique possible (2 vCores YARN pour 1,0 CPU cgroup par worker) ;
+     DefaultResourceCalculator n'utilise que la mémoire pour ordonnancer.
+  4. Données existantes dans lab_namenode : 6 fichiers / 7 blocs créés en 006-A
+     explicitement en RF=1 (fsck average replication 1.0). dfs.replication=2
+     ne s'applique qu'aux nouveaux fichiers ; pour la cible RF=2, relever
+     explicitement ces fichiers (`hdfs dfs -setrep -w 2 ...`) et vérifier
+     `hdfs dfs -stat %r` + `hdfs fsck` ; ne pas modifier maintenant.
+  5. WordCount jar sans ToolRunner : `-D dfs.replication` ignoré par le job ;
+     le défaut 2 convient à B, sinon `setrep` explicite après job. Vérifier
+     `%r=2` et absence de blocs sous-répliqués en fin de job.
+  6. worker2 : conteneur et 4 volumes absents (création normale au premier
+     `docker compose --profile b up`) ; healthcheck worker2 validé
+     statiquement seulement (validation dynamique au prochain run B autorisé).
+  7. memswap_limit = mem_limit : pas de swap cgroup additionnel ; si un
+     conteneur atteint sa limite, OOM-kill possible ; surveiller docker stats,
+     OOM et PSI pendant B.
+  8. Limites de vérification (mission en lecture seule, aucun démarrage) :
+     non testés dynamiquement — démarrage B, healthy master/worker2, 2 DN
+     LIVE/2 NM RUNNING, réplication RF=2 effective, fsck, YARN 2 NMs,
+     consommation réelle des 3 conteneurs.
+
+================================================================================
+6. ÉTAT FINAL DE MISSION 007
+================================================================================
+  - Aucun conteneur démarré (master/worker1 Exited (0), TLC Exited (0),
+    olist-postgres Exited (0), worker2/3 absents, aucun conteneur en marche).
+  - 6 volumes lab_* intacts ; lab_namenode inchangé (même VERSION/SHA-256) ;
+    volumes worker2/3 toujours absents ; volumes TLC intacts.
+  - Réseau nyc-mob-lab-net inchangé (0 conteneur attaché).
+  - Image labo b8fa4d56c2f1 inchangée ; aucun rebuild.
+  - Aucun port labo en écoute.
+  - Aucune modification de configuration/limites/image ; aucun formatage ;
+    aucune suppression volume/réseau ; aucun benchmark/job MapReduce ;
+    aucun commit/push.
+  - Livrables Mission 007 : ce fichier de preuves, le rapport
+    docs/reviews/mission007-b-readiness-report.md et une ligne factuelle
+    ajoutée au journal docs/10-open-decisions-and-risks.md §4.
+  - Prochaine étape : revue humaine du rapport puis autorisation explicite
+    d'une mission de démarrage B (avec préflight immédiat avant démarrage).
