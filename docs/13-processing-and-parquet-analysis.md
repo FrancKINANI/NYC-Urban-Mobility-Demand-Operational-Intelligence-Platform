@@ -1,7 +1,7 @@
 # Analyse du traitement Parquet et conception des jobs Hadoop
 
-**Date :** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-25 : étude et PoC de lecture Parquet, Mission 002 ; révisé le 2026-12-25 : architecture complète du pipeline, Mission 003)
-**Statut :** analyse de conception — décisions D-03 (architecture MapReduce), D-07 (grain/médiane) et D-13 (format d'échange) encore ouvertes. L'étude Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) et son PoC de lecture natif Parquet sont **réalisés** ; la Mission 003 (`14-analytical-pipeline-architecture.md`) formalise l'architecture complète A–F et ses recommandations soumises à validation ; aucune décision n'est tranchée pour autant.
+**Date :** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, job pilote WordCount Java ; révisé le 2026-12-25 : étude et PoC de lecture Parquet, Mission 002 ; révisé le 2026-12-25 : architecture complète du pipeline, Mission 003 ; révisé le 2026-12-29 : décisions D-03/D-07/D-13 closes, Mission 008-A)
+**Statut :** analyse de conception **historique**, à jour des décisions : **D-03/D-13 (2026-12-29) retiennent l'Option A Java MapReduce natif avec lecture directe Parquet** (Job A Demande+Performance, Job B OD, nombre de mappers/reducers non figé ; condition académique résiduelle : vérifier les exigences effectives du professeur) et **D-07** fixe les grains heure×zone pickup / jour×OD avec `median_duration_min=null` dans le MVP. L'étude Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) et son PoC de lecture natif Parquet sont **réalisés** ; la Mission 003 (`14-analytical-pipeline-architecture.md`) a formalisé l'architecture complète A–F. Les sections ci-dessous conservent le raisonnement d'origine (comparaison Option A/Option B, formats d'échange) ; l'Option B/TSV reste une étude de repli, hors MVP.
 **Portée :** aucun job Hadoop **analytique** n'a été implémenté ou exécuté. Le **PoC de lecture Parquet map-only** de la Mission 002 (fixture synthétique 120 lignes + échantillon réel limité 100 000 lignes, YARN/Hadoop 3.5.0) valide la lecture et non les agrégats. Le job pilote **WordCount Java** (§7) a été implémenté, compilé et exécuté sur YARN/HDFS le 2026-12-25 (Mission 004, T019a : `application_1798188482141_0008` `SUCCEEDED`) ; il reste une validation technique Java/YARN/HDFS sans rôle analytique.
 
 ## 1. Prérequis terminologiques
@@ -143,26 +143,19 @@ Pertinent lorsqu'aucune réduction n'est nécessaire : projection/filtrage, harm
 - Les clés très fréquentes (zones aéroports/manhattan, paires OD majeures) peuvent créer du skew. Un partitionneur personnalisé n'est justifié que si le profiling/mesure le démontre ; sinon préférer un nombre de reducers adapté et surveiller le temps par tâche.
 - Les agrégats dont la clé est différente (OD) ne devraient pas partager un partitionnement contraint par les clés horaires si cela concentre les données.
 
-## 5. Architecture candidate (à confirmer)
+## 5. Architecture retenue (D-03/D-13/D-07, 2026-12-29)
 
-Sur la base de l'analyse ci-dessus, l'architecture **candidate** est :
+**Décision D-03/D-13 (2026-12-29, Mission 008-A)** : Option A **Java MapReduce natif** avec lecture directe des Parquet de `clean/` via `ParquetInputFormat`/`parquet-hadoop 1.15.2`, sans conversion texte de production. **D-07** : grain heure × zone de pickup pour Demande+Performance, grain jour × origine × destination pour OD, `median_duration_min = null` dans le MVP. Le raisonnement ci-dessus reste la justification d'origine.
 
-1. **Hors Hadoop (Python)** : profilage, harmonisation, qualité/quarantaine, features ; manifest de run ; **conversion Parquet → échange texte uniquement si l'Option B/Hadoop Streaming est retenue** (si l'Option A Java native est retenue, la qualité produit un Parquet propre relu directement par Java, ou est portée en Java — D-03).
-2. **Job MapReduce A (candidat)** : traite `Demand` + `Performance` sur la clé `(hour_start, pickup_location_id)` (deux sorties logiques ou un document combiné publié en deux collections distinctes) ; combiner candidat ; reducer(s) paramétrables ; lit les trajets valides depuis le flux d'échange (Option B) ou directement depuis Parquet (Option A).
-3. **Job MapReduce B (candidat)** : traite `OD` sur la clé `(period_grain, period_start, origin, destination)`.
-4. **Variante composite** : si une contrainte du professeur impose un seul job/un seul reducer, regrouper A et B dans un job composite à clés préfixées, sans changer les contrats logiques.
-5. **Médiane exacte** : omise ou job séparé selon D-07, jamais approximée silencieusement.
+1. **Hors Hadoop (Python)** : profilage, harmonisation, qualité/quarantaine, features, provenance (`source_file + source_row_number`, D-14) ; manifest de run ; **aucune conversion Parquet → échange texte dans le MVP**. Le flux `features/exchange/` ne serait produit qu'en repli si le professeur imposait Hadoop Streaming (escalade D-03).
+2. **Job A Demande+Performance (retenu)** : clé `(hour_start, pickup_location_id)`, lit directement les Parquet valides ; valeurs additives ; moyennes = sommes/comptages ; `median_duration_min=null` ; combiner candidat à tester.
+3. **Job B OD (retenu)** : clé `(period_grain, period_start, origin, destination)` avec `period_grain=day` (D-07).
+4. **Variante composite** : **non retenue** ; elle ne serait envisagée que si une contrainte académique confirmée l'imposait, via une nouvelle décision documentée.
+5. **Médiane exacte** : hors MVP (`median_duration_min=null`, D-07) ; jamais approximée silencieusement.
 
-Ce nombre de deux jobs (ou un job composite) est une **hypothèse de conception issue de l'analyse**, pas une décision validée. La conception finale reste **D-03 ouverte** jusqu'à :
-- l'examen des exigences exactes du professeur (sans en inventer) ;
-- le profilage de la période retenue (volumes, cardinalité, skew) ;
-- l'inventaire des ressources de l'environnement Docker (D-04/D-02) ;
-- le benchmark du format d'échange (D-13) — conversion locale mesurée par la Mission 002 (100 000 lignes), parsing Streaming restant à mesurer ;
-- le choix du langage des jobs (Hadoop Streaming Python soumis à la conversion vs Java MapReduce natif lisant Parquet, PoC validé par la Mission 002) — validation humaine requise.
+**Condition académique résiduelle D-03** : vérifier les exigences effectives du professeur (T008), ne jamais inventer de validation ; si une contrainte incompatible (Hadoop Streaming Python imposé) est confirmée, escalader et rouvrir D-03/D-13 par une décision documentée. Ne pas publier de benchmark Streaming de production tant que cette condition n'est pas tranchée.
 
-Aucune architecture ne doit être retenue uniquement parce qu'elle « paraît plus simple sur le papier ».
-
-**Complément Mission 003 (2026-12-25) :** l'architecture complète du pipeline A–F est dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (§3–§5, §7, §12). Elle précise la préparation/qualité par lots Python/PyArrow comparée à Java MapReduce HDFS (§4.B), recommande de séparer B (validité/quarantaine, `clean/` unique entrée de C) de C (agrégats), et place l'orchestration/validation/publication en Python sans transférer l'exécution des agrégats hors de Hadoop/YARN. Ces éléments restent des recommandations soumises à validation, sans trancher D-03/D-13.
+**Complément Mission 003 (2026-12-25, mis à jour 2026-12-29) :** l'architecture complète du pipeline A–F est dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (§3–§5, §7, §12–§13). Elle précise la préparation/qualité par lots Python/PyArrow comparée à Java MapReduce HDFS (§4.B), sépare B (validité/quarantaine, `clean/` unique entrée de C) de C (agrégats), et place l'orchestration/validation/publication en Python sans transférer l'exécution des agrégats hors de Hadoop/YARN. Les recommandations correspondant à D-01..D-16 sont reprises comme décisions ; les détails de mise en œuvre restent à réaliser.
 
 ## 6. Réconciliation et traçabilité
 
@@ -200,9 +193,9 @@ La Mission 003 (2026-12-25) formalise dans [`14-analytical-pipeline-architecture
 
 - **A — Ingestion HDFS** : 12 Parquet 2025 + lookup dans `raw/`/`reference/`, originaux immuables, contrôles taille/schéma/lignes/checksums, manifeste — **implémentée et exécutée le 2026-12-25 (Mission 004)** : `hdfs://localhost:9000/data/nyc_mobility/raw/yellow_taxi/year=2025/month=MM/` (12 fichiers, 829 973 299 octets, 48 722 602 lignes), `reference/taxi_zone_lookup/` (265 lignes), manifeste `runs/run_20261225T225052Z_3b7f14/ingestion_manifest.json` `SUCCEEDED` vérifié indépendamment (31 checks PASS) ; détail et preuves dans `docs/reviews/mission004-hdfs-ingestion-report.md` et `reports/evidence/mission004_hdfs_ingestion_2025.txt`.
 - **B — Préparation/qualité par lots** : Python/PyArrow lit/écrit fichier par fichier, row group par row group, lot par lot (jamais 48,7 M de lignes en RAM) ; alternative Java MapReduce HDFS comparée dans `docs/14` §4.B.1 ; recommandation (soumise à validation) : séparer B de C, `clean/` étant l'unique entrée des jobs analytiques.
-- **C — Jobs Hadoop** : architecture candidate Job A Demande+Performance / Job B OD conservée, sans figer nombre de mappers/reducers ; dimensionnement par mesure uniquement (mesures disponibles : PoC Mission 002 ; protocole dans `docs/14` §4.C.4 et §10.3).
+- **C — Jobs Hadoop** : **Option A Java MapReduce natif Parquet retenue (D-03/D-13)** — Job A Demande+Performance / Job B OD, sans figer nombre de mappers/reducers ; dimensionnement par mesure uniquement (mesures disponibles : PoC Mission 002 ; protocole dans `docs/14` §4.C.4 et §10.3) ; condition académique D-03 à vérifier.
 - **D — Python** : orchestration/soumission/suivi YARN (WebHDFS + CLI, sans `libhdfs` par défaut), validation HDFS, prévision, préparation applicative ; Python n'exécute pas MapReduce.
 - **E — Publication MongoDB** : validation complète des sorties HDFS, upserts idempotents/versionnés, activation d'un run seulement après succès ; Redis indisponible sans impact.
 - **F — Flux frontend** : API → Redis (cache-aside) → MongoDB, dashboard sans MapReduce lourd à l'interaction.
 
-Ce document reste l'analyse de référence pour Parquet, Streaming, les contrats logiques et le PoC ; il ne remplace pas `docs/14` pour l'architecture d'exécution, les erreurs, performances/mémoire et les prochaines étapes. Aucune implémentation n'a été réalisée par la Mission 003.
+Ce document reste l'analyse de référence historique pour Parquet, Streaming, les contrats logiques et le PoC ; il ne remplace pas `docs/14` pour l'architecture d'exécution, les erreurs, performances/mémoire et les prochaines étapes. Aucun code n'a été implémenté par la Mission 003 ni par la Mission 008-A (clôture documentaire des décisions).

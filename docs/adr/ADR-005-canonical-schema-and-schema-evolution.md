@@ -1,8 +1,8 @@
 # ADR-005 — Schéma canonique, évolution des schémas et traçabilité
 
-- **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, variante C active)
-- **Décisions liées :** D-05 (qualité), D-06 (fuseau/DST), D-13 (échange), D-14 (`trip_id`)
+- **Status:** Accepted (2026-12-29, Mission 008-A — D-05 rejet minimal/flags/sous-ensembles valides, D-06 `America/New_York` et fall-back fusionné, D-14 provenance `source_file + source_row_number` et hash candidat doublon) ; règles à implémenter
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, variante C active ; révisé le 2026-12-29 : D-05/D-06/D-14 retenues, Mission 008-A)
+- **Décisions liées :** D-05 (qualité), D-06 (fuseau/DST), D-13 (lecture directe Parquet), D-14 (provenance/hash)
 
 ## Contexte
 
@@ -13,14 +13,14 @@ L'inspection des footers Parquet des 48 fichiers 2022–2025 a révélé 3 varia
 
 Sans schéma canonique, les jointures, agrégations et tests dépendraient du millésime. Par ailleurs, le schéma doit clarifier la différence entre enregistrement brut, harmonisé, valide, rejeté et feature calculée afin d'éviter les confusions de comptage.
 
-## Décision proposée
+## Décision
 
 Définir un **schéma canonique versionné** unique (détail dans `docs/04-data-plan-and-contracts.md`) :
 
 1. **Renommage et harmonisation** : `tpep_pickup_datetime` → `pickup_datetime`, `tpep_dropoff_datetime` → `dropoff_datetime`, `Airport_fee` → `airport_fee`, etc. ; caster les identifiants en `int32`, `passenger_count`/`RatecodeID` en `int32` nullable, normaliser `store_and_fwd_flag` en string, conserver `cbd_congestion_fee` nullable (null avant 2025).
 2. **Champs nullable explicites** : `passenger_count` (nulls mesurés nombreux), champs financiers, `airport_fee`, `cbd_congestion_fee` ; les champs requis du MVP (timestamps, LocationID, distance pour performance) sont documentés.
-3. **Identifiants géographiques** : `pickup_location_id` / `dropoff_location_id` entiers dans 1..265, avec politique explicite pour les zones 264 (Unknown) et 265 (Outside of NYC) selon D-05.
-4. **Champs techniques** : `schema_version`, `source_file`, `source_row_number`, `run_id`, `trip_id` (stratégie D-14), `dataset_version`, `quality_flags`, `is_valid`, `quarantine_reasons` (quand applicable).
+3. **Identifiants géographiques** : `pickup_location_id` / `dropoff_location_id` entiers dans 1..265 ; **D-05** : zones invalides (hors plage ou manquantes selon la règle) rejetées, zones inconnues 264/265 conservées avec flag et exclues des métriques qui exigent une zone connue.
+4. **Champs techniques** : `schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version`, `quality_flags`, `is_valid`, `quarantine_reasons` (quand applicable) ; **D-14 : provenance `source_file + source_row_number` ; hash = détection de candidats doublons seulement, aucune suppression automatique sans règle métier ; `trip_id`/features à définir à l'implémentation sans casser les contrats**. L'ingestion et la publication sont idempotentes.
 5. **Séparation explicite des couches** :
    - **enregistrement brut** : ligne Parquet d'origine, inchangée dans `raw/` ;
    - **enregistrement harmonisé** : ligne convertie vers le schéma canonique, sans décision de validité ; peut contenir des anomalies ;
@@ -28,10 +28,13 @@ Définir un **schéma canonique versionné** unique (détail dans `docs/04-data-
    - **enregistrement rejeté/en quarantaine** : `is_valid=false`, jamais agrégé, écrit avec au moins un motif dans `quarantine/` ;
    - **feature calculée** : champ dérivé (heure, durée, vitesse, etc.) ajouté après harmonisation/validation et documenté comme tel.
 6. **Provenance** : chaque enregistrement conserve le fichier source, la position de ligne, le `run_id` et la version du schéma ; les sorties d'agrégats conservent `run_id` et `dataset_version`.
-7. **Échange Hadoop** : si Hadoop Streaming est retenu, les enregistrements envoyés aux mappers sont des enregistrements valides sérialisés dans le format d'échange retenu (D-13), pas des lignes Parquet lues directement. L'alternative Java MapReduce natif (Option A, `ParquetInputFormat`/`parquet-hadoop 1.15.2`, validée par le PoC Mission 002 le 2026-12-25 sur YARN/Hadoop 3.5.0) lirait directement les Parquet valides sans échange texte ; son adoption éventuelle modifierait ce point 7 et nécessite une validation humaine (D-03/D-13 ouvertes).
+7. **Lecture Hadoop (D-13)** : les jobs Java MapReduce lisent **directement les Parquet valides** de `clean/` (`ParquetInputFormat`/`parquet-hadoop 1.15.2`, validé par le PoC Mission 002 sur YARN/Hadoop 3.5.0) ; aucune conversion texte de production. Un éventuel flux `features/exchange/` TSV ne serait produit qu'en repli historique si Hadoop Streaming était imposé (escalade D-03).
 8. **Évolution** : toute nouvelle variante TLC doit être détectée et provoquer un échec explicite ou un mapping documenté avec incrément de `schema_version`.
 
-Les règles de validité/quarantaine, les seuils et la politique temporelle restent à figer après exploitation du profilage complet 2025 du 2026-12-22 (D-05/D-06). La stratégie `trip_id`/déduplication reste ouverte (D-14).
+**Règles décidées le 2026-12-29 (à implémenter) :**
+- **D-05 — rejet minimal** : timestamps obligatoires invalides, `dropoff < pickup`, durée/distance négative, zones invalides, pickup hors période. **Flags** (conservés, non rejetés) : durées très longues, distances/vitesses extrêmes, montants négatifs, valeurs nulles, zones inconnues. Chaque métrique utilise son propre sous-ensemble valide ; seuils configurables et justifiés par le profilage (aucun seuil inventé).
+- **D-06 — fuseau métier `America/New_York`** : timestamps naïfs conservés tels quels ; buckets horaires en heure locale ; les deux occurrences de l'heure répétée d'hiver (fall-back) sont fusionnées dans le même bucket mural ; limite documentée, aucune reconstruction d'instant UTC exact.
+- **D-14** : provenance `source_file + source_row_number` ; hash = détection de candidats doublons seulement, pas de suppression automatique sans règle métier ; ingestion et publication idempotentes.
 
 ## Justification
 
@@ -44,8 +47,8 @@ Les règles de validité/quarantaine, les seuils et la politique temporelle rest
 
 - Une étape d'harmonisation et des tests de schéma sont obligatoires.
 - Toute ligne rejetée porte un motif et une provenance complète.
-- `is_valid` et `quality_flags` doivent être cohérents entre qualité, conversion et contrats Hadoop.
-- Le fuseau/DST et `trip_id`/déduplication restent à trancher avant les features.
+- `is_valid` et `quality_flags` doivent être cohérents entre qualité, lecture Parquet et contrats Hadoop.
+- Les règles D-05/D-06/D-14 sont décidées mais restent à coder et tester avant les features et les agrégats de production ; la limite DST (fall-back fusionné) doit être documentée dans les résultats.
 
 ## Alternatives
 
@@ -55,4 +58,4 @@ Les règles de validité/quarantaine, les seuils et la politique temporelle rest
 
 ## Questions ouvertes
 
-D-05 (seuils, zones 264/265), D-06 (fuseau/DST), D-13 (format d'échange), D-14 (`trip_id`, doublons).
+**Aucune décision ouverte D-05/D-06/D-13/D-14** (closes le 2026-12-29). Conditions résiduelles : implémenter et tester les règles (T026–T028), choisir les seuils configurables à partir du profilage sans les inventer, documenter le format de quarantaine.

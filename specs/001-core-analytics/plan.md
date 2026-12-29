@@ -1,25 +1,25 @@
 # Implementation Plan: Core NYC Mobility Analytics
 
-**Branch:** `001-core-analytics` | **Date:** 2026-12-15 (révisé le 2026-12-22 ; révisé le 2026-12-25 : stack Docker de développement validée, étude/PoC de lecture Parquet Mission 002 et architecture complète du pipeline Mission 003 ; révisé le 2026-12-28 : ingestion HDFS/WordCount Mission 004 et socle B par lots Mission 005) | **Spec:** `spec.md`
+**Branch:** `001-core-analytics` | **Date:** 2026-12-15 (révisé le 2026-12-22 ; révisé le 2026-12-25 : stack Docker de développement validée, étude/PoC de lecture Parquet Mission 002 et architecture complète du pipeline Mission 003 ; révisé le 2026-12-28 : ingestion HDFS/WordCount Mission 004 et socle B par lots Mission 005 ; révisé le 2026-12-29 : décisions D-01 à D-16 closes, Mission 008-A) | **Spec:** `spec.md`
 
 **Note:** Ce plan suit le template Spec Kit installé (`specify 1.1.0`). Les scripts Spec Kit du dépôt ont été exécutés le 2026-12-15 : `create-new-feature.sh` (enregistrement de `001-core-analytics`), `setup-plan.sh` et `setup-tasks.sh` (résolution des chemins de feature). Le workflow autonome `specify workflow run speckit` n'a pas été lancé (son étape `implement` produirait du code hors périmètre). La cohérence spec/plan/tasks a été revue selon `speckit.analyze` puis mise à jour lors de la finalisation documentaire du 2026-12-15 (`analysis.md`, `docs/reviews/documentation-finalization-2026-12-15.md`).
 
 ## Summary
 
-Construire un pipeline batch Demand-Performance pour NYC TLC Yellow Taxi : ingestion HDFS, harmonisation/qualité, agrégats distribués via Hadoop MapReduce (Hadoop Streaming Python après conversion, ou Java MapReduce natif lisant Parquet selon D-03/D-13 ; l'étude Mission 002 du 2026-12-25 a validé un PoC de lecture Parquet Java sur YARN et mesuré la conversion sur échantillon, sans trancher la décision), publication MongoDB, API+dashboard avec cache Redis, et prévision des pickups horaires par zone comparée à une baseline. Le périmètre de travail est **2025 uniquement** (D-01 tranchée : 12 fichiers, 48 722 602 lignes) ; la faisabilité a été vérifiée le 2026-12-15 et le profilage complet 2025 exécuté le 2026-12-22. Un job pilote **WordCount Java** valide Java/YARN/HDFS. Plusieurs choix restent ouverts et bloquent les phases concernées.
+Construire un pipeline batch Demand-Performance pour NYC TLC Yellow Taxi : ingestion HDFS, harmonisation/qualité, agrégats distribués via **Java MapReduce natif lisant directement Parquet** (D-03/D-13, Option A retenue : Job A Demande+Performance clé `(hour_start, pickup_location_id)`, Job B OD clé `(period_grain, period_start, origin, destination)` ; condition académique résiduelle D-03 à vérifier), publication MongoDB (six collections D-08), API **FastAPI** + dashboard **React/TypeScript + Recharts** (D-09, Streamlit exclu) avec cache Redis cache-aside TTL initial 300 s/clé `run_id` actif/fallback MongoDB (D-10), et prévision horaire par zone à 24 h comparée aux baselines naïve t-24 h et saisonnière t-168 h (D-11). Le périmètre de travail est **Yellow Taxi 2025 uniquement** (D-01/D-16 : 12 fichiers, 48 722 602 lignes) ; faisabilité vérifiée le 2026-12-15, profilage complet 2025 exécuté le 2026-12-22. Un job pilote **WordCount Java** valide Java/YARN/HDFS. **Décisions D-01 à D-16 closes le 2026-12-29** ; les fonctionnalités restent à implémenter et la condition académique D-03 reste à vérifier.
 
 ## Technical Context
 
 - **Language/Version:** Python `>=3.12,<3.13` fixé dans `pyproject.toml` (`.python-version` = 3.12 ; `.venv` Python 3.12.14, Mission 005 ; Python 3.14.10 présent sur la machine d'inspection)
-- **Primary Dependencies:** `pyarrow==17.0.0` (lecture/écriture Parquet), `pymongo==4.10.1`, `redis==5.2.1`, dev `pytest==8.3.4` (épinglés dans `pyproject.toml`, Mission 005), framework API `TBD` (D-09), bibliothèques de prévision `TBD` (D-11)
+- **Primary Dependencies:** `pyarrow==17.0.0` (lecture/écriture Parquet), `pymongo==4.10.1`, `redis==5.2.1`, dev `pytest==8.3.4` (épinglés dans `pyproject.toml`, Mission 005) ; **D-09 : FastAPI** (backend) et **React/TypeScript + Recharts** (dashboard, Streamlit exclu) ; bibliothèques de prévision `TBD` à choisir après examen des séries (D-11)
 - **Storage:** HDFS (raw/staging/clean/features/aggregates/quarantine), MongoDB (agrégats analytiques), Redis (cache)
-- **Processing:** Hadoop MapReduce — deux stratégies de lecture évaluées par la Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) : **Option A** Java MapReduce natif `ParquetInputFormat`/`parquet-hadoop 1.15.2` (PoC validé sur Hadoop 3.5.0/YARN, aucun échange texte, types exacts, projection) si les jobs passent en Java ; **Option B** Hadoop Streaming après **conversion explicite Parquet → format d'échange texte** (mesurée sur 100 000 lignes ; TSV recommandé si Streaming retenu). Choix D-03/D-13 ouvert, à valider humainement ; architecture des jobs, nombre de mappers/reducers/tâches `TBD` : dérivée de l'analyse (`docs/13-processing-and-parquet-analysis.md`) et de l'architecture complète Mission 003 (`docs/14-analytical-pipeline-architecture.md`, étapes A–F, recommandations RD-01 à RD-09 soumises à validation), aucun nombre présupposé. Job pilote séparé **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, `hadoop jar`) pour valider Java/YARN/HDFS, non analytique
+- **Processing:** **D-03/D-13 (2026-12-29) : Option A Java MapReduce natif `ParquetInputFormat`/`parquet-hadoop 1.15.2`** (PoC validé sur Hadoop 3.5.0/YARN, aucun échange texte de production, types exacts, projection) ; Job A Demande+Performance, Job B OD ; nombre de mappers/reducers/tâches non figé (dimensionné par mesures ; block size ≠ splits ≠ reducers) ; sorties structurées/documentées compatibles Python (JSONL possible pour agrégats intermédiaires). **Option B** (conversion TSV puis Hadoop Streaming) = étude historique de repli uniquement si le professeur imposait Streaming (condition académique D-03 : vérifier les exigences effectives, escalader si incompatible). Détails : `docs/13-processing-and-parquet-analysis.md`, `docs/14-analytical-pipeline-architecture.md` (étapes A–F, décisions D-01 à D-16 reprises). Job pilote séparé **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, `hadoop jar`) pour valider Java/YARN/HDFS, non analytique
 - **Testing:** pytest (proposé) + tests d'intégration Hadoop/MongoDB/Redis/API/Docker
 - **Target Platform:** Docker retenu (D-02) — stack de développement construite le 2026-12-23, auditée, stabilisée et validée par 10 tests réels le 2026-12-25 : `nyc-mobility-hadoop:3.5.0` (Hadoop 3.5.0 pseudo-distribué), `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` (`redis:8.8`, cache volatile obligatoire en démonstration) ; `nyc-mobility-api:dev` future ; persistance HDFS/MongoDB vérifiée (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) ; Mission 004 (2026-12-25) : 12 fichiers 2025 + lookup chargés et vérifiés dans HDFS et job pilote WordCount Java exécuté sur YARN/HDFS (`reports/evidence/mission004_hdfs_ingestion_2025.txt`) ; Mission 005 (2026-12-28) : socle B par lots sans règles de production (`src/quality/`, 18 tests unitaires, échantillon HDFS borné 100 000 lignes, 5 répertoires HDFS dérivés créés vides, `reports/evidence/mission005_batch_quality_2026-12-28.txt`)
 - **Project Type:** pipeline batch + service API + dashboard web
 - **Performance Goals:** temps de traitement mesurés sur l'environnement retenu ; latence API/cache mesurée ; aucun objectif chiffré inventé avant benchmark
-- **Constraints:** périmètre 2025 mesuré : **12 fichiers, 48 722 602 lignes, 829 973 299 octets compressés (0,83 GB), 1 292 228 587 octets non compressés, variante C unique (20 colonnes)** ; 2022–2024 (36 fichiers) différé ; stack Docker de développement (`nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` avec `redis:8.8` volatile) stabilisée et validée par 10 tests réels le 2026-12-25 (`reports/evidence/mission001_docker_2026-12-25.txt`), Mission 004 : 12 fichiers 2025 + lookup ingérés dans HDFS (48 722 602 lignes, manifeste vérifié indépendamment) et job pilote WordCount Java exécuté (`SUCCEEDED`, `reports/evidence/mission004_hdfs_ingestion_2025.txt`) ; **profilage complet 2025 exécuté le 2026-12-22** (DuckDB, hors pipeline, `reports/data-profile-2026-12-22.md`) ; profilage étendu 2022–2025 du 2026-12-20 conservé comme référence ; seuils D-05/D-06/D-14 non encore tranchés
-- **Scale/Scope:** NYC Yellow Taxi uniquement ; **2025 uniquement (D-01 tranchée)**, 2022–2024 différé
+- **Constraints:** périmètre 2025 mesuré : **12 fichiers, 48 722 602 lignes, 829 973 299 octets compressés (0,83 GB), 1 292 228 587 octets non compressés, variante C unique (20 colonnes)** ; 2022–2024 (36 fichiers) différé ; stack Docker de développement (`nyc-mobility-hadoop`, `nyc-mobility-mongodb`, `nyc-mobility-redis` avec `redis:8.8` volatile) stabilisée et validée par 10 tests réels le 2026-12-25 (`reports/evidence/mission001_docker_2026-12-25.txt`), Mission 004 : 12 fichiers 2025 + lookup ingérés dans HDFS (48 722 602 lignes, manifeste vérifié indépendamment) et job pilote WordCount Java exécuté (`SUCCEEDED`, `reports/evidence/mission004_hdfs_ingestion_2025.txt`) ; **profilage complet 2025 exécuté le 2026-12-22** (DuckDB, hors pipeline, `reports/data-profile-2026-12-22.md`) ; profilage étendu 2022–2025 du 2026-12-20 conservé comme référence ; **D-05/D-06/D-14 décidées le 2026-12-29** (règles à implémenter, seuils configurables justifiés par profilage) ; **D-04** : configuration métier/dev 128 MiB + RF selon environnement, distincte du labo B 1 MiB/RF=2
+- **Scale/Scope:** NYC Yellow Taxi uniquement ; **Yellow Taxi 2025 uniquement (D-01/D-16)** ; 2022–2024, 2026 et autres types de taxi hors MVP
 
 ## Constitution Check
 
@@ -31,12 +31,12 @@ Construire un pipeline batch Demand-Performance pour NYC TLC Yellow Taxi : inges
 | II. Traceability and Data Contracts | PASS (conception) | Contrats dans `docs/04-data-plan-and-contracts.md`, `docs/06-data-schemas-and-api.md`, `contracts/` ; à tester à l'implémentation |
 | III. Reproducibility | PASS (conception) | `run_id`, `dataset_version`, manifest ; à implémenter |
 | IV. Honest Interpretation | PASS | ADR-002 + avertissements API/UI prévus |
-| V. Technology Justification | PASS (conception) | Responsabilités HDFS/MapReduce/MongoDB/Redis documentées ; Docker retenu ; D-03 et paramètres D-10 à valider ; Redis obligatoire en démonstration via Docker, non critique pour la disponibilité |
+| V. Technology Justification | PASS (conception, décisions closes) | Responsabilités HDFS/MapReduce Java natif/MongoDB/Redis documentées ; Docker Compose retenu ; D-01 à D-16 closes le 2026-12-29 ; Redis obligatoire en démonstration via Docker, dérivé/volatil/non critique ; condition académique D-03 résiduelle |
 | VI. Testability and Verification | PASS (conception) | Stratégie de tests et critères V-01..V-13 |
 | VII. Incremental Delivery | PASS | Phases ordonnées ; extensions hors scope |
 | VIII. Security | PASS (conception) | Secrets hors Git, ports non exposés, filtres bornés |
 
-Aucune violation majeure. Les points ouverts sont des décisions à trancher, pas des dérogations.
+Aucune violation majeure. Les conditions résiduelles d'implémentation/mesure ne sont pas des dérogations ; la condition académique D-03 reste à vérifier.
 
 ## Project Structure
 
@@ -74,17 +74,17 @@ scripts/                    # scripts utilitaires / orchestration futurs
 src/
 ├── ingestion/              # chargement HDFS, manifest
 ├── quality/                # socle B implémenté Mission 005 (harmonisation variante C, profilage, partition/réconciliation, layout HDFS) ; règles qualité de production à implémenter après D-05/D-06/D-14
-├── features/               # features temporelles/trajet, conversion Parquet → échange Streaming
-├── hadoop/                 # transformations logiques, job(s), reducer(s) selon D-03 (structure non figée) + job pilote WordCount Java (org.nycmobility.WordCount, nyc-mobility-wordcount.jar)
+├── features/               # features temporelles/trajet (D-06) ; aucune conversion texte de production (D-13)
+├── hadoop/                 # jobs Java MapReduce natifs Parquet (D-03/D-13 : Job A Demande+Performance, Job B OD, nombre de mappers/reducers non figé) + job pilote WordCount Java (org.nycmobility.WordCount, nyc-mobility-wordcount.jar)
 ├── mongodb/                # publication idempotente, requêtes
-├── cache/                  # cache-aside Redis (obligatoire en démonstration)
-├── api/                    # endpoints, validation
-├── forecasting/            # séries, baseline, modèle candidat, évaluation
-└── dashboard/              # UI (framework ouvert, D-09)
+├── cache/                  # cache-aside Redis D-10 (TTL initial 300 s, clé run_id actif, fallback MongoDB)
+├── api/                    # API FastAPI D-09/D-12/D-15 (endpoints, validation, variation)
+├── forecasting/            # séries, baselines t-24 h/t-168 h, modèle candidat justifié, évaluation (D-11)
+└── dashboard/              # UI React/TypeScript + Recharts D-09 (Streamlit exclu)
 tests/
 ├── unit/
 ├── integration/            # dont tests environnement Docker
-├── contract/               # tests des contrats d'échange (ex. format Streaming)
+├── contract/               # tests des contrats logiques et sorties analytiques (Java natif Parquet)
 ├── e2e/
 └── fixtures/
 ```
@@ -93,7 +93,7 @@ tests/
 
 - Faisabilité des données : **réalisée** (`docs/03-data-feasibility-report.md`) ; **profilage complet 2025 réalisé le 2026-12-22** (`reports/data-profile-2026-12-22.md`).
 - Recherche technique et alternatives : `research.md`.
-- Décisions bloquantes à trancher : D-03 (architecture jobs/mappers/reducers après analyse et clarification — notamment Streaming Python vs Java MapReduce), D-05/D-06/D-14 (qualité/temps/doublons à partir du profilage 2025), D-13 (format d'échange ou lecture native sans échange). D-01 est tranchée (2025 uniquement, 2022–2024 différé) ; D-02 (Docker) est retenue et la stack de développement est stabilisée et validée le 2026-12-25 (10 tests réels, `reports/evidence/mission001_docker_2026-12-25.txt`) ; la Mission 002 du 2026-12-25 a validé le PoC Java natif Parquet et mesuré la conversion sur 100 000 lignes (`docs/reviews/parquet-hadoop-ingestion-study.md`) sans trancher D-03/D-13 ; le dimensionnement D-04 et la configuration de démonstration restent à faire ; l'ingestion HDFS 2025 (A) et le job pilote WordCount Java sont réalisés et vérifiés le 2026-12-25 (Mission 004, `reports/evidence/mission004_hdfs_ingestion_2025.txt`) ; le socle B par lots est réalisé et testé le 2026-12-28 (Mission 005, `reports/evidence/mission005_batch_quality_2026-12-28.txt`) sans règles de production ; les étapes B de production à F restent à implémenter.
+- **Décisions D-01 à D-16 closes le 2026-12-29 (Mission 008-A)** : D-03/D-13 Option A Java native Parquet (Job A/B, pas de conversion texte), D-04 deux configurations, D-05/D-06/D-14 rejet minimal/flags, `America/New_York` avec fall-back fusionné, provenance/hash candidat, D-07 grains et médiane nulle, D-08 six collections/index/`explain`, D-09 FastAPI/React/Recharts, D-10 Redis TTL 300 s/clé `run_id` actif/fallback, D-11 prévision 24 h/baselines t-24 h/t-168 h, D-12 variation, D-15 sécurité locale. **Condition académique résiduelle D-03** : vérifier les exigences effectives du professeur (T008), ne jamais inventer, escalader si contrainte incompatible. Réalisés antérieurement : stack Docker (Mission 001), PoC Parquet (Mission 002), ingestion HDFS 2025 + WordCount Java (Mission 004), socle B par lots sans règles de production (Mission 005), cluster labo B validé puis arrêté (Mission 008). Les étapes B de production à F restent à implémenter et les couches dérivées à mesurer (D-04).
 
 ## Phase 1 — Design & Contracts
 
@@ -106,25 +106,17 @@ tests/
 
 Voir `tasks.md`. Les phases d'implémentation sont détaillées dans `docs/07-implementation-plan.md` et `docs/08-roadmap.md`.
 
-## Decisions Pending
+## Conditions résiduelles (décisions closes le 2026-12-29)
 
-- D-01 : **tranchée** — 2025 uniquement, 2022–2024 différé.
-- D-03 architecture des jobs/mappers/reducers (aucun nombre figé a priori ; analyse faite ; Mission 002 : PoC Java natif Parquet validé et Option B mesurée ; Mission 003 : architecture A–F et recommandations soumises à validation, décision ouverte après validation humaine).
-- D-04 block size / replication / nœuds (après inventaire des ressources Docker).
-- D-05 seuils qualité et zones 264/265.
-- D-06 fuseau/DST.
-- D-07 grain performance, médiane exacte, grain OD.
-- D-08 index/requêtes MongoDB.
-- D-09 framework API/dashboard (ne pas verrouiller le frontend prématurément).
-- D-10 TTL/invalidation/tag d'image/benchmark Redis (rôle et déploiement Docker actés : obligatoire en démonstration).
-- D-11 modèle de prévision, horizon, zones.
-- D-12 période de référence/seuil minimal.
-- D-13 format d'échange Parquet → Streaming (ou lecture native Java sans échange) ; benchmark Mission 002 partiel (100k lignes, conversion locale), validation humaine et test de parsing Streaming requis.
-- D-14 `trip_id`/déduplication.
-- D-15 auth/accès.
-- D-16 extension 2026/autres taxis (hors scope).
-- **D-02 Docker : tranchée** ; configuration de déploiement, dimensionnement et validation d'exécution à vérifier (`docs/12-docker-environment.md`).
+- **D-01/D-16** : Yellow Taxi 2025 uniquement, non rouvert sans justification explicite.
+- **D-02** : Docker Compose retenu.
+- **D-03/D-13** : Option A Java MapReduce natif Parquet, Job A Demande+Performance, Job B OD, nombre de mappers/reducers non figé, pas de conversion texte de production. **Condition académique résiduelle : vérifier les exigences effectives du professeur (T008), ne jamais inventer, escalader si contrainte incompatible.**
+- **D-04** : métier/dev blocksize 128 MiB + RF selon environnement (politique documentée) ; labo B 1 MiB/RF=2 petit corpus synthétique ; block size ≠ splits ≠ reducers ; pas de tolérance aux pannes physiques sur un seul hôte. Conditions : documenter la politique RF, mesurer les couches dérivées.
+- **D-05/D-06/D-14** : rejet minimal + flags + sous-ensembles valides + seuils configurables justifiés par profilage ; `America/New_York`, timestamps naïfs, fall-back fusionné dans le bucket mural ; provenance `source_file + source_row_number`, hash candidat doublon, pas de suppression automatique ; idempotence. Conditions : implémenter/tester (T026–T028).
+- **D-07/D-08** : grains heure×zone pickup / jour×OD, sommes/comptages, `median_duration_min=null` ; six collections, clés/index alignés contrats sans champ inventé, index ciblés puis `explain("executionStats")`.
+- **D-09/D-10/D-12/D-15** : FastAPI + React/TypeScript + Recharts (Streamlit exclu) ; Redis cache-aside TTL initial 300 s, clé avec `run_id` actif, fallback MongoDB, benchmark différé avec l'API réelle ; variation période précédente, référence nulle → `null`, < 20 pickups → pourcentage masqué ; MVP local sans auth sur `127.0.0.1`, MongoDB/Redis non exposés, secrets hors Git, CORS limité, aucun endpoint navigateur de jobs/admin.
+- **D-11** : prévision horaire par zone à 24 h, baselines naïve t-24 h et saisonnière t-168 h, évaluation chronologique sans fuite, modèle complexe seulement si justifié.
 
 ## Complexity Tracking
 
-Aucune complexité ajoutée sans justification : chaque composant (HDFS, Hadoop Streaming, MongoDB, Redis) répond à une exigence du cours et à un besoin documenté. Les choix susceptibles d'être coûteux ou irréversibles (dimensionnement HDFS, orchestration, modèle, framework) sont laissés ouverts jusqu'à validation.
+Aucune complexité ajoutée sans justification : chaque composant (HDFS, Hadoop MapReduce Java natif, MongoDB, Redis, FastAPI, React/Recharts) répond à une exigence du cours et à un besoin documenté. Les décisions structurantes sont prises (D-01 à D-16) et leurs conditions résiduelles sont explicitées ; aucune fonctionnalité n'est déclarée implémentée sans preuve.

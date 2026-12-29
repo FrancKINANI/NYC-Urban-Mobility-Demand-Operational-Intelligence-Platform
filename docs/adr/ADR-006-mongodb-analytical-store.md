@@ -1,18 +1,18 @@
 # ADR-006 — MongoDB pour les agrégats analytiques
 
-- **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, nommage projet ; révisé le 2026-12-25 : conteneur validé, persistance vérifiée)
-- **Décisions liées :** D-07 (grain/médiane), D-08 (index/requêtes), D-09 (API/UI)
+- **Status:** Accepted (2026-12-29, Mission 008-A — D-07 grains et `median_duration_min=null`, D-08 six collections et index ciblés à valider par `explain("executionStats")`, D-09 API FastAPI/dashboard React-Recharts) ; conditions résiduelles : créer les index et exécuter `explain`
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, nommage projet ; révisé le 2026-12-25 : conteneur validé, persistance vérifiée ; révisé le 2026-12-29 : D-07/D-08/D-09 retenues, Mission 008-A)
+- **Décisions liées :** D-07 (grain/médiane), D-08 (index/requêtes), D-09 (API/UI), D-15 (sécurité locale)
 
 ## Contexte
 
 Le dashboard doit filtrer et consulter des agrégats par période, zone, borough et dimensions opérationnelles. Les données brutes du périmètre actif 2025 représentent **48 722 602 lignes** (12 fichiers, 0,83 GB compressés) ; les recopier intégralement dans MongoDB n'est pas nécessaire pour le besoin analytique. Le contexte étendu 2022–2025 (167,86 M lignes) est différé. L'environnement retenu est Docker avec une base MongoDB 8.0 locale (`mongo:8.0`) et l'image projet `nyc-mobility-mongodb:8.0` (tag de `mongo:8.0`) ; le conteneur `nyc-mobility-mongodb` est déployé et sa persistance vérifiée les 2026-12-23 et 2026-12-25.
 
-## Décision proposée
+## Décision
 
 Utiliser MongoDB comme **persistance analytique de service** pour les agrégats, pas comme copie de toutes les lignes brutes.
 
-### Collections proposées
+### Collections retenues (D-08)
 
 - `pipeline_runs`
 - `zones`
@@ -34,13 +34,13 @@ Le nom canonique **`performance_hourly_zone`** est retenu (et non `performance_p
   - `zones` : `location_id` ; `pipeline_runs` : `run_id`.
 - Publication **idempotente par upsert** sur la clé logique ; ré-exécuter le même run/version ne crée pas de doublon.
 - **Versionnement des résultats** : `dataset_version` identifie le jeu de données ; `run_id` identifie l'exécution ; un nouveau `dataset_version` ou `model_version` coexiste ou remplace selon une politique explicite (ne pas écraser silencieusement une version publiée). Le dashboard expose la version active.
-- Les index candidats sont listés dans `docs/06-data-schemas-and-api.md` ; ils seront validés par `explain` sur les requêtes réelles (D-08).
+- **D-08** : collections `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone` ; clés/index alignés sur les contrats et le versionnement existants, sans inventer de champs ; les index ciblés sont listés dans `docs/06-data-schemas-and-api.md` et devront être validés par `explain("executionStats")` sur les requêtes réelles (condition résiduelle).
 - Les requêtes nécessaires au dashboard sont : overview période/filtre borough, séries horaires/jour par zone et borough, performance par zone/période, top flux OD, prévisions par zone/modèle, dernier run réussi et métadonnées de run.
 
 ### Médiane et rollups
 
-- Les sommes et comptages permettent de recalculer des moyennes sur des périodes plus longues via `sum / count` (jamais moyenne de moyennes).
-- La médiane multi-heures n'est pas dérivable de sommes : elle reste nulle/absente explicitement ou précalculée par une méthode exacte (D-07).
+- **D-07** : grains retenus — Demande+Performance heure × zone de pickup ; flux OD jour × origine × destination ; sommes et comptages publiés ; moyennes = sommes/comptages, jamais moyenne de moyennes.
+- La médiane multi-heures n'est pas dérivable de sommes : **`median_duration_min = null` dans le MVP** (D-07), aucune approximation silencieuse.
 
 ## Justification
 
@@ -54,7 +54,7 @@ Le nom canonique **`performance_hourly_zone`** est retenu (et non `performance_p
 - Les agrégats doivent être exacts et réconciliés avec la source.
 - Les index ajoutent du coût d'écriture mais sont nécessaires aux lectures ; à mesurer.
 - Le schéma documentaire doit rester stable pendant un `dataset_version`.
-- MongoDB ne doit pas être exposé publiquement ; pas d'authentification décidée à ce stade (D-15).
+- **D-15** : MVP local sans authentification ; MongoDB/Redis non exposés (API/frontend sur `127.0.0.1`), secrets hors Git, CORS limité ; à revoir avant tout déploiement partagé/public.
 
 ## Alternatives
 
@@ -63,4 +63,4 @@ Le nom canonique **`performance_hourly_zone`** est retenu (et non `performance_p
 
 ## Questions ouvertes
 
-D-07 (grain performance/médiane/OD), D-08 (index et requêtes), D-15 (auth/exposition).
+**Aucune décision ouverte D-07/D-08/D-09/D-15** (closes le 2026-12-29). Conditions résiduelles : implémenter collection/index, exécuter `explain("executionStats")`, tests d'idempotence et de versionnement de publication.

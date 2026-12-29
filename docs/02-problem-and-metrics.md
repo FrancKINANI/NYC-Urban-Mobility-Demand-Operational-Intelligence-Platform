@@ -51,7 +51,7 @@ Conséquences de conception :
 | Demand Share | Pickup volume zone / total pickup volume | zone × période | volumes agrégés | calcul API / dashboard |
 | Period-over-Period Change | `(Vt - Vref) / Vref × 100` | zone × période | volumes agrégés | calcul API / dashboard |
 | Mean Duration | Moyenne des durées valides | zone × heure | pickup/dropoff datetime | `performance_hourly_zone` |
-| Median Duration | Médiane des durées valides | zone × période | durées | optionnel — exact seulement (D-07) |
+| Median Duration | Médiane des durées valides | zone × période | durées | `performance_hourly_zone.median_duration_min = null` dans le MVP (D-07) |
 | Mean Distance | Moyenne des distances valides | zone × heure | `trip_distance` | `performance_hourly_zone` |
 | Estimated Speed | `trip_distance / (duration_minutes / 60)` en mph | trajet puis agrégation | distance, durée | `performance_hourly_zone` |
 | Invalid Record Rate | enregistrements invalides / enregistrements inspectés | lot / run | règles de qualité | `pipeline_runs`, rapport qualité |
@@ -62,12 +62,12 @@ Conséquences de conception :
 
 ## 4. Définitions et précautions
 
-- **`trip_id` (technique)** : identifiant créé à l'ingestion si aucune clé stable n'existe. Les fichiers TLC n'exposent pas de clé métier unique garantie ; ne pas supposer l'unicité d'une ligne. Stratégie exacte à préciser (D-14).
+- **`trip_id` (technique)** : identifiant créé à l'ingestion si aucune clé stable n'existe. Les fichiers TLC n'exposent pas de clé métier unique garantie ; ne pas supposer l'unicité d'une ligne. **D-14 (2026-12-29)** : provenance `source_file + source_row_number` ; le hash sert à **détecter des candidats doublons** seulement, sans suppression automatique sans règle métier ; ingestion et publication idempotentes.
 - **Durée en minutes** : `(tpep_dropoff_datetime - tpep_pickup_datetime)` en minutes.
 - **Vitesse en mph** : `trip_distance / (duration_minutes / 60)` lorsque durée > 0 et distance définie > 0. Une vitesse élevée peut signaler une erreur de distance, de timestamp ou de déclaration ; elle n'est pas interprétée comme preuve de comportement réel.
-- **Seuils qualité** : configurables ; les valeurs extrêmes sont marquées avec `quality_flags` et analysées, pas supprimées sans justification. Les seuils initiaux sont `TBD` après profilage complet.
-- **Croissance** : le taux de croissance n'est pas interprétable lorsque la période de référence vaut zéro ou est très faible ; prévoir un seuil minimal ou afficher le volume absolu (D-12).
-- **Temporalité** : les timestamps TLC sont fournis en heure locale de New York (hypothèse documentée par TLC, à confirmer dans le user guide). Les changements d'heure (DST) et l'heure ambiguë/inexistante nécessitent une politique explicite (D-06). Les heures affichées doivent indiquer le fuseau.
+- **Seuils qualité** : configurables et justifiés par le profilage (**D-05**, 2026-12-29) ; valeurs extrêmes marquées avec `quality_flags` et conservées, rejet minimal uniquement (timestamps obligatoires invalides, `dropoff < pickup`, durée/distance négative, zones invalides, pickup hors période) ; chaque métrique a son propre sous-ensemble valide ; les seuils restent à fixer/justifier à l'implémentation, sans invention.
+- **Croissance (D-12)** : période précédente de même durée ; référence nulle → variation `null` ; volume de référence < 20 pickups → pourcentage masqué, valeurs absolues conservées (seuil 20 = règle initiale d'affichage).
+- **Temporalité (D-06)** : fuseau métier `America/New_York` ; timestamps naïfs conservés tels quels ; buckets horaires en heure locale ; les deux occurrences de l'heure répétée d'hiver (fall-back) sont fusionnées dans le même bucket mural ; limite documentée, aucune reconstruction d'instant UTC exact. Les heures affichées indiquent le fuseau.
 - **Agrégats** : distinguer systématiquement les trajets bruts, valides, marqués (`flagged`) et exclus/quarantinés. Les moyennes d'une période longue se recalculent à partir des sommes et comptages, pas en moyennant des moyennes.
 
 ## 5. Prévision
@@ -90,11 +90,11 @@ Aucune feature ne doit utiliser d'information future (pas de leakage).
 
 ### Évaluation
 
-- **Baseline naïve** : même heure la veille (`t - 24h`) et/ou moyenne historique par zone × heure × jour de semaine ; choisir et documenter la baseline avant tout modèle.
-- **Modèle candidat** : à sélectionner après évaluation de la baseline (régression, arbre boosting ou série temporelle). Ne pas figer avant les résultats.
+- **Baselines comparées (D-11)** : naïve (même heure le jour précédent, `t - 24 h`) et saisonnière (même heure la semaine précédente, `t - 168 h`) ; construire et inspecter les séries (trous, saisonnalités) avant tout modèle.
+- **Modèle candidat** : à sélectionner après évaluation des baselines, **seulement s'il est justifié** (régression, arbre boosting ou série temporelle) ; ne pas figer avant les résultats.
 - **Split chronologique** train/validation/test ; aucune séparation aléatoire.
 - **Métriques** : MAE et RMSE globales et par zone ; MAPE à éviter ou compléter lorsque les volumes peuvent être nuls.
-- **Horizon et couverture des zones** : à décider (D-11).
+- **Horizon et couverture des zones (D-11)** : **prévision horaire des pickups par zone à 24 h** ; la couverture des zones à faible volume est traitée explicitement dans l'évaluation (zones à faible volume, MAPE évitée/complétée si volumes nuls).
 
 ## 6. Limites d'interprétation
 

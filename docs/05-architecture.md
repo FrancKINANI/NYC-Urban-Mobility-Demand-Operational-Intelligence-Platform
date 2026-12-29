@@ -1,6 +1,6 @@
 # Architecture cible
 
-**Statut :** conception proposée ; périmètre **2025 uniquement** (D-01 tranchée), environnement **Docker retenu** (D-02), architecture des jobs **ouverte** (D-03). Sont implémentés et exécutés : l'infrastructure Docker de développement (Mission 001, 10 tests réels le 2026-12-25), le **PoC de lecture Parquet map-only** (Mission 002, 2026-12-25 : Option A Java native validée sur YARN/Hadoop 3.5.0 ; Option B mesurée sur 100 000 lignes), **l'ingestion HDFS des 12 fichiers 2025 + lookup** et le **job pilote WordCount Java** (Mission 004, 2026-12-25 : manifeste vérifié, idempotence, T019a `SUCCEEDED`), ainsi que le **socle B de préparation/qualité par lots sans règles de production** (Mission 005, 2026-12-28 : `src/quality/`, harmonisation variante C 25 colonnes, profilage, réconciliation mécanique, 18 tests unitaires, échantillon HDFS borné 100 000 lignes, 5 répertoires HDFS dérivés créés et vides). Ne sont pas implémentés ni exécutés : règles qualité de production et écriture HDFS dérivée, features/`trip_id`/manifeste de préparation, agrégats analytiques C, publication MongoDB, API/dashboard, cache applicatif Redis et prévision. Recommandation Mission 002 soumise à validation humaine (`docs/reviews/parquet-hadoop-ingestion-study.md`). **Mission 003 (2026-12-25)** : architecture complète du pipeline analytique A–F formalisée dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (étude/conception ; étape A réalisée par la Mission 004, B–F non implémentées ; recommandations soumises à validation humaine, D-03 à D-15 inchangées).
+**Statut :** architecture cible **décidée D-01 à D-16 (2026-12-29, Mission 008-A)** ; périmètre **Yellow Taxi 2025 uniquement** (D-01/D-16), environnement **Docker Compose** pour le développement/exécution locale (D-02), jobs **Java MapReduce natif avec lecture directe Parquet** (D-03/D-13 : Job A Demande+Performance, Job B OD ; nombre de mappers/reducers non figé). Sont implémentés et exécutés : l'infrastructure Docker de développement (Mission 001, 10 tests réels le 2026-12-25), le **PoC de lecture Parquet map-only** (Mission 002, 2026-12-25 : Option A Java native validée sur YARN/Hadoop 3.5.0), **l'ingestion HDFS des 12 fichiers 2025 + lookup** et le **job pilote WordCount Java** (Mission 004, 2026-12-25), le **socle B de préparation/qualité par lots sans règles de production** (Mission 005, 2026-12-28 : `src/quality/`, harmonisation variante C 25 colonnes, profilage, réconciliation mécanique, 18 tests unitaires, 5 répertoires HDFS dérivés créés et vides) et le **cluster labo B** (Mission 008, validé puis arrêté). Ne sont pas implémentés ni exécutés : règles qualité de production et écriture HDFS dérivée, features/provenance/manifeste de préparation, agrégats analytiques C, publication MongoDB, API/dashboard, cache applicatif Redis et prévision. **Une décision approuvée n'est pas une fonctionnalité implémentée** ; les conditions résiduelles (vérification académique D-03, mesures D-04, `explain` D-08, benchmark D-10, tests des règles D-05/D-06/D-14) restent ouvertes. Architecture A–F de référence : [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md).
 
 ## 1. Principes
 
@@ -16,23 +16,23 @@
 
 ## 2. Vue logique
 
-> **Architecture détaillée (Mission 003) :** le découpage complet du pipeline en étapes A (ingestion HDFS), B (préparation/qualité par lots Python/PyArrow), C (jobs Hadoop MapReduce/Streaming), D (rôle Python : orchestration, HDFS, validation, prévision), E (publication HDFS → MongoDB) et F (flux API/Redis/dashboard), avec comparaison des options Java/YARN vs Python/PyArrow, dimensionnement, gestion des erreurs et recommandations, est dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md). Cette vue reste la synthèse de référence ; la Mission 003 n'a implémenté aucun composant et n'a tranché aucune décision ouverte.
+> **Architecture détaillée (Mission 003) :** le découpage complet du pipeline en étapes A (ingestion HDFS), B (préparation/qualité par lots Python/PyArrow), C (jobs Hadoop MapReduce/Streaming), D (rôle Python : orchestration, HDFS, validation, prévision), E (publication HDFS → MongoDB) et F (flux API/Redis/dashboard), avec comparaison des options Java/YARN vs Python/PyArrow, dimensionnement, gestion des erreurs et recommandations, est dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md). Cette vue reste la synthèse de référence ; la Mission 003 n'a implémenté aucun composant, et les décisions sont désormais closes par la Mission 008-A (2026-12-29).
 
 1. Ingestion des fichiers TLC Parquet + Taxi Zone Lookup dans HDFS `raw/` / `reference/` (étape A ; contrôles d'intégrité et manifeste, originaux immuables).
-2. Profilage, harmonisation des schémas et validation qualité par lots (Python/PyArrow recommandé dans `docs/14` §4.B, sans décision actée) → `staging/`, `clean/`, `quarantine/` ; seules les lignes valides alimentent les agrégats.
-3. Lecture Parquet pour Hadoop — **deux options évaluées par l'étude Mission 002 (2026-12-25)** : **Option A** Java MapReduce natif (`ParquetInputFormat`/`parquet-hadoop 1.15.2`, validée par PoC sur YARN/Hadoop 3.5.0, sans échange texte) si les jobs passent en Java ; **Option B** conversion explicite **Parquet → format d'échange texte** (`features/exchange/`) pour Hadoop Streaming, car Streaming ne lit pas Parquet directement. D-03/D-13 ouvertes, validation humaine requise.
+2. Profilage, harmonisation des schémas et validation qualité par lots **Python/PyArrow** (séparation B/C retenue, D-03/D-13 ; socle implémenté Mission 005, règles de production à implémenter selon D-05/D-06/D-14) → `staging/`, `clean/`, `quarantine/` ; seules les lignes valides alimentent les agrégats.
+3. **Lecture directe Parquet par Java MapReduce natif** (Option A retenue, D-03/D-13 : `ParquetInputFormat`/`parquet-hadoop 1.15.2`, validée par PoC sur YARN/Hadoop 3.5.0, sans échange texte ; conversion Streaming hors MVP).
 4. Job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`) sur un corpus texte HDFS : valide la chaîne Java/YARN/HDFS ; sans rôle analytique.
-5. Traitements **Hadoop MapReduce / Streaming** : conception issue de l'analyse des transformations, clés et dépendances (D-03 ouvert). Architecture candidate : agrégats Demande + Performance sur clé commune `(heure, zone de départ)`, et flux OD sur clé `(période, origine, destination)` ; variante en job composite à clés préfixées si une contrainte pédagogique l'exige. Aucun nombre de mappers/reducers/jobs n'est figé a priori. Détails, dimensionnement mesuré/à mesurer et candidats de jobs : `docs/14` §4.C.
+5. Traitements **Hadoop MapReduce Java natif** (D-03/D-13) : **Job A Demande+Performance** sur clé `(hour_start, pickup_location_id)` et **Job B OD** sur clé `(period_grain, period_start, origin, destination)` avec `period_grain=day` (D-07) ; aucun nombre de mappers/reducers n'est figé a priori (dimensionnement mesuré). Détails : `docs/14` §4.C. **Condition académique résiduelle D-03** : vérifier les exigences effectives du professeur ; ne jamais inventer de validation ; escalader si une contrainte incompatible est confirmée.
 6. Publication des agrégats vers MongoDB (upsert idempotent, versionné) par Python après validation des sorties HDFS ; un run non `SUCCEEDED` n'est pas activé (`docs/14` §4.E et §9).
-7. API backend : validation des paramètres, agrégations légères, lecture MongoDB et cache Redis (cache-aside obligatoire en démonstration).
-8. Dashboard web : consommation exclusive de l'API ; framework **ouvert** (D-09), l'utilisateur souhaitant apprendre le frontend.
-9. Prévision : fonctionnalité secondaire après validation du pipeline ; construction des séries, baseline naïve, split chronologique, modèle candidat éventuel (D-11), publication dans MongoDB.
+7. API backend **FastAPI** (D-09) : validation des paramètres, agrégations légères, lecture MongoDB et cache Redis cache-aside (D-10 : TTL initial 300 s, clé avec run actif, fallback MongoDB).
+8. Dashboard web **React/TypeScript + Recharts** (D-09, Streamlit exclu) : consommation exclusive de l'API.
+9. Prévision horaire des pickups par zone à 24 h (D-11) : construction/inspection des séries, baselines naïve (t-24 h) et saisonnière (t-168 h), split chronologique sans fuite, modèle complexe seulement si justifié, publication dans MongoDB.
 
 Diagrammes :
 
 - Architecture logique : [SVG](../diagrams/architecture.svg)
 - Flux de données : [SVG](../diagrams/dataflow.svg)
-- Traitement Hadoop (candidat) : [SVG](../diagrams/hadoop-processing.svg)
+- Traitement Hadoop (Java MapReduce natif, D-03) : [SVG](../diagrams/hadoop-processing.svg)
 - Déploiement Docker (envisagé) : [SVG](../diagrams/docker-deployment.svg)
 - Modèle MongoDB : [SVG](../diagrams/mongodb-collections.svg)
 - Séquence cache-aside Redis : [SVG](../diagrams/cache-aside-sequence.svg)
@@ -56,24 +56,23 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 
 - Stocke les couches `raw/`, `reference/`, `staging/`, `clean/`, `quarantine/`, `features/`, `aggregates/`, `runs/`.
 - Persistance Docker par volumes ; sauvegarde/reconstruction : `raw/` rejouable depuis TLC, couches dérivées reconstruisibles, volumes NameNode/DataNode à sauvegarder.
-- Block size, réplication et nombre de nœuds **non figés** (D-04) avant inventaire des ressources et mesures. La configuration de l'image (`RF=1`, 128 MiB) est un point de départ de développement.
+- **D-04 (2026-12-29)** : deux configurations explicites — métier/dev : blocksize **128 MiB**, RF adapté à l'environnement (politique RF documentée) ; Lab B : blocksize **1 MiB** pour petit corpus synthétique. Le block size, les input splits et le nombre de reducers sont des notions distinctes ; mono-hôte = pas de tolérance aux pannes physiques. Mesurer les couches dérivées complètes avant de conclure sur la capacité.
 
-### 3.3 Hadoop MapReduce / Hadoop Streaming
+### 3.3 Hadoop MapReduce Java natif
 
-- Si Hadoop Streaming est retenu, les entrées sont des lignes texte issues de la conversion Parquet ; le format d'échange est ouvert (D-13 ; Mission 002 : TSV recommandé parmi les formats mesurés). Si les jobs passent en Java MapReduce, l'Option A (lecture native Parquet validée par PoC Mission 002) supprime l'échange texte ; décision non tranchée.
-- **Responsabilités analytiques retenues** (chacune testable indépendamment) :
-  1. **Demande observée** : compteurs de pickups par `(hour_start, pickup_location_id)`.
-  2. **Performance** : statistiques additives par `(hour_start, pickup_location_id)` (count, sommes durée/distance, compteurs vitesse valide et flags) ; moyennes dérivées après réduction ; vitesse calculée par trajet puis agrégée ; médiane non additive (D-07).
-  3. **Flux OD** : compteurs par `(period_grain, period_start, origine, destination)`.
-- **Orchestration non figée (D-03)** : l'analyse de `docs/13-processing-and-parquet-analysis.md` compare jobs indépendants, jobs chaînés, clés préfixées, map-only, combiner et skew. Distinguer fonction logique de mapping, classe mapper, tâche mapper, job, reducer logique et tâche reducer.
-- Un job Hadoop Streaming classique a **un** mapper et **un** reducer configurés, mais peut lancer plusieurs tâches mapper et reducer ; le nombre de jobs/scripts ne découle pas d'un nombre imposé de « mappers logiques ».
-- **WordCount Java** est un job pilote séparé (validation technique Java/YARN/HDFS), sans clé analytique ni sortie publiée dans MongoDB ; il ne tranche pas D-03.
-- Réduction déterministe : sommes/comptages, pas de moyenne de moyennes, gestion division par zéro (`mean_speed_mph=null` si `speed_valid_count=0`), format numérique fixé ; attention à la non-associativité des flottants.
+- **D-03/D-13 (2026-12-29)** : Option A retenue — Java MapReduce natif lisant directement les Parquet valides de `clean/` via `ParquetInputFormat` (projection des colonnes utiles), sans conversion systématique des 48,7 M de lignes en texte. Hadoop Streaming n'est pas retenu pour le MVP ; s'il est imposé par le professeur, escalader et rouvrir D-03/D-13 par une décision documentée.
+- **Responsabilités analytiques et jobs retenus** (chacun testable indépendamment) :
+  1. **Job A — Demande observée + Performance**, clé `(hour_start, pickup_location_id)` : compteurs de pickups ; statistiques additives (trip_count, sommes durée/distance, compteurs vitesse valide et flags) ; moyennes dérivées après réduction (`sum/count`, jamais moyenne de moyennes) ; vitesse calculée par trajet puis agrégée.
+  2. **Job B — Flux OD**, clé `(period_grain, period_start, pickup_location_id, dropoff_location_id)` avec `period_grain=day` (D-07).
+- **Médiane** : `median_duration_min = null` dans le MVP (D-07) ; aucune approximation silencieuse.
+- **Aucun nombre de mappers/reducers figé** : le dimensionnement découle des splits/configuation YARN et de mesures ; distinguer fonction logique de mapping, classe mapper, tâche mapper, job, reducer logique et tâche reducer.
+- **WordCount Java** est un job pilote séparé (validation technique Java/YARN/HDFS), sans clé analytique ni sortie publiée dans MongoDB.
+- Réduction déterministe : sommes/comptages, gestion division par zéro (`mean_speed_mph=null` si `speed_valid_count=0`), format numérique fixé ; attention à la non-associativité des flottants.
 
 ### 3.4 MongoDB
 
-- Persistance analytique de service ; collections proposées : `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone`.
-- Index candidats validés par `explain` sur requêtes réelles (D-08).
+- Persistance analytique de service ; **collections retenues (D-08)** : `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone`.
+- Clés logiques et index alignés sur les contrats et le versionnement existants, sans inventer de champs ; index ciblés puis validés par `explain("executionStats")` sur requêtes réelles (D-08, condition résiduelle d'implémentation).
 - Publication idempotente par upsert et versionnée par `run_id`/`dataset_version` ; un nouveau versionnement n'écrase pas silencieusement une version publiée.
 - Schémas et requêtes détaillés dans `06-data-schemas-and-api.md` et les contrats.
 
@@ -81,8 +80,8 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 
 - **Rôle :** Redis est exigé par le professeur pour la démonstration ; il doit être déployé dans la stack Docker et démontré (cache-aside, hit/miss, TTL, invalidation, fallback, benchmark).
 - Pattern **cache-aside** sur les endpoints analytiques répétés et coûteux ; jamais source de vérité ; non requis pour la disponibilité des données ni pour toutes les requêtes.
-- Clés versionnées par `dataset_version` et paramètres normalisés ; TTL configurable et politique d'invalidation à définir (D-10).
-- Fallback MongoDB si Redis indisponible ; Redis ne doit pas faire échouer la requête.
+- **D-10 (2026-12-29)** : clés versionnées par `dataset_version`, **`run_id` actif**, `endpoint` et paramètres normalisés (`nyc-mob:{dataset_version}:{run_id}:{endpoint}:{paramètres}`) ; **TTL initial 300 s** configurable ; un nouveau run actif produit de nouvelles clés.
+- Fallback MongoDB si Redis indisponible (`cached=false`) ; Redis ne doit pas faire échouer la requête.
 - Mesure obligatoire : hit/miss, latence cache vs MongoDB, taux d'erreur sur workload répétable ; résultats réels rapportés même s'ils sont modestes.
 - **Image :** aucune image Redis locale au 2026-12-15 ; tirer l'image officielle dans le cadre du compose Docker puis exécuter les tests réels (V-08).
 
@@ -91,7 +90,8 @@ Voir [`diagrams/README.md`](../diagrams/README.md) pour les sources, reçus et l
 - L'API valide et borne les filtres, réalise les agrégations légères (à partir des sommes/comptages) et lit Redis puis MongoDB.
 - Le dashboard consomme l'API et n'accède pas directement aux bases.
 - Pages cibles : Overview, Demand Intelligence, Operational Performance, Forecast & Decision Support.
-- **Framework API et dashboard : ouvert (D-09).** Ne pas imposer de framework de dashboard : l'utilisateur souhaite apprendre le développement frontend.
+- **Frameworks retenus (D-09, 2026-12-29)** : API **FastAPI**, dashboard **React/TypeScript + Recharts** ; **Streamlit exclu**.
+- **Sécurité locale (D-15)** : MVP sans authentification, API/frontend liés à `127.0.0.1`, aucun endpoint navigateur de lancement arbitraire de jobs Hadoop ou de commandes admin.
 - Les réponses portent les métadonnées de provenance (`dataset_version`, `run_id`, `timezone`, `data_period`, `cached`, `warnings`), la pagination et une gestion d'erreur structurée.
 
 ## 4. Flux de données
@@ -101,33 +101,27 @@ TLC Parquet + Zone Lookup (locaux, non versionnés)
         │  ingestion
         ▼
    HDFS raw/ + reference/ (immuables, volumes Docker ; 12 fichiers 2025)
-        │  profilage / harmonisation / qualité
-        ├──────────────► HDFS quarantine/ (rejets + motifs + provenance)
+        │  profilage / harmonisation / qualité (D-05/D-06/D-14)
+        ├──────────────► HDFS quarantine/ (rejets minimaux + motifs + provenance)
         ▼
    HDFS staging/ (harmonisé) → clean/ (valide + flags + features)
         │
-        ├─ Option B (Streaming, D-13) : conversion explicite Parquet → échange texte
-        │                               → HDFS features/exchange/
-        │                               → Hadoop Streaming Python (D-03)
+        ▼  Java MapReduce natif, lecture directe Parquet (D-03/D-13, Option A)
+   Job A Demande+Performance (hour_start, pickup_location_id)
+   Job B OD (day, period_start, origin, destination)
         │
-        ├─ Option A (Java, D-03) : lecture directe Parquet (PoC validé 2026-12-25)
-        │                          → Hadoop MapReduce Java
-        │
-        │  (les deux options : clé (heure, zone) demande+performance ; clé OD séparée ;
-        │   en parallèle job pilote WordCount Java sur corpus texte HDFS,
-        │   validation Java/YARN/HDFS uniquement)
         ▼
    HDFS aggregates/ + runs/{run_id}/manifest
         │
-        ├──────────────► MongoDB collections analytiques (upsert versionné)
+        ├──────────────► MongoDB collections analytiques (upsert versionné, D-08)
         │                       │
         │                       ▼
-        │                   API backend ◄──► Redis (cache-aside, démo Docker)
+        │                   API FastAPI ◄──► Redis (cache-aside, D-10)
         │                       │
         │                       ▼
-        │                   Dashboard web
+        │                   Dashboard React/TS/Recharts (D-09)
         │
-        └──────────────► Séries horaires → baseline → modèle candidat → MongoDB forecast
+        └──────────────► Séries horaires → baselines naïve/saisonnière → modèle justifié → MongoDB forecast
 ```
 
 **Frontière orchestration/exécution (Mission 003) :** Python orchestre, soumet et surveille les jobs, lit/valide HDFS et publie ; YARN/Hadoop exécute les agrégats ; le dashboard ne consomme que l'API et ne déclenche jamais MapReduce. Détails : `docs/14` §4.D–4.F.
@@ -145,8 +139,9 @@ Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_
 
 ## 6. Sécurité
 
+- **D-15 (2026-12-29)** : MVP local **sans authentification** ; API et frontend liés à **`127.0.0.1`** ; MongoDB/Redis non exposés ; secrets hors Git (`.env` ignoré) ; **CORS limité** ; **aucun endpoint navigateur de lancement arbitraire de jobs Hadoop ou de commandes admin** ; revoir cette politique avant tout déploiement partagé/public.
 - Projet pédagogique local : pas de données personnelles directes attendues dans le périmètre analytique, mais respecter les conditions de réutilisation de la source.
-- Ne pas exposer MongoDB/Redis publiquement ; ports UI Hadoop liés à loopback en développement ; utiliser variables d'environnement et secrets hors Git (`.env` ignoré).
+- Ports UI Hadoop liés à loopback en développement ; variables d'environnement et secrets hors Git.
 - Valider et borner tous les filtres API (dates, zones, pagination).
 - Les logs ne doivent pas contenir de secrets ni de données sensibles.
 
@@ -154,14 +149,14 @@ Chaque exécution enregistre dans `runs/{run_id}/manifest.json` et/ou `pipeline_
 
 | Sujet | Candidats | Décision / statut |
 |---|---|---|
-| Environnement | Docker (retenu) ; cluster école ; local natif | **D-02 : Docker** — stack de développement stabilisée et validée le 2026-12-25 ; dimensionnement D-04 et démonstration à venir |
-| Architecture Hadoop | jobs indépendants, chaînés, composite à clés préfixées, map-only ; Java MapReduce natif (Option A) vs Streaming Python + conversion (Option B) | D-03 ouvert ; Mission 002 : PoC Option A validé sur YARN, Option B mesurée sur 100 000 lignes ; Mission 003 : architecture complète `docs/14`, recommandation Option A si Java accepté sinon Option B/TSV, validation humaine requise |
-| Préparation/qualité | Java MapReduce HDFS vs Python/PyArrow par lots (fichier/row group/lot) | D-03 non tranchée ; recommandation `docs/14` : Python/PyArrow par lots pour B (séparé de C) ; **socle B Python/PyArrow implémenté (Mission 005, 2026-12-28) sans règles de production ni écriture HDFS dérivée** |
-| Format d'échange Streaming (si Option B) | JSON Lines, TSV, hybride ; ou aucun échange si Option A | D-13 ouvert ; benchmark Mission 002 partiel (TSV recommandé si Streaming) |
-| Block size / replication | 64/128/256 MiB, RF 1 (dev)/2/3 | D-04 ouvert après inventaire |
-| Persistance analytique | MongoDB agrégats vs lignes brutes | ADR-006 proposé (agrégats) |
-| Cache | Redis cache-aside ciblé (déployé via Docker, cache volatile) | **Décidé** : Redis obligatoire en démonstration (ADR-007 Accepted pour le principe) ; fallback applicatif, TTL/invalidation/benchmark ouverts (D-10) |
-| API / UI | FastAPI/Flask, React/Vue/Svelte/Streamlit/etc. | D-09 ouvert (apprentissage frontend) |
-| Prévision | baseline puis modèle candidat | ADR-008 proposé, D-11 ouvert |
+| Environnement | Docker Compose (retenu) ; cluster école ; local natif | **D-02 : Docker Compose** — stack de développement validée le 2026-12-25 ; cluster labo B validé puis arrêté (Mission 008) ; démonstration et mesures D-04 à venir |
+| Architecture Hadoop | Java MapReduce natif Parquet (Option A) vs Streaming Python + conversion (Option B) | **D-03/D-13 (2026-12-29) : Option A Java MapReduce natif**, Job A Demande+Performance, Job B OD, lecture directe Parquet, nombre de tâches non figé ; **condition académique résiduelle : vérifier les exigences du professeur sans inventer, escalader si incompatible** |
+| Préparation/qualité | Java MapReduce HDFS vs Python/PyArrow par lots (fichier/row group/lot) | **B/C séparés retenus** : Python/PyArrow par lots pour B (D-03/D-13) ; **socle B implémenté (Mission 005) sans règles de production ni écriture HDFS dérivée** ; règles D-05/D-06/D-14 décidées, à implémenter |
+| Format d'échange Streaming | SANS objet MVP : lecture directe Parquet | **D-13 : pas de conversion systématique** ; JSONL possible pour agrégats intermédiaires si contrats existants ; benchmark Streaming conservé comme étude historique |
+| Block size / replication | Métier/dev 128 MiB + RF selon environnement ; Lab B 1 MiB petit corpus synthétique | **D-04 (2026-12-29)** : deux configurations explicites ; documenter la politique RF ; block size ≠ splits ≠ reducers ; pas de tolérance aux pannes physiques sur un seul hôte |
+| Persistance analytique | MongoDB agrégats vs lignes brutes | **D-07/D-08** : agrégats, 6 collections, clés/index alignés contrats, index ciblés puis `explain("executionStats")` ; ADR-006 Accepted |
+| Cache | Redis cache-aside ciblé (déployé via Docker, cache volatile) | **D-10 (2026-12-29)** : cache-aside, TTL initial 300 s, clés avec `run_id` actif, fallback MongoDB, Redis non critique ; benchmark différé avec l'API ; ADR-007 Accepted |
+| API / UI | FastAPI + React/TypeScript + Recharts | **D-09 (2026-12-29)** : retenu ; Streamlit exclu |
+| Prévision | Baseline naïve (t-24 h) + baseline saisonnière (t-168 h) puis modèle justifié | **D-11 (2026-12-29)** : prévision horaire par zone à 24 h, évaluation chronologique sans fuite ; ADR-008 Accepted |
 
-Sont réalisés et validés : le déploiement Docker de développement et ses tests d'infrastructure (Mission 001, 2026-12-25), le PoC de lecture Parquet map-only (Mission 002, 2026-12-25, non analytique), l'ingestion HDFS des 12 fichiers 2025 + lookup et le job pilote WordCount Java (Mission 004, 2026-12-25), le socle B de préparation/qualité par lots sans règles de production (Mission 005, 2026-12-28 : 18 tests unitaires, échantillon HDFS borné 100 000 lignes, répertoires HDFS dérivés créés et vides) ; la Mission 003 est une étude/conception (`docs/14`) sans implémentation. Les règles qualité de production, l'écriture HDFS dérivée, les features/`trip_id`/manifeste de préparation, les agrégats C, l'API/dashboard, le repli applicatif Redis, la publication MongoDB et le dimensionnement D-04 ne sont pas encore implémentés ou validés. Les autres options restent ouvertes.
+Sont réalisés et validés : le déploiement Docker de développement et ses tests d'infrastructure (Mission 001, 2026-12-25), le PoC de lecture Parquet map-only (Mission 002, 2026-12-25, non analytique), l'ingestion HDFS des 12 fichiers 2025 + lookup et le job pilote WordCount Java (Mission 004, 2026-12-25), le socle B de préparation/qualité par lots sans règles de production (Mission 005, 2026-12-28), le cluster labo B (Mission 008, validé puis arrêté) ; la Mission 003 est une étude/conception (`docs/14`) sans implémentation. Les règles qualité de production, l'écriture HDFS dérivée, les features/provenance/manifeste de préparation, les agrégats C, l'API/dashboard, le repli applicatif Redis, la publication MongoDB, la prévision et la mesure D-04 ne sont pas encore implémentés. **Décisions closes ; implémentation à réaliser.**

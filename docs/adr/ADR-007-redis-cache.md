@@ -1,8 +1,8 @@
 # ADR-007 — Redis comme cache de lecture obligatoire en démonstration
 
-- **Status:** Accepted pour le principe (2026-12-15) — Redis obligatoire en démonstration, déployé via Docker en cache volatile sans persistance (**volatilité approuvée par l'humain le 2026-12-25**) ; fallback applicatif, TTL/invalidation/benchmark à implémenter/tester (D-10)
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, conteneur cible `nyc-mobility-redis` ; révisé le 2026-12-25 : cache volatile sans AOF/RDB, `redis_data` conservé non monté, expiration et absence après recréation vérifiées)
-- **Décision liée :** D-10 (politique Redis), D-02 (Docker)
+- **Status:** Accepted (2026-12-15 pour le principe Redis obligatoire en démonstration ; **complétée le 2026-12-29, Mission 008-A — D-10 : cache-aside, TTL initial 300 s, clés avec `run_id` actif, MongoDB source de vérité, fallback MongoDB, Redis dérivé/volatil/non critique, benchmark différé avec l'API/requêtes réelles**) — Redis obligatoire en démonstration, déployé via Docker en cache volatile sans persistance (**volatilité approuvée par l'humain le 2026-12-25**) ; implémentation du cache applicatif et benchmark à faire
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, conteneur cible `nyc-mobility-redis` ; révisé le 2026-12-25 : cache volatile sans AOF/RDB, `redis_data` conservé non monté, expiration et absence après recréation vérifiées ; révisé le 2026-12-29 : D-10 retenue, Mission 008-A)
+- **Décision liée :** D-10 (politique Redis), D-02 (Docker), D-15 (sécurité locale)
 
 ## Contexte
 
@@ -12,13 +12,13 @@ Certaines requêtes dashboard peuvent être répétées avec les mêmes paramèt
 
 Redis est **obligatoire pour la démonstration académique** et est déployé dans la stack **Docker** (service dédié, réseau interne, non exposé publiquement). Il est utilisé en pattern **cache-aside pour les endpoints analytiques répétés et coûteux** :
 
-- Clés versionnées : `nyc-mob:{dataset_version}:{endpoint}:{paramètres_normalisés}` (périmètre actif : `dataset_version` `yellow_2025_v001`).
+- **D-10** : clés versionnées `nyc-mob:{dataset_version}:{run_id}:{endpoint}:{paramètres_normalisés}` où `run_id` est le run actif (périmètre actif : `dataset_version` `yellow_2025_v001`). Un nouveau run actif produit de nouvelles clés.
 - Valeur JSON avec métadonnées (`cached_at`, `dataset_version`, `run_id`, `payload`).
-- TTL configurable ; valeur initiale à définir après mesure (D-10).
-- Invalidation à la publication d'un nouveau `dataset_version` (nouvelles clés) et éventuellement suppression explicite des anciennes clés.
-- **Fallback vers MongoDB** si Redis est indisponible ; Redis n'est jamais la source de vérité et ne doit pas faire échouer la requête.
+- **TTL initial : 300 s**, configurable.
+- Invalidation par changement de `dataset_version`/`run_id` actif (nouvelles clés), avec suppression explicite éventuelle des anciennes clés.
+- **MongoDB est la source de vérité ; fallback vers MongoDB** si Redis est indisponible ; Redis est dérivé, volatil, non critique et ne doit pas faire échouer la requête.
 - **Distinction obligatoire :** Redis est requis pour la démonstration/le barème, mais **pas requis pour le fonctionnement ou la disponibilité des données** ; les endpoints simples ou peu sollicités lisent directement MongoDB et le dashboard reste fonctionnel sans Redis.
-- Mesure obligatoire : hit/miss, latence cache vs MongoDB, taux d'erreur, sur un workload répétable ; les résultats sont rapportés même s'ils sont modestes ou négatifs.
+- Mesure obligatoire (différée à l'implémentation, D-10) : hit/miss, latence cache vs MongoDB, taux d'erreur, avec l'API et des requêtes réelles ; les résultats sont rapportés même s'ils sont modestes ou négatifs.
 - **Infrastructure :** service `nyc-mobility-redis` dans `docker-compose.dev.yml` avec l'image officielle `redis:8.8`, commande `redis-server --save "" --appendonly no` (aucune persistance AOF/RDB), **aucun volume monté** (le volume historique `redis_data` est conservé intact mais non monté), limite mémoire 512 Mo, `restart: unless-stopped`, healthcheck `redis-cli ping`, port publié sur loopback uniquement ; déployé et vérifié les 2026-12-23 et 2026-12-25 (`PONG`, `SET`/`GET`, expiration, clé absente après recréation ; `reports/evidence/mission001_docker_2026-12-25.txt`) ; **volatilité sans persistance approuvée par l'humain le 2026-12-25** ; convention projet `nyc-mobility-*`.
 - **Sécurité** : pas d'exposition publique ; mot de passe via variables d'environnement.
 
@@ -38,7 +38,7 @@ Redis est **obligatoire pour la démonstration académique** et est déployé da
 - Un service Redis est ajouté au compose Docker ; il doit être démarré, testé et mesuré (pas seulement déclaré).
 - Si le benchmark montre un bénéfice limité, le résultat doit être rapporté honnêtement ; la démonstration Redis reste obligatoire.
 - Les paramètres doivent être normalisés pour éviter des clés équivalentes multiples.
-- TTL et politique d'invalidation à figer (D-10).
+- TTL initial 300 s et clé avec `run_id` actif décidés (D-10) ; benchmark à exécuter avec l'API réelle.
 - L'image officielle `redis:8.8` est présente localement, déployée et vérifiée les 2026-12-23 et 2026-12-25 ; aucun tirage supplémentaire n'est nécessaire. La volatilité est assumée : Redis est un cache dérivable de MongoDB.
 
 ## Alternatives
@@ -49,4 +49,4 @@ Redis est **obligatoire pour la démonstration académique** et est déployé da
 
 ## Questions ouvertes
 
-D-10 (TTL, invalidation, benchmark ; rôle, déploiement Docker et volatilité décidés), D-09 (framework API), D-15 (authentification Redis en local).
+**Aucune décision ouverte D-09/D-10/D-15** (closes le 2026-12-29). Conditions résiduelles : implémenter cache-aside/fallback dans l'API FastAPI, mesurer hit/miss/latence avec des requêtes réelles, appliquer la sécurité locale D-15.

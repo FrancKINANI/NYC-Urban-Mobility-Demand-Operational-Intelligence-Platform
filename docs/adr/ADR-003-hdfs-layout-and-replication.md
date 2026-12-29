@@ -1,8 +1,8 @@
 # ADR-003 — Organisation HDFS, persistance Docker et réplication
 
-- **Status:** Proposed
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, convention de nommage projet ; révisé le 2026-12-25 : volumes en place et vérifiés, garde de non-formatage du NameNode, sauvegarde documentée)
-- **Décisions liées :** D-01 (2025 uniquement, tranchée), D-02 (Docker retenu), D-04 (dimensionnement), D-13 (format d'échange)
+- **Status:** Accepted (2026-12-29, Mission 008-A — D-04 deux configurations explicites, D-13 lecture directe Parquet) ; conditions résiduelles : politique RF documentée et mesures des couches dérivées
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, convention de nommage projet ; révisé le 2026-12-25 : volumes en place et vérifiés, garde de non-formatage du NameNode, sauvegarde documentée ; révisé le 2026-12-29 : D-04/D-13 retenues, Mission 008-A)
+- **Décisions liées :** D-01 (2025 uniquement, tranchée ; D-16), D-02 (Docker Compose retenu), D-04 (deux configurations explicites), D-13 (lecture directe Parquet, pas de conversion de production)
 
 ## Contexte
 
@@ -10,9 +10,9 @@ Les fichiers bruts, intermédiaires, nettoyés, features, agrégats, quarantaine
 
 Mesures du périmètre actif 2025 (D-01 tranchée) : **12 fichiers**, **0,83 GB compressés** (829 973 299 octets), **1,29 GB non compressés** (1 292 228 587 octets, chunks Parquet), **56,4–74,2 MiB par fichier** (59,2–77,8 Mo), **48 722 602 lignes** ; couches dérivées non mesurées. Contexte étendu différé 2022–2025 (48 fichiers, 2,77 GB compressés) : hors périmètre actif.
 
-## Décision proposée
+## Décision
 
-Adopter des zones logiques versionnées dans HDFS :
+**D-04 et D-13 retenues le 2026-12-29.** Adopter des zones logiques versionnées dans HDFS :
 
 | Couche | Chemin proposé | Contenu | Format |
 |---|---|---|---|
@@ -20,9 +20,9 @@ Adopter des zones logiques versionnées dans HDFS :
 | Reference | `/data/nyc_mobility/reference/taxi_zone_lookup/` | Lookup CSV | CSV versionné |
 | Staging | `/data/nyc_mobility/staging/yellow_taxi/` | Schéma harmonisé, types normalisés | Parquet |
 | Clean | `/data/nyc_mobility/clean/yellow_taxi/` | Lignes valides + features + flags | Parquet |
-| Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs + provenance | Parquet ou JSONL (D-13) |
-| Exchange | `/data/nyc_mobility/features/exchange/` | Lignes texte pour Hadoop Streaming (converties depuis Parquet) ; inutile si l'Option A Java native est retenue (D-03/D-13) | JSONL/TSV (D-13) |
-| Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/` | Agrégats par run | JSONL/TSV puis publication |
+| Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs + provenance | Parquet recommandé (JSONL possible ; format non figé par D-13, qui porte sur l'échange Streaming) |
+| Exchange | `/data/nyc_mobility/features/exchange/` | **Non utilisé dans le MVP** (lecture directe Parquet, D-13) ; TSV seulement en repli historique si Hadoop Streaming était imposé | Non produit en production |
+| Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/{run_id}/<collection>/` | Agrégats par run | Sorties structurées/documentées compatibles validation/publication Python (JSONL possible, D-13) |
 | Runs | `/data/nyc_mobility/runs/{run_id}/` | Manifest, paramètres, métriques | JSON |
 
 Principes de persistance et de séparation :
@@ -32,12 +32,12 @@ Principes de persistance et de séparation :
 - **Stratégie de sauvegarde/reconstruction** : les sources brutes restent rejouables depuis TLC (URLs et hashes dans le manifest) ; les couches dérivées (`staging`, `clean`, `quarantine`, `exchange`, `aggregates`) peuvent être reconstruites depuis `raw` + code + configuration. Procédure de sauvegarde/restauration des volumes documentée dans `docs/12-docker-environment.md` §3.6 ; sauvegarde tar en lecture seule de `hadoop_namenode` vérifiée le 2026-12-25, restauration non exécutée. La perte du NameNode sans sauvegarde nécessite un reformatage.
 - **Immuabilité** : `raw/` n'est jamais modifié ; toute transformation écrit une nouvelle couche/version.
 
-**Ne pas fixer** block size, replication factor ni nombre de nœuds avant l'inventaire des ressources Docker et l'analyse des volumes réels (D-04). Calculs indicatifs seulement (2025) :
-- 128 MiB ou 256 MiB : **12 blocs** si chaque fichier mensuel est stocké séparément (chaque fichier < 128 MiB ; aucun > 128 MiB) ;
-- 64 MiB : **20 blocs** (8 fichiers > 64 MiB) ;
-- stockage brut seul : RF=2 → **1,66 GB** ; RF=3 → **2,49 GB** (hors couches dérivées et overhead).
-
-La configuration de l'image (`RF=1`, `128 MiB`, mono-nœud) est une configuration de **développement** ; elle ne démontre pas une tolérance aux pannes et ne constitue pas la décision D-04.
+**D-04 (2026-12-29) : deux configurations explicites, à ne pas confondre.**
+- **Configuration métier/dev** : `dfs.blocksize=128 MiB`, facteur de réplication adapté à l'environnement selon une politique documentée (RF=1 sur l'hôte unique de développement ; toute valeur supérieure exigerait des DataNodes réels). Sur les 12 fichiers 2025 (chacun < 128 MiB), 128 MiB donne **12 blocs** indicatifs si chaque fichier est stocké séparément.
+- **Configuration labo B** : `dfs.blocksize=1 MiB`, RF=2 sur 2 DataNodes, réservée à un **petit corpus synthétique** (validée puis arrêtée en Mission 008) ; elle ne remplace pas la configuration métier.
+- **Distinctions** : block size ≠ input splits ≠ nombre de mappers/reducers. Le nombre de mappers dépend des splits (et de la configuration Parquet), pas directement du block size ; reducers fixés par mesure.
+- **Stockage indicatif** (2025, brut seul) : RF=2 → **1,66 GB** ; RF=3 → **2,49 GB** (hors couches dérivées et overhead).
+- Une seule machine ne démontre **pas** une tolérance aux pannes physiques ; ne pas la présenter comme telle. Les couches dérivées restent à mesurer (condition résiduelle D-04).
 
 ## Justification
 
@@ -49,9 +49,9 @@ La configuration de l'image (`RF=1`, `128 MiB`, mono-nœud) est une configuratio
 ## Conséquences
 
 - Les chemins et conventions de nommage deviennent des contrats de données.
-- Le dimensionnement définitif devra être refait après mesure des couches dérivées et des ressources Docker.
-- La conversion Parquet→échange ajoute une couche de stockage à mesurer : la Mission 002 (2026-12-25) a mesuré sur 100 000 lignes un texte 6,03× (CSV), 6,10× (TSV) ou 23,31× (JSONL) le Parquet ; l'Option A Java native validée par PoC supprimerait cette couche si elle est adoptée (D-03/D-13 ouvertes).
-- Les formats de `quarantine/` et `features/exchange/` restent à confirmer (D-13).
+- Les mesures des couches dérivées complètes restent une condition résiduelle D-04 ; la politique RF par environnement doit être documentée avant tout déploiement.
+- **D-13 (2026-12-29) : pas de conversion Parquet→texte de production** ; la lecture directe Parquet en Java MapReduce supprime la couche `exchange/`. L'étude historique Mission 002 a mesuré sur 100 000 lignes un texte 6,03× (CSV), 6,10× (TSV) ou 23,31× (JSONL) le Parquet ; elle ne vaut que pour le repli Streaming.
+- Le format de `quarantine/` reste à préciser (recommandé Parquet) ; celui de `features/exchange/` n'est plus requis dans le MVP.
 - Un éventuel répertoire `validation/wordcount/` peut héberger le corpus texte et la sortie du job pilote WordCount Java (validation technique, hors couches analytiques).
 - Une sauvegarde/restauration des volumes et un test de redémarrage sont requis avant toute démo.
 
@@ -63,4 +63,4 @@ La configuration de l'image (`RF=1`, `128 MiB`, mono-nœud) est une configuratio
 
 ## Questions ouvertes
 
-D-04 (block size/RF/nœuds), D-13 (format d'échange et quarantaine), D-02 (vérification effective du déploiement Docker).
+**Aucune décision ouverte D-04/D-13/D-02** (closes le 2026-12-29). Conditions résiduelles : documenter la politique RF par environnement, mesurer les couches dérivées complètes (D-04), préciser le format de quarantaine ; une contrainte académique confirmée imposant Hadoop Streaming rouvrirait D-03/D-13 par escalade documentée.

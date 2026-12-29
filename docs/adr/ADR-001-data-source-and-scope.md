@@ -1,8 +1,8 @@
 # ADR-001 — Source, périmètre et période des données
 
-- **Status:** Accepted (décision D-01 tranchée le 2026-12-22 : périmètre **2025 uniquement**, 2022–2024 différés)
-- **Date:** 2026-12-15 (révisé le 2026-12-22)
-- **Décision liée :** D-01
+- **Status:** Accepted (décision D-01 tranchée le 2026-12-22 : périmètre **2025 uniquement**, 2022–2024 différés ; confirmée par D-16 le 2026-12-29 : Yellow Taxi 2025 conservé, non rouvert sans justification explicite)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 ; révisé le 2026-12-29 : D-16 confirmée, Mission 008-A)
+- **Décision liée :** D-01, D-16
 
 ## Contexte
 
@@ -18,7 +18,7 @@ Utiliser **NYC TLC Yellow Taxi Trip Records** comme source primaire, pour la seu
 - **48 722 602 lignes** mesurées, **829 973 299 octets compressés (0,83 GB)**, **1 292 228 587 octets non compressés** ;
 - **une seule variante de schéma** sur 2025 : variante C (20 colonnes, avec `cbd_congestion_fee`) ;
 - **2022–2024 (36 fichiers) : différés**, hors périmètre de travail actuel. Leur traitement éventuel ultérieur nécessitera l'harmonisation des variantes A/B (schéma canonique déjà défini, ADR-005) et une mise à jour du `dataset_version`.
-- **2026 et autres types de taxi : hors périmètre** (D-16).
+- **2022–2024, 2026 et autres types de taxi : hors périmètre MVP** (D-16 ; D-16 confirmée le 2026-12-29 : Yellow Taxi 2025 conservé, non rouvert sans justification explicite).
 
 Le `dataset_version` initial est `yellow_2025_v001`.
 
@@ -46,4 +46,4 @@ Le `dataset_version` initial est `yellow_2025_v001`.
 
 ## Questions ouvertes
 
-D-16 (extension 2026 / autres taxis, hors périmètre initial). D-01 est tranchée. L'environnement est tranché séparément (D-02 : Docker, ADR-009).
+Aucune décision ouverte sur ce périmètre : D-01 et D-16 sont tranchées (2026-12-29). Une extension à 2022–2024, 2026 ou d'autres types de taxi exigerait une justification explicite, une révision de cette ADR et un nouveau `dataset_version`. L'environnement est tranché séparément (D-02 : Docker Compose, ADR-009).

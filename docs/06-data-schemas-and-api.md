@@ -1,6 +1,6 @@
 # Schémas de données, clés Redis et contrat API
 
-Ce document définit les schémas cibles **proposés**. Les index, la TTL Redis et les frameworks API/dashboard restent à valider (D-08, D-10, D-09). Le rôle de MongoDB comme source de vérité analytique, la publication idempotente/versionnée depuis HDFS et le comportement Redis/API (cache-aside, fallback si Redis indisponible) sont détaillés dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) §4.E–4.F et §9 (Mission 003, conception seule, sans décision nouvelle). **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache volatile sans persistance (`redis:8.8`, `nyc-mobility-redis`) ; il n'est pas la source de vérité et le fonctionnement des requêtes ne doit pas en dépendre (fallback MongoDB à implémenter avec l'API).
+Ce document définit les schémas et contrats **décidés** par D-06, D-07, D-08, D-09, D-10, D-11, D-12 (Mission 008-A, 2026-12-29) — **non encore implémentés** (collections/index, API, cache et prévision restent à coder ; conditions résiduelles : `explain("executionStats")` D-08 et benchmark Redis réel D-10). Les schémas de documents et clés logiques sont alignés sur les contrats existants sans champ inventé. Le rôle de MongoDB comme source de vérité analytique, la publication idempotente/versionnée depuis HDFS et le comportement Redis/API (cache-aside, fallback si Redis indisponible) sont détaillés dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) §4.E–4.F et §9. **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache volatile sans persistance (`redis:8.8`, `nyc-mobility-redis`) ; il n'est pas la source de vérité et le fonctionnement des requêtes ne doit pas en dépendre (fallback MongoDB à implémenter avec l'API). **Frameworks décidés (D-09)** : API **FastAPI**, dashboard **React/TypeScript + Recharts**, **Streamlit exclu**. **Sécurité locale décidée (D-15)** : MVP sans auth, API/frontend sur `127.0.0.1`, MongoDB/Redis non exposés, CORS limité, aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin.
 
 Schémas Archify associés :
 - Modèle documentaire MongoDB : [SVG](../diagrams/mongodb-collections.svg) · source JSON versionnée [`diagrams/sources/mongodb-collections.candidate.json`](../diagrams/sources/mongodb-collections.candidate.json) · HTML interactif local dans `.archify/` (ignoré par Git)
@@ -17,7 +17,7 @@ Schémas Archify associés :
 - Une collection = un grain analytique clair.
 - Chaque document analytique porte `run_id` et `dataset_version`.
 - Les documents sont publiés par upsert idempotent sur une clé logique.
-- Les champs temporels sont typés conceptuellement `datetime` dans les schémas et sérialisés en chaînes ISO 8601 en heure locale sans offset (ex. `2025-01-01T08:00:00`) accompagnées du champ `timezone` (`America/New_York`), de manière cohérente entre MongoDB, l'API et le format d'échange ; la politique de fuseau/DST reste à confirmer (D-06).
+- Les champs temporels sont typés conceptuellement `datetime` dans les schémas et sérialisés en chaînes ISO 8601 en **heure locale sans offset** (ex. `2025-01-01T08:00:00`) accompagnées du champ `timezone` (`America/New_York`), de manière cohérente entre MongoDB et l'API. **D-06 (2026-12-29)** : timestamps naïfs conservés tels quels, buckets horaires en heure locale, les deux occurrences de l'heure répétée d'hiver (fall-back) sont **fusionnées dans le même bucket mural** ; limite documentée, aucune reconstruction d'instant UTC exact.
 - Ne pas dupliquer les lignes brutes dans MongoDB sans besoin démontré.
 
 ### 1.2 Collections
@@ -95,7 +95,7 @@ Schémas Archify associés :
 }
 ```
 
-> `median_duration_min` est `null` tant que le calcul exact n'est pas retenu/implémenté (D-07). Ne pas publier une médiane approximative sans l'indiquer explicitement.
+> **D-07 (2026-12-29)** : `median_duration_min` vaut **`null` dans le MVP** ; ne jamais publier de médiane approximative. Grain décidé : heure × zone de pickup. Les sommes et comptages sont publiés ; les moyennes se recalculent par `somme / comptage`, jamais par moyenne de moyennes.
 
 #### `od_flows`
 
@@ -127,9 +127,11 @@ Schémas Archify associés :
 }
 ```
 
-### 1.3 Index proposés (à valider par `explain`)
+### 1.3 Index décidés (D-08 — à créer puis valider par `explain("executionStats")`)
 
-| Collection | Index candidat | Usage |
+**D-08 (2026-12-29)** : collections et clés logiques alignées sur les contrats existants, sans inventer de champ ; index ciblés ci-dessous puis validation par `explain("executionStats")` sur les requêtes réelles après implémentation. Les index restent « candidats » au sens où leur validation d'exécution est une condition résiduelle.
+
+| Collection | Index ciblé | Usage |
 |---|---|---|
 | `demand_hourly_zone` | `{dataset_version: 1, pickup_location_id: 1, hour_start: 1}` unique | filtre zone + période |
 | `demand_hourly_zone` | `{dataset_version: 1, hour_start: 1}` | agrégation toutes zones |
@@ -144,17 +146,19 @@ Schémas Archify associés :
 
 ### 2.1 Pattern de clé
 
+**D-10 (2026-12-29)** : clé versionnée par le dataset, le **run actif**, l'endpoint et les paramètres normalisés :
+
 ```text
-nyc-mob:{dataset_version}:{endpoint}:{paramètres_normalisés}
+nyc-mob:{dataset_version}:{run_id}:{endpoint}:{paramètres_normalisés}
 ```
 
 Exemples :
 
 ```text
-nyc-mob:yellow_2025_v001:demand:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
-nyc-mob:yellow_2025_v001:performance:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
-nyc-mob:yellow_2025_v001:overview:borough=manhattan:from=2025-01-01:to=2025-01-31
-nyc-mob:yellow_2025_v001:forecast:from=2025-02-01:model_version=model_v1:to=2025-02-07:zone_id=161
+nyc-mob:yellow_2025_v001:run_20261215_001:demand:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
+nyc-mob:yellow_2025_v001:run_20261215_001:performance:from=2025-01-01:granularity=hour:to=2025-01-07:zone_id=161
+nyc-mob:yellow_2025_v001:run_20261215_001:overview:borough=manhattan:from=2025-01-01:to=2025-01-31
+nyc-mob:yellow_2025_v001:run_forecast_001:forecast:from=2025-02-01:model_version=model_v1:to=2025-02-07:zone_id=161
 ```
 
 Règles de construction (identiques à `contracts/redis-cache.md`) : `endpoint` = segment final de l'URL (`overview`, `demand`, `performance`, `od-flows`, `forecast`, `zones`) ; granularité paramètre `granularity=hour|day` ; valeurs par défaut appliquées puis paramètres triés alphabétiquement ; chaînes en minuscules ; identifiants sans zéros superflus.
@@ -173,16 +177,18 @@ Valeur JSON contenant la réponse API et des métadonnées :
 
 ### 2.3 Règles
 
-- **TTL :** configurable ; valeur de départ proposée à évaluer (ex. 300 s) mais **non décidée** (D-10).
-- **Invalidation :** un nouveau `dataset_version` produit de nouvelles clés ; les anciennes expirent par TTL ou sont supprimées explicitement lors de la publication (à choisir). Un même `dataset_version` republié avec un nouveau `run_id` impose de supprimer/invalider les clés existantes à la publication ou d'inclure le `run_id` actif dans le namespace (mécanisme à trancher avec D-10).
+- **TTL :** **D-10 (2026-12-29)** : TTL initial **300 s**, configurable ; benchmark différé avec l'API et des requêtes réelles.
+- **Invalidation :** un nouveau `dataset_version` ou un nouveau `run_id` actif (clé incluant le `run_id`) produit de nouvelles clés ; les anciennes expirent par TTL ou peuvent être supprimées à la publication. Ne jamais servir une clé d'un autre dataset/run.
 - **Isolation :** les paramètres sont normalisés (tri, format de dates, minuscules) avant construction de la clé.
-- **Fallback :** si Redis est indisponible, l'API lit MongoDB et retourne `cached: false` ; ne pas faire échouer la requête.
-- **Métriques :** exposer/mesurer `cache_hit`, `cache_miss`, latence cache vs MongoDB, taux d'erreur Redis.
+- **Fallback :** si Redis est indisponible, l'API lit MongoDB et retourne `cached: false` ; ne pas faire échouer la requête (à implémenter/tester).
+- **Métriques :** exposer/mesurer `cache_hit`, `cache_miss`, latence cache vs MongoDB, taux d'erreur Redis ; benchmark avec l'API et des requêtes réelles (condition résiduelle D-10).
 - **Distinction obligatoire :** Redis est requis pour la démonstration (exigence du professeur) mais non requis pour le fonctionnement ou la disponibilité des données ; les endpoints simples ou peu sollicités lisent directement MongoDB et le dashboard reste fonctionnel sans Redis.
-- **Déploiement :** Redis est déployé dans Docker ; aucune image Redis locale n'a été trouvée le 2026-12-15, l'image officielle sera tirée dans le compose (tag à définir, D-10).
-- **Sécurité :** Redis non exposé publiquement ; mot de passe via variables d'environnement.
+- **Déploiement :** Redis est déployé dans Docker (`redis:8.8`, `nyc-mobility-redis`, cache volatile sans persistance AOF/RDB) ; image et conteneur vérifiés.
+- **Sécurité (D-15) :** Redis non exposé publiquement ; mot de passe via variables d'environnement ; MVP local sans auth sur `127.0.0.1`.
 
-## 3. Contrat API proposé
+## 3. Contrat API (FastAPI, D-09)
+
+**D-09 (2026-12-29)** : API **FastAPI**, dashboard **React/TypeScript + Recharts**, **Streamlit exclu**. **D-15** : MVP local sans auth, API/frontend liés à `127.0.0.1`, MongoDB/Redis non exposés, CORS limité, aucun endpoint navigateur de lancement arbitraire de jobs Hadoop ou de commandes admin ; revoir avant tout déploiement partagé/public.
 
 ### 3.1 Enveloppe commune
 
@@ -227,7 +233,14 @@ Valeur JSON contenant la réponse API et des métadonnées :
 - Réponses d'erreur : JSON structuré `{error: {code, message, details}}` ; codes 400 (validation), 404 (ressource/zone inexistante), 503 (backend MongoDB indisponible). Une indisponibilité de Redis seule ne produit pas 503 (fallback MongoDB, `cached=false`).
 - Aucun paramètre n'est interpolé directement dans une requête sans validation/typage.
 
-### 3.4 Exemple de réponse demand
+### 3.4 Règle de variation périodique (D-12)
+
+- **D-12 (2026-12-29)** : la période de référence est la **période précédente de même durée**.
+- Si la référence est nulle, la variation vaut `null` (aucune division par zéro, aucun pourcentage inventé).
+- Si le volume de référence est **< 20 pickups**, masquer le pourcentage de variation et **conserver les valeurs absolues** ; le seuil 20 est la règle initiale d'affichage (configurable).
+- La règle s'applique dans l'API et le dashboard ; elle reste à implémenter/tester.
+
+### 3.5 Exemple de réponse demand
 
 ```json
 {
@@ -247,11 +260,13 @@ Valeur JSON contenant la réponse API et des métadonnées :
 }
 ```
 
-## 4. Modèle de prévision (contrat de données)
+## 4. Modèle de prévision (contrat de données, D-11 décidée)
 
-- Grain : `target_hour` × `pickup_location_id`.
+- Grain : `target_hour` × `pickup_location_id` ; **horizon 24 h** (prévision horaire des pickups par zone, D-11).
 - Cible : `predicted_pickups` (float >= 0).
-- Séparation temporelle stricte : train < validation < test ; aucune donnée future dans les features.
-- Baseline naïve évaluée avant le modèle candidat (D-11).
+- **Analyse préalable** : construire et inspecter les séries, mesurer trous et saisonnalités.
+- **Baselines comparées** : baseline naïve (même heure le jour précédent, t-24 h) et baseline saisonnière (même heure la semaine précédente, t-168 h).
+- Séparation temporelle chronologique stricte : train < validation < test ; aucune séparation aléatoire ; aucune donnée future dans les features (anti-leakage).
+- **Modèle complexe retenu seulement s'il est justifié** par l'évaluation par rapport aux baselines (D-11).
 - Les prévisions publiées portent `model_version`, `run_id`, `dataset_version`, et la période d'entraînement dans les métadonnées du run.
 - Les limites d'interprétation sont exposées dans l'API/dashboard : prévision de pickups observés, pas de demande totale.

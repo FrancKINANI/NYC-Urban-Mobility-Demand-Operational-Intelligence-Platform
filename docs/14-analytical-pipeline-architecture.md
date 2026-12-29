@@ -2,9 +2,10 @@
 
 **Date :** 2026-12-25
 **Mission :** Mission 003 — étude et conception de l'architecture complète du pipeline analytique Hadoop (mise à jour Mission 004 : étape A réalisée ; mise à jour Mission 005 : socle B par lots réalisé sans règles de production)
-**Statut :** **conception proposée, non implémentée et non exécutée pour les étapes B (production) à F** ; **mise à jour Mission 004 (2026-12-25) : l'étape A (ingestion HDFS) est désormais implémentée, exécutée et vérifiée — 12 fichiers Parquet 2025 + Taxi Zone Lookup chargés dans HDFS, SHA-256 source = HDFS, manifeste `SUCCEEDED` vérifié indépendamment (`docs/reviews/mission004-hdfs-ingestion-report.md`, preuves `reports/evidence/mission004_hdfs_ingestion_2025.txt`) ; le job pilote WordCount Java (T019a) est compilé et exécuté avec succès sur YARN/HDFS. Mise à jour Mission 005 (2026-12-28) : socle B par lots (`src/quality/`) implémenté et testé sur fixtures et échantillon HDFS borné de 100 000 lignes (harmonisation variante C 25 colonnes, profilage, réconciliation mécanique, partition pilotée par masques, fixtures, 18 tests), 5 répertoires HDFS dérivés créés et vides — sans règles qualité de production (D-05/D-06/D-14), sans écriture HDFS `staging/`/`clean/`/`quarantine/`, sans features, sans `trip_id` et sans manifeste de préparation (`docs/reviews/mission005-batch-quality-report.md`, preuves `reports/evidence/mission005_batch_quality_2026-12-28.txt`).** Aucun pipeline de production, aucun job analytique, aucun traitement complet des 48 722 602 lignes 2025, aucune analyse métier, aucune API et aucun dashboard n'ont été développés ou lancés. Les recommandations de ce document restent **soumises à validation humaine** ; les décisions **D-03 à D-15 restent ouvertes** (D-10 n'étant tranchée que partiellement, pour le rôle et la volatilité de Redis) et aucune n'est modifiée.
-**Mise à jour Mission 005 — volet cluster multi-nœuds (2026-12-28) :** l'étude et la conception d'un laboratoire Hadoop multi-conteneurs avec Docker (audit de l'existant, topologies A/B/C, HDFS/YARN, budget RAM/CPU, architecture Compose isolée, programme d'expérimentation E1–E10, limites de la simulation) sont dans `docs/reviews/mission005-multinode-hadoop-study.md` ; **aucun environnement n'a été créé, l'infrastructure Docker et ce pipeline restent inchangés, D-04 reste ouverte et aucune décision n'est modifiée.**
-**Périmètre actif :** Yellow Taxi **2025 uniquement** (D-01 tranchée) — 12 fichiers Parquet, 48 722 602 lignes, 829 973 299 octets compressés, 1 292 228 587 octets non compressés, variante C (20 colonnes) ; 2022–2024 différé.
+**Statut :** **architecture décidée (D-01 à D-16, 2026-12-29) ; étapes B (production) à F non implémentées et non exécutées** ; **mise à jour Mission 004 (2026-12-25) : l'étape A (ingestion HDFS) est désormais implémentée, exécutée et vérifiée — 12 fichiers Parquet 2025 + Taxi Zone Lookup chargés dans HDFS, SHA-256 source = HDFS, manifeste `SUCCEEDED` vérifié indépendamment (`docs/reviews/mission004-hdfs-ingestion-report.md`, preuves `reports/evidence/mission004_hdfs_ingestion_2025.txt`) ; le job pilote WordCount Java (T019a) est compilé et exécuté avec succès sur YARN/HDFS. Mise à jour Mission 005 (2026-12-28) : socle B par lots (`src/quality/`) implémenté et testé sur fixtures et échantillon HDFS borné de 100 000 lignes (harmonisation variante C 25 colonnes, profilage, réconciliation mécanique, partition pilotée par masques, fixtures, 18 tests), 5 répertoires HDFS dérivés créés et vides — sans règles qualité de production (D-05/D-06/D-14), sans écriture HDFS `staging/`/`clean/`/`quarantine/`, sans features, sans `trip_id` et sans manifeste de préparation (`docs/reviews/mission005-batch-quality-report.md`, preuves `reports/evidence/mission005_batch_quality_2026-12-28.txt`).** Aucun pipeline de production, aucun job analytique, aucun traitement complet des 48 722 602 lignes 2025, aucune analyse métier, aucune API et aucun dashboard n'ont été développés ou lancés. Les recommandations de ce document sont reprises comme décisions lorsqu'elles correspondent à D-01..D-16 (mise à jour Mission 008-A, 2026-12-29) ; les décisions D-03 à D-15 ne sont plus ouvertes, mais leur mise en œuvre reste à réaliser (conditions résiduelles : vérification académique D-03, mesures D-04, `explain` D-08, benchmark Redis D-10, règles D-05/D-06/D-14 à coder).
+**Mise à jour Mission 005 — volet cluster multi-nœuds (2026-12-28) :** l'étude et la conception d'un laboratoire Hadoop multi-conteneurs avec Docker (audit de l'existant, topologies A/B/C, HDFS/YARN, budget RAM/CPU, architecture Compose isolée, programme d'expérimentation E1–E10, limites de la simulation) sont dans `docs/reviews/mission005-multinode-hadoop-study.md` ; cluster labo B ensuite validé puis arrêté (Mission 008, 2026-12-28).
+**Mise à jour Mission 008-A — clôture des décisions (2026-12-29) :** les décisions **D-01 à D-16 sont décidées par le propriétaire** et enregistrées dans `docs/10-open-decisions-and-risks.md`. Pour ce document : **D-03/D-13 retiennent l'Option A Java MapReduce natif avec lecture directe Parquet** (Job A Demande+Performance, Job B OD ; nombre de tâches non figé ; **condition académique résiduelle : vérifier les exigences effectives du professeur**), **D-04** fixe deux configurations explicites (métier/dev 128 MiB + RF selon environnement ; Lab B 1 MiB petit corpus synthétique), **D-05/D-06/D-14** fixent rejet minimal/flags, fuseau `America/New_York` et provenance/hash candidat doublon, **D-07** fixe les grains heure×zone pickup et jour×OD avec `median_duration_min=null`, **D-08** fixe les six collections et index ciblés à valider par `explain("executionStats")`, **D-09** fixe FastAPI + React/TypeScript + Recharts (Streamlit exclu), **D-10** fixe cache-aside TTL 300 s avec `run_id` actif et fallback MongoDB, **D-11** fixe l'horizon 24 h et les baselines naïve/saisonnière, **D-12** fixe période précédente de même durée et seuil 20, **D-15** fixe le MVP local sans auth sur `127.0.0.1`. **Les recommandations RD/R de ce document sont donc reprises comme décisions lorsqu'elles correspondent à D-01..D-16 ; le reste (détails d'implémentation, mesures) demeure à valider/mesurer. Une décision approuvée n'est pas une fonctionnalité implémentée : les étapes B (production) à F restent non implémentées et non exécutées.**
+**Périmètre actif :** Yellow Taxi **2025 uniquement** (D-01/D-16) — 12 fichiers Parquet, 48 722 602 lignes, 829 973 299 octets compressés, 1 292 228 587 octets non compressés, variante C (20 colonnes) ; 2022–2024, 2026 et autres types de taxi hors MVP (non rouverts sans justification explicite).
 **Documents liés :** [`04-data-plan-and-contracts.md`](04-data-plan-and-contracts.md), [`05-architecture.md`](05-architecture.md), [`06-data-schemas-and-api.md`](06-data-schemas-and-api.md), [`07-implementation-plan.md`](07-implementation-plan.md), [`10-open-decisions-and-risks.md`](10-open-decisions-and-risks.md), [`12-docker-environment.md`](12-docker-environment.md), [`13-processing-and-parquet-analysis.md`](13-processing-and-parquet-analysis.md), `docs/adr/ADR-003..009`, `docs/reviews/parquet-hadoop-ingestion-study.md`, `specs/001-core-analytics/contracts/`.
 
 ---
@@ -16,26 +17,27 @@ Ce document formalise l'architecture complète du pipeline analytique Hadoop, de
 L'architecture recommandée est découpée en six étapes nommées A à F :
 
 - **A — Ingestion HDFS** : charger les 12 Parquet 2025 et le référentiel des zones sans modifier les originaux, avec contrôles de taille, de schéma, de comptage et d'empreintes, et un manifeste de run.
-- **B — Préparation et qualité** : harmoniser la variante C vers le schéma canonique, appliquer les règles qualité (encore à trancher, D-05/D-06/D-14), produire `staging/`, `clean/` et `quarantine/` avec comptages réconciliables. Le traitement se fait **par lots bornés** (fichier, row group, lots PyArrow), jamais en chargeant les 48 722 602 lignes en RAM.
-- **C — Jobs analytiques Hadoop** : produire les agrégats Demande, Performance et flux OD sur les trajets valides. Deux options restent en concurrence : **Option A** Java MapReduce lisant directement les Parquet propres (PoC validé sur YARN) ou **Option B** conversion préalable en texte TSV puis Hadoop Streaming Python. Le choix dépend de D-03/D-13 et d'une validation humaine.
+- **B — Préparation et qualité** : harmoniser la variante C vers le schéma canonique, appliquer les règles qualité décidées (D-05/D-06/D-14 : rejet minimal, flags, `America/New_York`, provenance `source_file + source_row_number`, hash candidat doublon), produire `staging/`, `clean/` et `quarantine/` avec comptages réconciliables. Le traitement se fait **par lots bornés** (fichier, row group, lots PyArrow), jamais en chargeant les 48 722 602 lignes en RAM.
+- **C — Jobs analytiques Hadoop** : produire les agrégats Demande, Performance et flux OD sur les trajets valides. **D-03/D-13 (2026-12-29) retiennent l'Option A : Java MapReduce natif lisant directement les Parquet propres** (Job A Demande+Performance clé `(hour_start, pickup_location_id)`, Job B OD clé `(period_grain, period_start, origin, destination)`). L'Option B (conversion TSV + Hadoop Streaming Python) reste une étude historique de repli, à rouvrir uniquement si le professeur impose Streaming (escalade documentée).
 - **D — Rôle de Python** : orchestrer (sans exécuter MapReduce), soumettre les jobs et suivre YARN, gérer timeouts et échecs, lire et valider les sorties HDFS, publier dans MongoDB, exécuter les analyses complémentaires et la prévision, préparer l'application. Python ne remplace pas Hadoop pour les agrégats distribués.
 - **E — Publication HDFS → MongoDB** : publier de façon idempotente et versionnée dans les collections analytiques, activer un run uniquement après validation complète, tracer les échecs et les résultats partiels, et ne jamais dépendre de Redis pour la persistance.
 - **F — Flux jusqu'au frontend** : l'API lit Redis (cache-aside) puis MongoDB ; le dashboard ne consomme que l'API et **ne déclenche jamais de MapReduce lourd** lors d'une interaction.
 
-**Recommandations principales, soumises à validation (aucune décision actée) :**
+**Décisions principales retenues (Mission 008-A, 2026-12-29) ; la mise en œuvre reste à faire :**
 
-| # | Recommandation | Décision concernée |
+| # | Décision retenue | Décision concernée |
 |---|---|---|
-| R-01 | Si Java MapReduce est accepté, retenir **Option A** pour les jobs analytiques (lecture Parquet native, aucun échange texte) et **Python/PyArrow par lots** pour B, l'orchestration, la publication et la prévision. Si Hadoop Streaming est imposé, retenir **Option B** avec TSV après `clean/` et compléter le benchmark de parsing Streaming. | D-03, D-13 |
+| R-01 | **Option A retenue** : Java MapReduce natif Parquet pour les jobs analytiques (aucun échange texte) et **Python/PyArrow par lots** pour B, l'orchestration, la publication et la prévision. L'Option B avec TSV est le repli historique si le professeur imposait Streaming (escalade documentée). | D-03, D-13 |
 | R-02 | Séparer la qualité (B) des jobs analytiques (C) : une seule définition de la validité, quarantaine motivée, réexécution indépendante et réconciliation. Les calculs propres au grain analytique (troncature horaire, période OD) restent dans les mappers. | D-03 |
-| R-03 | Conserver l'architecture candidate **Job A Demande + Performance** (même clé `(hour_start, pickup_location_id)`) et **Job B OD** (clé `(period_grain, period_start, origin, dest)`), sans figer le nombre de jobs, de classes mapper ou de tâches reducer. | D-03, D-07 |
+| R-03 | Retenir **Job A Demande + Performance** (clé `(hour_start, pickup_location_id)`) et **Job B OD** (clé `(period_grain, period_start, origin, dest)`, `period_grain=day`), sans figer le nombre de mappers/reducers. | D-03, D-07 |
 | R-04 | **Ne fixer aucun nombre de mappers/reducers** avant mesure : les splits dépendent des fichiers HDFS/Parquet et de la configuration ; les ressources YARN sont 4096 Mo et 2 vCores. Seules les mesures Mission 002 sont disponibles (1 split, pic map ~319 MiB sur 100 000 lignes). | D-03, D-04 |
 | R-05 | Orchestrer depuis Python avec un adaptateur HDFS étroit : **WebHDFS** pour les métadonnées, statuts et lectures bornées de sorties, **CLI `hdfs`/`hadoop` via le conteneur** pour le chargement en masse et la soumission des jars, sans imposer `libhdfs` dans un premier temps. Le client retenu devra être mesuré. | Choix d'implémentation détaillé en §4.D |
-| R-06 | Publier dans MongoDB par upsert idempotent après validation complète des sorties HDFS ; n'activer/en exposer un run qu'une fois `SUCCEEDED`. Un échec de job ou de publication ne doit jamais produire de résultats partiels visibles comme complets. Redis reste un cache dérivé : son indisponibilité ne bloque ni la publication ni la lecture API. | D-08, D-10 |
-| R-07 | Garder la médiane `null` tant qu'une méthode exacte dédiée n'est pas retenue (D-07) ; ne jamais publier de moyenne de moyennes ni d'approximation silencieuse. | D-07 |
+| R-06 | Publier dans MongoDB par upsert idempotent après validation complète des sorties HDFS ; n'activer/en exposer un run qu'une fois `SUCCEEDED`. Un échec de job ou de publication ne doit jamais produire de résultats partiels visibles comme complets. Redis reste un cache dérivé (D-10 : cache-aside, TTL initial 300 s, clé avec `run_id` actif, fallback MongoDB) : son indisponibilité ne bloque ni la publication ni la lecture API. | D-08, D-10 |
+| R-07 | Garder `median_duration_min = null` dans le MVP (D-07) ; ne jamais publier de moyenne de moyennes ni d'approximation silencieuse. | D-07 |
 | R-08 | Ne pas introduire Spark/Hive et ne pas modifier l'infrastructure Docker stabilisée (Mission 001) pour ce pipeline ; DuckDB reste un outil local de profilage/contrôle. | D-02, D-03 |
+| R-09 | **D-04** : deux configurations explicites — métier/dev : blocksize 128 MiB, RF selon environnement (politique documentée) ; Lab B : 1 MiB petit corpus synthétique ; block size ≠ splits ≠ reducers ; pas de tolérance aux pannes physiques sur un seul hôte. | D-04 |
 
-Ces recommandations ne tranchent pas les décisions ouvertes. En particulier, **D-03 (Streaming Python vs Java MapReduce et architecture exacte des jobs)** et **D-13 (format d'échange ou lecture native sans échange)** restent bloquantes avant la Phase 2 ; **D-05/D-06/D-14** restent bloquantes avant une préparation qualité de production.
+Ces recommandations sont alignées sur les décisions D-03/D-13 (Option A Java native), D-04 (deux configurations), D-05/D-06/D-14 (règles qualité, fuseau, provenance), D-07 (grains, médiane nulle), D-08 (collections/index), D-09 (FastAPI/React), D-10 (Redis TTL 300 s) et D-15 (sécurité locale). **La condition académique résiduelle D-03 reste à vérifier auprès du professeur, sans l'inventer** ; une contrainte incompatible impose une escalade et une nouvelle décision documentée.
 
 ---
 
@@ -56,7 +58,7 @@ Ces recommandations ne tranchent pas les décisions ouvertes. En particulier, **
 |---|---|---|
 | Hôte | 4 vCPU, 15,5 GiB RAM (16 Go annoncés), ~125 Go libres sur `/home` au 2026-12-25, pas de GPU NVIDIA | Pas d'entraînement lourd ni de parallélisme massif ; priorité à la mémoire bornée et aux traitements séquentiels par lots |
 | Processeur | Intel i7-6600U (2 cœurs physiques / 4 threads côté hôte) | Le parallélisme utile est limité ; le surcoût YARN peut dominer sur les petits volumes (observé en Mission 002) |
-| Conteneur Hadoop | `nyc-mobility-hadoop:3.5.0`, limite 8 Go, Hadoop 3.5.0, JDK 17, YARN 4096 Mo / 2 vCores, 1 NameNode + 1 DataNode + 1 NodeManager, `RF=1`, blocs 128 MiB, WebHDFS activé | Un seul nœud : lecture locale des blocs et concurrence plafonnée par YARN ; pas de tolérance aux pannes multi-nœuds |
+| Conteneur Hadoop | `nyc-mobility-hadoop:3.5.0`, limite 8 Go, Hadoop 3.5.0, JDK 17, YARN 4096 Mo / 2 vCores, 1 NameNode + 1 DataNode + 1 NodeManager, `RF=1`, blocs 128 MiB, WebHDFS activé ; **D-04 : configuration métier/dev 128 MiB + RF selon environnement (politique documentée) ; Lab B 1 MiB + RF=2 sur petit corpus synthétique** | Un seul nœud en dev : lecture locale des blocs et concurrence plafonnée par YARN ; pas de tolérance aux pannes physiques ; block size ≠ input splits ≠ nombre de reducers |
 | MongoDB | `nyc-mobility-mongodb`, limite 2 Go, cache WiredTiger 1 Go, MongoDB 8.0.38 | Stocker des agrégats, pas les 48,7 M de lignes brutes ; surveiller la taille des collections et les index |
 | Redis | `nyc-mobility-redis`, limite 512 Mo, `redis:8.8`, volatile (`--save "" --appendonly no`) | Cache dérivable uniquement ; jamais source de vérité ; fallback MongoDB obligatoire |
 | Docker | Stack de développement validée le 2026-12-25 (10 tests réels) ; pas de Maven ni jars Parquet dans l'image, pas d'accès Maven Central | Le jar Java (shaded, `parquet-hadoop 1.15.2`) est compilé hors conteneur puis copié ; toute évolution devra être testée |
@@ -80,10 +82,10 @@ Ces recommandations ne tranchent pas les décisions ouvertes. En particulier, **
 
 ### 3.1 Vue logique
 
-Le pipeline est un **batch en six étapes**, avec deux branches possibles à l'étape C selon D-03/D-13 :
+Le pipeline est un **batch en six étapes**. **D-03/D-13 (2026-12-29) retiennent une seule branche pour le MVP** :
 
-- **Branche A (recommandée si Java accepté)** : `clean/` Parquet valide → Hadoop MapReduce Java lisant directement Parquet → agrégats ;
-- **Branche B (si Hadoop Streaming Python imposé)** : `clean/` Parquet valide → conversion explicite en TSV dans `features/exchange/` → Hadoop Streaming Python → agrégats.
+- **Branche retenue (Option A)** : `clean/` Parquet valide → Hadoop MapReduce Java lisant directement Parquet (`ParquetInputFormat`) → agrégats ; aucun passage texte de production.
+- **Branche historique de repli (Option B)** : conversion explicite en TSV dans `features/exchange/` → Hadoop Streaming Python, uniquement si le professeur impose Streaming (escalade D-03, décision documentée requise).
 
 ```text
 TLC 12 Parquet 2025 + Taxi Zone Lookup (locaux, non versionnés)
@@ -95,13 +97,12 @@ TLC 12 Parquet 2025 + Taxi Zone Lookup (locaux, non versionnés)
   HDFS staging/ (harmonisé) ──► clean/ (valide + flags + features, Parquet)
         │                         └──► quarantine/ (rejeté + motifs + provenance)
         │
-        ├── Option A (Java MapReduce natif Parquet, si D-03/D-13 le permettent)
+        ├── Option A retenue (D-03/D-13) : Java MapReduce natif Parquet
         │       clean/ Parquet valide ──► Job A Demande+Performance
         │                                 Job B OD                  ──► [C] YARN/HDFS
         │
-        └── Option B (Hadoop Streaming Python + TSV, si imposé)
-                clean/ Parquet valide ──► features/exchange/ TSV (D-13 à trancher)
-                                      ──► mappers/reducers Python Streaming ──► [C] YARN/HDFS
+        └── (historique de repli, si Streaming imposé par le professeur : conversion TSV
+            ──► features/exchange/ ──► Hadoop Streaming Python)
         │
         ▼  agrégats HDFS aggregates/{dataset_version}/ + runs/{run_id}/manifest
         │
@@ -111,7 +112,7 @@ TLC 12 Parquet 2025 + Taxi Zone Lookup (locaux, non versionnés)
         │
         ├──► [D] Python prévision (lecture des agrégats validés) ──► forecast_hourly_zone
         │
-        ▼  [F] API analytique ◄──► Redis (cache-aside dérivé, TTL/invalidation D-10)
+        ▼  [F] API FastAPI (D-09) ◄──► Redis (cache-aside dérivé, TTL 300 s, clé run actif, D-10)
         │
         ▼
   Dashboard web (lecture API uniquement ; aucun job MapReduce déclenché par une interaction)
@@ -121,7 +122,7 @@ TLC 12 Parquet 2025 + Taxi Zone Lookup (locaux, non versionnés)
 
 1. **HDFS reste le stockage de référence du pipeline** : brut, harmonisé, valide, quarantaine, éventuel échange texte, agrégats et manifestes. MongoDB ne reçoit pas les lignes brutes.
 2. **Un seul chemin de vérité pour la validité** : seules les lignes `is_valid=true` de `clean/` alimentent les agrégats ; le flux d'échange (Option B) ne contient jamais de ligne invalide.
-3. **Python orchestre mais n'exécute pas Hadoop** : l'orchestrateur lance des commandes `hadoop jar` (ou Streaming selon D-03), attend la fin des applications YARN, valide les sorties et publie. Le calcul distribué reste dans les conteneurs YARN.
+3. **Python orchestre mais n'exécute pas Hadoop** : l'orchestrateur lance des commandes `hadoop jar` (Option A Java native, D-03), attend la fin des applications YARN, valide les sorties et publie. Le calcul distribué reste dans les conteneurs YARN.
 4. **La publication est une étape contrôlée** : un run n'est publiable qu'avec un manifeste complet, des compteurs cohérents et des sorties relues/validées. Les échecs restent visibles dans les journaux/manifestes et ne sont pas exposés comme résultats finaux.
 5. **Le service est séparé du batch** : l'API ne lit que MongoDB/Redis ; une interaction dashboard ne déclenche jamais un job Hadoop.
 
@@ -130,12 +131,12 @@ TLC 12 Parquet 2025 + Taxi Zone Lookup (locaux, non versionnés)
 | Mode | Déclencheur | Traitement | Publication |
 |---|---|---|---|
 | Batch d'ingestion/préparation (A, B) | Commande manuelle ou orchestrateur | Python/PyArrow par lots sur HDFS | Manifeste HDFS ; pas de MongoDB |
-| Batch analytique (C) | Orchestrateur Python après B | YARN MapReduce/Streaming | Agrégats HDFS |
+| Batch analytique (C) | Orchestrateur Python après B | YARN MapReduce Java natif Parquet (Option A, D-03/D-13) | Agrégats HDFS |
 | Publication (E) | Orchestrateur Python après C et contrôles | Lecture HDFS par lots + upserts MongoDB | Collections MongoDB versionnées |
 | Prévision | Orchestrateur Python après agrégats validés | Python (séries, baseline, modèle candidat) | `forecast_hourly_zone` |
 | Service (F) | Requêtes API/dashboard | Redis/MongoDB uniquement | Aucun job lourd |
 
-Le découpage exact des jobs (deux jobs séparés, job composite à clés préfixées, nombre de tâches) reste **D-03 ouverte** ; le choix Option A/B reste **D-13/D-03 ouvert**. La suite du document décrit les étapes sans transformer ces recommandations en décisions.
+Le découpage est **décidé (D-03)** : Job A Demande+Performance et Job B OD, nombre de mappers/reducers non figé (dimensionnement mesuré) ; **D-13** retient la lecture directe Parquet Java. La condition académique D-03 reste à vérifier (exigences réelles du professeur). La suite du document décrit les étapes ; les mentions historiques d'options ouvertes sont conservées comme contexte de conception mais ne sont plus des décisions en attente.
 
 ---
 
@@ -175,7 +176,7 @@ Le découpage exact des jobs (deux jobs séparés, job composite à clés préfi
 
 **Mise à jour Mission 004 (2026-12-25) — étape A réalisée :** l'ingestion a été implémentée dans `src/ingestion/` et exécutée sur les 12 fichiers + le lookup. Résultats mesurés : `run_20261225T225052Z_3b7f14` `SUCCEEDED`, durée totale 424,52 s, transferts `docker cp` + `hdfs dfs -put` 84,22 s (débit moyen 9,85 Mo/s, min 7,40 / max 13,54 Mo/s), vérification HDFS avant publication 93,52 s, renommages 68,22 s, pic RSS Python 57,72 MiB ; HDFS utilisé +836 515 519 o (~797,8 MiB), 12 fichiers `raw/` + lookup, 48 722 602 lignes, 829 973 299 octets, manifeste `runs/run_20261225T225052Z_3b7f14/ingestion_manifest.json` ; vérification indépendante `verify_hdfs.py` : 110,61 s, 31 checks PASS ; seconde exécution `ALREADY_INGESTED` (89,82 s, 0 transfert, mtimes HDFS inchangés) ; conflit dans `raw/` refusé (`OverwriteConflictError`). Détails : `docs/reviews/mission004-hdfs-ingestion-report.md`, preuves `reports/evidence/mission004_hdfs_ingestion_2025.txt`. Limites restantes : voir rapport §6/§8 (démarrage JVM par commande CLI, pas de persistance après recréation retestée dans cette mission).
 
-**Mise à jour Mission 005 (2026-12-28) — socle B par lots, sans règles de production :** `src/quality/` implémente l'harmonisation variante C → `canonical_v1` (20 champs canoniques nullables + 5 champs de provenance = 25 colonnes, `source_row_number` base 0), le profilage incrémental par lots (nulls, bornes, zones 264/265), la lecture/écriture bornée PyArrow (ZSTD), le téléchargement HDFS avec suppression systématique, la mécanique de partition/réconciliation pilotée par masques explicites (`raw_rows = valid_rows + rejected_rows`), une CLI d'échantillon borné (`--max-rows` obligatoire en HDFS) et la création idempotente des 5 répertoires HDFS dérivés (vides). Fixtures déterministes 12 lignes / 2 row groups et 18 tests unitaires (`18 passed`) ; échantillon HDFS borné 100 000 lignes / 2 lots (100 000 lues = 100 000 écrites localement, mur 4,411 s, pic RSS 144,07 MiB). **Aucun traitement B de production** : pas de règles D-05/D-06/D-14, pas de `trip_id`/features, pas d'écriture HDFS `staging/`/`clean/`/`quarantine/`, pas de manifeste `preparation_manifest.json`, pas de mesure des couches dérivées complètes (D-04 reste ouverte). Détails : `docs/reviews/mission005-batch-quality-report.md`, preuves `reports/evidence/mission005_batch_quality_2026-12-28.txt` (+ 3 JSON).
+**Mise à jour Mission 005 (2026-12-28) — socle B par lots, sans règles de production :** `src/quality/` implémente l'harmonisation variante C → `canonical_v1` (20 champs canoniques nullables + 5 champs de provenance = 25 colonnes, `source_row_number` base 0), le profilage incrémental par lots (nulls, bornes, zones 264/265), la lecture/écriture bornée PyArrow (ZSTD), le téléchargement HDFS avec suppression systématique, la mécanique de partition/réconciliation pilotée par masques explicites (`raw_rows = valid_rows + rejected_rows`), une CLI d'échantillon borné (`--max-rows` obligatoire en HDFS) et la création idempotente des 5 répertoires HDFS dérivés (vides). Fixtures déterministes 12 lignes / 2 row groups et 18 tests unitaires (`18 passed`) ; échantillon HDFS borné 100 000 lignes / 2 lots (100 000 lues = 100 000 écrites localement, mur 4,411 s, pic RSS 144,07 MiB). **Aucun traitement B de production** : pas de règles D-05/D-06/D-14, pas de `trip_id`/features, pas d'écriture HDFS `staging/`/`clean/`/`quarantine/`, pas de manifeste `preparation_manifest.json`, pas de mesure des couches dérivées complètes (D-04 décidée le 2026-12-29 : deux configurations explicites, mesures restant à faire). Détails : `docs/reviews/mission005-batch-quality-report.md`, preuves `reports/evidence/mission005_batch_quality_2026-12-28.txt` (+ 3 JSON).
 
 ---
 
@@ -193,9 +194,9 @@ Le découpage exact des jobs (deux jobs séparés, job composite à clés préfi
 | Mémoire | Bornée par split/row group et mémoire conteneur JVM ; mesurée ~319 MiB pour 1 map sur 100 000 lignes (PoC lecture seule) | Bornée si un seul fichier/row group/lot est traité à la fois et si les sorties sont écrites en continu ; **non mesurée** à l'échelle 2025 |
 | Complexité | Build Maven hors image, jar shaded, code Java, schéma/évolutions plus rigides | Pipeline Python plus direct pour la qualité, les flags, les tests et la prévision ; risque de boucles ligne à ligne lentes si mal implémenté (préférer PyArrow/Arrow compute par lots) |
 | Cohérence avec l'architecture | Intègre la préparation dans Hadoop/YARN | Cohérente avec le rôle Python d'orchestration/qualité et avec la préparation des formats (Option B) |
-| Recommandation | Alternative valable si l'objectif est de tout exécuter dans Hadoop, ou si le volume futur dépasse la capacité d'un seul processus | **Recommandée pour B** : préparation/qualité Python par fichiers/row groups/lots, sortie `clean/` Parquet relue par Hadoop en Option A ; sans préjuger D-03/D-13 |
+| Recommandation | Alternative valable si l'objectif est de tout exécuter dans Hadoop, ou si le volume futur dépasse la capacité d'un seul processus | **Retenue par D-03/D-13** : préparation/qualité Python/PyArrow par fichiers/row groups/lots, sortie `clean/` Parquet relue directement par Java MapReduce (Option A) |
 
-**Pourquoi Python/PyArrow est recommandé pour B (soumis à validation) :** la qualité est un traitement **ligne par ligne classifiant** avec de nombreuses règles évolutives (D-05/D-06/D-14), deux sorties (valide/rejeté) et des flags ; PyArrow permet de lire les colonnes typées et d'écrire du Parquet sans détour texte, avec des lots bornés. Hadoop reste indispensable pour les agrégats distribués (C) et pour démontrer l'écosystème demandé. Si l'Option A Java est retenue, Python écrit `clean/` en Parquet et Java le relit directement : il n'y a **pas** de conversion texte.
+**Pourquoi Python/PyArrow a été retenu pour B (D-03/D-13) :** la qualité est un traitement **ligne par ligne classifiant** avec de nombreuses règles évolutives (D-05/D-06/D-14), deux sorties (valide/rejeté) et des flags ; PyArrow permet de lire les colonnes typées et d'écrire du Parquet sans détour texte, avec des lots bornés. Hadoop reste indispensable pour les agrégats distribués (C) et pour démontrer l'écosystème demandé. Si l'Option A Java est retenue, Python écrit `clean/` en Parquet et Java le relit directement : il n'y a **pas** de conversion texte.
 
 #### 4.B.2 Traitement par lots et maîtrise de la mémoire
 
@@ -213,17 +214,17 @@ Approche proposée :
 
 #### 4.B.3 Transformations de préparation
 
-Les règles détaillées sont dans `docs/04-data-plan-and-contracts.md` ; elles restent **candidates** (D-05, D-06, D-14). Le pipeline doit néanmoins prévoir les opérations suivantes :
+Les règles détaillées sont dans `docs/04-data-plan-and-contracts.md` ; **D-05, D-06 et D-14 sont décidées le 2026-12-29** (rejet minimal, flags, `America/New_York`, provenance/hash candidat doublon) mais **aucune règle de production n'est encore implémentée**. Le pipeline doit prévoir les opérations suivantes :
 
 | Opération | Détail | Statut / décision |
 |---|---|---|
 | Harmonisation du schéma | Renommage des colonnes vers le schéma canonique (dont `Airport_fee` → `airport_fee`), typage int32/int64/double/string/timestamp, conservation des valeurs brutes, ajout de `schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version` | Conception ADR-005/`data-model.md` ; variante C seule active en 2025 |
-| Politique temporelle | Interprétation des timestamps TLC comme heure locale NYC (hypothèse à confirmer), gestion de l'heure dupliquée du fall-back (11 687 pickups observés en 2025) et de l'heure inexistante du spring-forward (0 observé) | **D-06 ouverte** ; aucune valeur par défaut inventée |
-| Nulls et domaines | Ne pas confondre null et zéro ; `passenger_count` nullable (11 611 894 nulls 2025, liés à `payment_type=0`), `dropoff_location_id` requis, IDs dans 1..265 | Règles candidates D-05 |
-| Statut des valeurs | Distinguer erreurs certaines (dropoff < pickup, timestamp manquant, identifiant hors référentiel…) et valeurs atypiques (durée/distance/vitesse extrêmes, zones 264/265, montants négatifs) | **D-05 ouverte** ; un flag n'est pas une preuve d'erreur |
-| Features temporelles | `pickup_hour`/`hour_start`, `pickup_date`, `pickup_dow`, `pickup_month` selon la politique temporelle | Dérivé de D-06 |
-| Features de trajet | `duration_minutes = (dropoff - pickup)` en minutes ; `estimated_speed_mph = distance / (duration/60)` seulement si `duration_minutes > 0` et distance définie > 0, sinon `null` | Calcul déterministe ; seuils de flag D-05 |
-| `trip_id` / doublons | Stratégie d'identification technique et de traitement des doublons (1 doublon strict et 2 sur clé réduite observés en 2025) | **D-14 ouverte** |
+| Politique temporelle | Fuseau métier `America/New_York` ; timestamps naïfs conservés tels quels ; buckets horaires en heure locale ; les deux occurrences de l'heure répétée du fall-back (11 687 pickups observés en 2025) sont **fusionnées dans le même bucket mural** ; 0 spring-forward observé ; pas de reconstruction d'instant UTC exact | **D-06 décidée** ; limite documentée |
+| Nulls et domaines | Ne pas confondre null et zéro ; `passenger_count` nullable (11 611 894 nulls 2025, liés à `payment_type=0`), `dropoff_location_id` requis, IDs dans 1..265 ; anomalies nulles conservées avec flag, zones inconnues 264/265 flaguées | **D-05 décidée** ; à implémenter |
+| Statut des valeurs | Rejet minimal uniquement (timestamps obligatoires absents/invalides, `dropoff < pickup`, durée/distance négative, zones invalides, pickup hors période) ; anomalies suspectes (durées longues, distances/vitesses extrêmes, montants négatifs, valeurs nulles, zones inconnues) conservées avec flags ; chaque métrique a son propre sous-ensemble valide | **D-05 décidée** ; seuils configurables justifiés par profilage ; un flag n'est pas une preuve d'erreur |
+| Features temporelles | `pickup_hour`/`hour_start`, `pickup_date`, `pickup_dow`, `pickup_month` en heure locale `America/New_York` (fall-back fusionné dans le bucket mural) | **D-06 décidée** ; à implémenter |
+| Features de trajet | `duration_minutes = (dropoff - pickup)` en minutes ; `estimated_speed_mph = distance / (duration/60)` seulement si `duration_minutes > 0` et distance définie > 0, sinon `null` | Calcul déterministe ; seuils de flag D-05 configurables |
+| `trip_id` / doublons | Provenance `source_file + source_row_number` ; hash déterministe = **détection de candidats doublons seulement**, aucune suppression automatique sans règle métier (1 doublon strict et 2 sur clé réduite observés en 2025) | **D-14 décidée** ; ingestion/publication idempotentes |
 | Classification finale | Chaque ligne est classée **exactement une fois** : `is_valid=true` (avec `quality_flags` éventuels) ou `is_valid=false` avec au moins un motif dans `quarantine_reasons` | Contrat `docs/04` §5 |
 
 **Sorties produites :**
@@ -245,68 +246,68 @@ Les règles détaillées sont dans `docs/04-data-plan-and-contracts.md` ; elles 
 
 **Contrôles qui peuvent rester dans les jobs C sans dupliquer la qualité :** troncature au grain analytique (`hour_start`, `period_start`), émission des valeurs additives (`trip_count=1`, sommes, compteurs), validation défensive de format des entrées (une ligne d'entrée mal formée ou non conforme au contrat doit faire échouer la tâche ou incrémenter un compteur d'anomalie, pas être ignorée silencieusement). Les règles bloquantes et les flags restent en B.
 
-**Flux d'échange si Option B (Hadoop Streaming) :** après B, une étape distincte de **conversion explicite Parquet → texte** écrit `features/exchange/` à partir de `clean/` uniquement, avec comptage `exchange_rows`, format TSV recommandé par la Mission 002 (6,10× le Parquet sur 100 000 lignes, `\N` pour NULL) mais **D-13 ouverte**. Cette conversion est rejouable et ne contient aucune ligne invalide. En Option A Java native, cette étape n'existe pas.
+**Flux d'échange (historique de repli uniquement) :** **D-13 décidée le 2026-12-29** — aucune conversion texte de production dans le MVP. Si le professeur imposait Hadoop Streaming (escalade D-03), une étape distincte de **conversion explicite Parquet → texte** écrirait `features/exchange/` à partir de `clean/` uniquement, avec comptage `exchange_rows`, format TSV recommandé par la Mission 002 (6,10× le Parquet sur 100 000 lignes, `\N` pour NULL). En Option A Java native retenue, cette étape n'existe pas.
 
 ---
 
-### 4.C — Jobs analytiques Hadoop (MapReduce Java ou Streaming)
+### 4.C — Jobs analytiques Hadoop (Java MapReduce natif Parquet, Option A retenue)
 
-**Objectif :** calculer les agrégats analytiques à partir des seuls trajets valides, sur Hadoop/YARN, selon des contrats logiques stables et une architecture qui reste à valider (D-03).
+**Objectif :** calculer les agrégats analytiques à partir des seuls trajets valides, sur Hadoop/YARN, selon des contrats logiques stables. **D-03/D-13 (2026-12-29) retiennent l'Option A Java MapReduce natif** (lecture directe Parquet via `ParquetInputFormat`, Job A Demande+Performance, Job B OD, nombre de mappers/reducers non figé) ; **condition académique résiduelle : vérifier les exigences effectives du professeur sans les inventer, escalader si incompatibilité**. L'Option B est conservée comme contexte historique de repli.
 
 #### 4.C.1 Entrées et principes communs
 
-- **Option A (Java MapReduce natif)** : entrée = `clean/` Parquet valide, lue directement par `ParquetInputFormat`/`ReadSupport` avec projection des seules colonnes nécessaires. Le PoC Mission 002 a validé ce mécanisme sur YARN/Hadoop 3.5.0 (fixture 120 lignes + 100 000 lignes réelles, types et doubles exacts, projection 11/20 colonnes = -9,4 % d'octets lus). Les jobs analytiques Java restent **non implémentés**.
-- **Option B (Hadoop Streaming Python)** : entrée = `features/exchange/` TSV (ou autre format D-13), produite depuis `clean/` ; les mappers Python reçoivent une ligne texte par trajet valide et ne lisent jamais Parquet directement.
+- **Option A retenue (D-03/D-13)** : entrée = `clean/` Parquet valide, lue directement par `ParquetInputFormat`/`ReadSupport` avec projection des seules colonnes nécessaires. Le PoC Mission 002 a validé ce mécanisme sur YARN/Hadoop 3.5.0 (fixture 120 lignes + 100 000 lignes réelles, types et doubles exacts, projection 11/20 colonnes = -9,4 % d'octets lus). Les jobs analytiques Java restent **non implémentés** ; les sorties analytiques sont structurées et documentées, compatibles avec la validation/publication Python (JSONL possible pour les agrégats intermédiaires si les contrats existants le prévoient).
+- **Option B (repli historique, uniquement si Streaming imposé par le professeur)** : entrée = `features/exchange/` TSV produite depuis `clean/` ; les mappers Python recevraient une ligne texte par trajet valide. Hors MVP.
 - Dans les deux cas, le contrat logique d'entrée est identique : uniquement les enregistrements `is_valid=true`, avec `pickup_datetime`, `dropoff_datetime`, `pickup_location_id`, `dropoff_location_id`, `duration_minutes`, `trip_distance_mi`, `estimated_speed_mph`, `quality_flags`. Les identifiants hors 1..265 et les champs requis manquants sont déjà en quarantaine.
 - Chaque job vérifie défensivement le format de ses entrées : une ligne non conforme au contrat fait échouer la tâche ou incrémente un compteur d'anomalie ; elle n'est jamais ignorée en silence.
 
-#### 4.C.2 Architecture candidate des transformations
+#### 4.C.2 Architecture retenue des transformations (D-03/D-07)
 
-**Job A (candidat) — Demande observée + Performance**
+**Job A (retenu) — Demande observée + Performance**
 
 | Élément | Proposition |
 |---|---|
-| Entrée | Trajets valides de `clean/` (Option A) ou du flux d'échange (Option B) |
-| Clé | `(hour_start, pickup_location_id)` — `hour_start` = pickup tronqué au début d'heure selon la politique D-06 |
+| Entrée | Trajets valides de `clean/` en Parquet, lus directement par `ParquetInputFormat` (Option A, D-13) |
+| Clé | `(hour_start, pickup_location_id)` — `hour_start` = pickup tronqué au début d'heure en heure locale `America/New_York` (D-06 : fall-back fusionné dans le bucket mural) |
 | Valeur intermédiaire | Compteurs et sommes additifs : `pickup_count=1`, `trip_count=1`, `sum_duration_min`, `sum_distance_mi`, `speed_valid_count` (1 si vitesse définie), `sum_speed_mph`, `flagged_count` (1 si `quality_flags` non vide) |
 | Mapper | Pour chaque trajet valide, calcule `hour_start`, extrait les champs et émet une valeur additive. N'émet **jamais** de moyenne ni de médiane |
 | Combiner | Candidat : somme des champs additifs uniquement ; ne change pas le contrat de sortie ; à tester/mesurer avant activation par défaut |
 | Reducer | Somme tous les champs additifs par clé, puis calcule `mean_duration_min = sum_duration_min / trip_count`, `mean_distance_mi = sum_distance_mi / trip_count`, `mean_speed_mph = sum_speed_mph / speed_valid_count` (ou `null` si `speed_valid_count=0`) |
 | Sorties logiques | Un document `demand_hourly_zone` et un document `performance_hourly_zone` par clé (deux sorties logiques distinctes ; le reducer peut écrire les deux) |
-| Médiane | `median_duration_min=null` par défaut ; uniquement calcul exact dans un job séparé si D-07 le retient |
+| Médiane | `median_duration_min=null` dans le MVP (D-07) ; jamais d'approximation silencieuse |
 | Invariant | Pour chaque clé, `demand.pickup_count == performance.trip_count` ; somme des `trip_count` = `valid_rows` si toutes les lignes valides sont émises |
 
-La clé étant identique, Demand et Performance peuvent être calculés dans le même job sans mélanger les logiques : le mapper émet une valeur composite additive et le reducer écrit les deux agrégats. La variante à clés préfixées `D|…` et `P|…` dans un même job est équivalente logiquement mais double le nombre d'enregistrements de shuffle ; elle reste utile si l'on veut des chemins de réduction distincts ou si le barème impose des scripts séparés. Ce choix n'est pas tranché.
+La clé étant identique, Demande et Performance sont calculées dans le **même Job A** (D-03) : le mapper émet une valeur composite additive et le reducer écrit les deux agrégats. Aucune variante à clés préfixées n'est retenue dans le MVP ; elle ne serait considérée que si le barème imposait une contrainte contraire (escalade D-03).
 
-**Job B (candidat) — Flux origine-destination**
+**Job B (retenu) — Flux origine-destination**
 
 | Élément | Proposition |
 |---|---|
-| Entrée | Trajets valides (mêmes sources que Job A) |
-| Clé | `(period_grain, period_start, pickup_location_id, dropoff_location_id)` ; `period_grain=day` proposé par D-07, grain horaire possible mais beaucoup plus cardinal |
+| Entrée | Trajets valides de `clean/` en Parquet (même source que Job A, D-13) |
+| Clé | `(period_grain, period_start, pickup_location_id, dropoff_location_id)` ; `period_grain=day` **décidé par D-07** |
 | Valeur intermédiaire | `{"trip_count": 1}` |
 | Mapper | Tronque le pickup au début de la période retenue et émet un compteur par couple origine-destination |
 | Combiner | Candidat : somme des `trip_count` |
 | Reducer | Somme des `trip_count` par clé ; émet un document `od_flows` |
 | Contraintes | Cardinalité potentiellement élevée et skew sur les paires fréquentes ; ne pas supposer que cette clé doit partager le partitionnement des clés horaires ; nombre de reducers à mesurer |
 
-**Variante composite (si contrainte pédagogique).** Un job unique à clés préfixées `D|`, `P|`, `O|` peut regrouper les trois sorties logiques dans un seul job, avec un mapper enveloppe et un reducer qui dispatche selon le préfixe. Elle répond à une éventuelle contrainte « un job / un reducer » mais concentre toutes les clés (dont les clés OD très cardinales) dans le même espace de partitionnement et peut créer un goulot d'étranglement si `mapreduce.job.reduces=1`. Les contrats logiques et les sorties restent inchangés. Son adoption éventuelle dépend de D-03 et de la clarification du barème.
+**Variante composite (non retenue par D-03 ; uniquement si contrainte académique documentée).** Un job unique à clés préfixées `D|`, `P|`, `O|` pourrait regrouper les trois sorties logiques dans un seul job ; il concentrerait toutes les clés (dont les clés OD très cardinales) dans le même espace de partitionnement. Les contrats logiques et les sorties resteraient inchangés. Son adoption éventuelle exigerait une contrainte académique confirmée et une nouvelle décision documentée.
 
-**Job pilote WordCount Java (hors analytics).** `org.nycmobility.WordCount`, jar `nyc-mobility-wordcount.jar`, corpus texte HDFS, validation Java/YARN/HDFS uniquement. Il ne produit aucun agrégat et ne tranche ni D-03 ni D-13 ; **implémenté, compilé et exécuté le 2026-12-25 (Mission 004, T019a : `application_1798188482141_0008` `SUCCEEDED`, sortie conforme sous `/data/nyc_mobility/validation/wordcount/`)**.
+**Job pilote WordCount Java (hors analytics).** `org.nycmobility.WordCount`, jar `nyc-mobility-wordcount.jar`, corpus texte HDFS, validation Java/YARN/HDFS uniquement. Il ne produit aucun agrégat ; **implémenté, compilé et exécuté le 2026-12-25 (Mission 004, T019a : `application_1798188482141_0008` `SUCCEEDED`, sortie conforme sous `/data/nyc_mobility/validation/wordcount/`)**.
 
-**Médiane exacte (optionnelle, D-07).** Non additive, elle exige de regrouper les durées par clé (shuffle supplémentaire ou job dédié) ; elle ne fait pas partie du contrat additif de base. Si elle est retenue, elle fera l'objet d'un job séparé documenté ; sinon `median_duration_min` reste explicitement `null`.
+**Médiane exacte (hors MVP, D-07).** Non additive, elle exigerait de regrouper les durées par clé (shuffle supplémentaire ou job dédié). **D-07 décide `median_duration_min = null` dans le MVP** ; aucune approximation silencieuse.
 
-#### 4.C.3 Format de sortie des jobs (proposé)
+#### 4.C.3 Format de sortie des jobs (D-13)
 
 - Écrire dans HDFS sous `/data/nyc_mobility/aggregates/{dataset_version}/{run_id}/<collection>/` (ou sous-répertoire équivalent par run/attempt, conformément à ADR-003 « agrégats par run ») ; ne jamais écraser une sortie réussie d'un autre run.
-- Format proposé : **JSON Lines UTF-8**, un document par ligne, sans tableau englobant (plus simple à lire par lots côté Python et à valider ligne par ligne). Les champs et clés logiques sont ceux de `docs/04-data-plan-and-contracts.md` et `docs/06-data-schemas-and-api.md` ; chaque document porte `run_id`, `dataset_version` et, pour les dates/heures, le format ISO et `timezone` cohérents avec D-06.
-- Un marqueur `_SUCCESS` Hadoop et un comptage de lignes par fichier sont exigés ; les fichiers `part-*` sont listés dans le manifeste de run. Un format binaire (Parquet) ou TSV pour les agrégats reste possible si un besoin de performance est mesuré, mais JSONL est le candidat le plus simple pour l'étape de publication.
+- **D-13 décide** des sorties analytiques **structurées et documentées, compatibles avec la validation/publication Python** ; **JSON Lines UTF-8** (un document par ligne, sans tableau englobant, plus simple à lire par lots et à valider ligne par ligne) est possible pour les agrégats intermédiaires si les contrats existants le prévoient. Les champs et clés logiques sont ceux de `docs/04-data-plan-and-contracts.md` et `docs/06-data-schemas-and-api.md` ; chaque document porte `run_id`, `dataset_version` et, pour les dates/heures, le format ISO et `timezone` cohérents avec D-06 (`America/New_York`, heure locale sans offset).
+- Un marqueur `_SUCCESS` Hadoop et un comptage de lignes par fichier sont exigés ; les fichiers `part-*` sont listés dans le manifeste de run. Un format binaire (Parquet) reste possible si un besoin de performance est mesuré, mais JSONL reste le candidat le plus simple pour l'étape de publication.
 - Précision numérique : format décimal fixe documenté pour les flottants ; les sommes de flottants n'étant pas strictement associatives, une tolérance de réconciliation ou une représentation déterministe (arrondi/micro-unités) doit être fixée avant de promettre un déterminisme à l'octet.
 - Compteurs Hadoop à collecter : lignes lues, lignes valides émises, lignes mal formées, octets lus/écrits, temps CPU/mémoire par tâche, nombre de mappers/reducers, clés traitées, taille de sortie.
 
 #### 4.C.4 Dimensionnement des mappers et reducers : méthode et mesures
 
-**Principe : aucun nombre n'est figé a priori** (D-03). Les nombres de tâches découlent des splits Hadoop, de la configuration YARN, de mesures de mémoire/temps, de la cardinalité et du skew. Le nombre de **fonctions logiques** (Demande, Performance, OD) n'est pas le nombre de **tâches** Hadoop.
+**Principe : aucun nombre n'est figé a priori** (D-03/D-04). Les nombres de tâches découlent des splits Hadoop, de la configuration YARN, de mesures de mémoire/temps, de la cardinalité et du skew. Le nombre de **fonctions logiques** (Demande, Performance, OD) n'est pas le nombre de **tâches** Hadoop.
 
 **Mesures réellement disponibles (Mission 002, PoC de lecture map-only — pas un job analytique) :**
 
@@ -345,7 +346,7 @@ Lecture honnête : ces mesures valident la lecture Parquet native et donnent un 
 |---|---|---|
 | Ingestion (A) | Vérifier les fichiers locaux, calculer tailles/SHA-256, copier dans HDFS, écrire le manifeste | Modifier les fichiers bruts |
 | Préparation/qualité (B) | Lire les Parquet par lots, harmoniser, classifier valide/rejeté, écrire `staging/`, `clean/`, `quarantine/`, features et comptages | Charger 48,7 M de lignes en RAM |
-| Conversion échange (Option B) | Convertir `clean/` en TSV si D-13/D-03 retiennent Streaming, compter `exchange_rows` | Convertir une ligne invalide ou laisser Streaming lire Parquet |
+| Conversion échange (repli historique uniquement) | Non utilisée dans le MVP (D-13 : lecture directe Parquet) ; ne serait implémentée que si Streaming était imposé par le professeur (escalade D-03) | Convertir les 48,7 M de lignes en texte ou laisser Streaming lire Parquet en production |
 | Orchestration des jobs (C) | Créer les répertoires HDFS, préparer les arguments, soumettre le job, suivre YARN, collecter logs/compteurs, gérer timeouts et échecs | Allouer elle-même les conteneurs (c'est YARN) ou calculer les agrégats |
 | Lecture/validation HDFS | Lister les sorties, vérifier `_SUCCESS`, tailles, compteurs, lignes JSONL, réconciliation | Charger une sortie complète en RAM si elle est volumineuse |
 | Publication (E) | Lire les agrégats par lots, valider les clés, upsert idempotent MongoDB, mettre à jour `pipeline_runs` | Faire de MongoDB la source des lignes brutes |
@@ -361,7 +362,7 @@ Lecture honnête : ces mesures valident la lecture Parquet native et donnent un 
 | **`libhdfs` / client HDFS Python (PyArrow `HadoopFileSystem`, bibliothèques tierces)** | Liaison native JVM/libhdfs ou bibliothèque Python s'appuyant sur Hadoop | Lecture/écriture directe depuis PyArrow, débit potentiellement élevé | Dépendance native à installer et maintenir (hors hôte/venv actuel), compatibilité versions Hadoop/Java à vérifier, non testé dans le projet ; risque de complexité inutile | **Non retenu par défaut** ; à évaluer seulement si un besoin de débit démontré le justifie |
 | **Autres (Java API directe, NFS/passerelle HDFS, scripts shell)** | Client Java hors Python, montage NFS, scripts shell | Peuvent être utiles à un autre niveau | Ajout de service/dépendance ou perte de portabilité ; Java API n'est pas Python | Non retenus pour l'orchestration Python |
 
-**Recommandation (soumise à validation) :** encapsuler les accès HDFS dans un **adaptateur étroit** (liste/statut, lecture en flux, création/upload, renommage, checksum, suppression contrôlée) et combiner WebHDFS (métadonnées/lecture bornée) avec le CLI HDFS dans le conteneur (transferts en masse/soumission) sans introduire `libhdfs`. Ce choix évite une nouvelle dépendance et reste compatible avec la stack Docker stabilisée ; ses performances réelles (débit WebHDFS vs CLI, temps de démarrage JVM) devront être mesurées avant de traiter les 12 fichiers. Un futur conteneur pipeline dédié (avec PyArrow et client HDFS) pourrait regrouper ces dépendances, mais il ne doit pas être ajouté sans décision et sans test.
+**Recommandation de conception (choix d'implémentation, non tranché par D-01..D-16) :** encapsuler les accès HDFS dans un **adaptateur étroit** (liste/statut, lecture en flux, création/upload, renommage, checksum, suppression contrôlée) et combiner WebHDFS (métadonnées/lecture bornée) avec le CLI HDFS dans le conteneur (transferts en masse/soumission) sans introduire `libhdfs`. Ce choix évite une nouvelle dépendance et reste compatible avec la stack Docker stabilisée ; ses performances réelles (débit WebHDFS vs CLI, temps de démarrage JVM) devront être mesurées avant de traiter les 12 fichiers. Un futur conteneur pipeline dédié (avec PyArrow et client HDFS) pourrait regrouper ces dépendances, mais il ne doit pas être ajouté sans décision et sans test.
 
 #### 4.D.2 Soumission, allocation et suivi des jobs
 
@@ -375,7 +376,7 @@ Lecture honnête : ces mesures valident la lecture Parquet native et donnent un 
 #### 4.D.3 Analyses complémentaires, prévision et préparation applicative
 
 - **Contrôles indépendants** : sur un échantillon borné, Python peut recalculer les comptages/sommes/moyennes avec DuckDB/Pandas local pour réconcilier les sorties Hadoop (outil de test, pas substitut au job). DuckDB reste l'outil de profilage/validation locale.
-- **Prévision** : construire les séries horaires par zone depuis `demand_hourly_zone` (MongoDB ou agrégats HDFS validés du run actif), pas depuis les 48,7 M de lignes brutes. Le traitement se fait en mémoire bornée par zone/période, split chronologique strict, baseline naïve puis modèle candidat (D-11). Les prévisions sont publiées avec `model_version` et un run dédié.
+- **Prévision** : construire les séries horaires par zone depuis `demand_hourly_zone` (MongoDB ou agrégats HDFS validés du run actif), pas depuis les 48,7 M de lignes brutes. Le traitement se fait en mémoire bornée par zone/période, split chronologique strict, horizon 24 h, baselines naïve (t-24 h) et saisonnière (t-168 h), modèle complexe seulement si justifié (D-11). Les prévisions sont publiées avec `model_version` et un run dédié.
 - **Préparation applicative** : charger le référentiel `zones` (265 lignes) dans MongoDB, préparer les métadonnées de run et les paramètres d'affichage ; aucune agrégation lourde n'est déléguée au dashboard.
 - **Séparation des rôles** : l'orchestration Python peut planifier et relancer des jobs batch (manuellement ou via un ordonnanceur), mais l'interaction utilisateur ne déclenche que des lectures API. Le pipeline n'a pas de composant de streaming temps réel.
 
@@ -401,11 +402,11 @@ Les schémas détaillés et exemples sont dans `docs/06-data-schemas-and-api.md`
 | `pipeline_runs` | `run_id` | `dataset_version`, statut, dates, versions code/config, comptages, métriques par étape, erreurs | Un document par exécution |
 | `zones` | `location_id` | `borough`, `zone`, `service_zone` | Référentiel partagé, mis à jour par upsert |
 | `demand_hourly_zone` | `dataset_version\|hour_start\|pickup_location_id` | `pickup_count`, `timezone`, `run_id`, `dataset_version` | Upsert par clé logique |
-| `performance_hourly_zone` | `dataset_version\|hour_start\|pickup_location_id` | compteurs/sommes/moyennes, `median_duration_min=null` par défaut, `flagged_count`, `run_id`, `dataset_version` | Upsert par clé logique |
+| `performance_hourly_zone` | `dataset_version\|hour_start\|pickup_location_id` | compteurs/sommes/moyennes, `median_duration_min=null` dans le MVP (D-07), `flagged_count`, `run_id`, `dataset_version` | Upsert par clé logique |
 | `od_flows` | `dataset_version\|period_grain\|period_start\|pickup\|dropoff` | `trip_count`, `period_grain`, `run_id`, `dataset_version` | Upsert par clé logique |
 | `forecast_hourly_zone` | `dataset_version\|model_version\|target_hour\|pickup_location_id` | `predicted_pickups`, `model_version`, `run_id`, `dataset_version` | Upsert par clé logique |
 
-Index candidats : ceux de `docs/06` §1.3 (unicité des clés, filtres `dataset_version`/zone/temps), à valider par `explain` (D-08). Aucune ligne brute n'est copiée dans MongoDB.
+Index ciblés : ceux de `docs/06` §1.3 (unicité des clés, filtres `dataset_version`/zone/temps), alignés sur les contrats existants sans champ inventé, puis validés par `explain("executionStats")` sur requêtes réelles (D-08, condition résiduelle d'implémentation). Aucune ligne brute n'est copiée dans MongoDB.
 
 #### 4.E.3 Modes d'écriture et activation d'un run
 
@@ -419,7 +420,7 @@ Index candidats : ceux de `docs/06` §1.3 (unicité des clés, filtres `dataset_
 #### 4.E.4 Comportement vis-à-vis de Redis
 
 - La publication écrit **d'abord MongoDB**. Redis n'est jamais une étape obligatoire de la publication : si Redis est indisponible, l'orchestrateur journalise l'avertissement, poursuit la publication MongoDB et n'échoue pas le run pour cette raison.
-- Après activation d'une nouvelle version, les nouvelles clés Redis sont naturellement distinctes par `dataset_version`. Si une même version active est corrigée (cas à éviter, voir ci-dessus), l'invalidation des clés concernées ou le contournement par version/`run_id` doit être traité selon D-10.
+- Après activation d'une nouvelle version, les nouvelles clés Redis sont naturellement distinctes par `dataset_version` et **`run_id` actif** (D-10 : clé `nyc-mob:{dataset_version}:{run_id}:{endpoint}:{paramètres_normalisés}`, TTL initial 300 s). Si une même version active est corrigée (cas à éviter, voir ci-dessus), un nouveau `run_id` actif produit de nouvelles clés ; les anciennes expirent par TTL ou peuvent être supprimées à la publication.
 - Lorsque Redis revient, les premières requêtes de la nouvelle version sont des **miss** puis sont recalculées depuis MongoDB ; le cache se repeuple paresseusement. Aucune donnée critique ne doit dépendre d'une clé Redis.
 
 ---
@@ -434,12 +435,12 @@ Dashboard
    ▼
 API backend
    │  1. résoudre dataset_version/run actif (pipeline_runs SUCCEEDED)
-   │  2. construire la clé normalisée nyc-mob:{dataset_version}:{endpoint}:{params}
+   │  2. construire la clé normalisée nyc-mob:{dataset_version}:{run_id}:{endpoint}:{params} (D-10)
    ▼
 Redis (cache-aside)
    ├── HIT  : retourner le payload + meta.cached=true
    └── MISS : lire MongoDB (filtre dataset_version actif, agrégations légères)
-              ├── succès : écrire Redis avec TTL (best effort), retourner cached=false
+              ├── succès : écrire Redis avec TTL initial 300 s (best effort), retourner cached=false
               └── Redis indisponible/erreur : ignorer le cache, servir MongoDB,
                   cached=false ; jamais d'erreur 5xx due à Redis seul
    │
@@ -455,13 +456,13 @@ run_id, timezone, data_period, cached, warnings « demande observée »)
 3. **Provenance et honnêteté** : chaque réponse porte `dataset_version`, `run_id`, `timezone`, `data_period`, `cached` et les avertissements, notamment « demande observée » (ADR-002).
 4. **Dégradation contrôlée** : Redis indisponible → fallback MongoDB, `cached=false` ; MongoDB indisponible → 503 structuré ; les erreurs de validation → 400 ; zone inexistante → 404.
 5. **Fraîcheur** : la mise à jour des données se fait par un nouveau run batch et une nouvelle publication activée ; le dashboard affiche la version/le run actif. Il n'y a pas de promesse temps réel.
-6. **Cache obligatoire en démonstration** : Redis est requis pour la démonstration et devra montrer miss/hit, TTL, invalidation/versionnement et fallback ; son bénéfice réel sera mesuré (D-10), même s'il est faible.
+6. **Cache obligatoire en démonstration** : Redis est requis pour la démonstration et devra montrer miss/hit, TTL 300 s, invalidation/versionnement par `run_id` et fallback MongoDB ; son bénéfice réel sera mesuré avec l'API et des requêtes réelles (D-10), même s'il est faible.
 
 ---
 
 ## 5. Diagramme du pipeline
 
-Vue Mermaid de bout en bout (les flèches en pointillés vers les jobs indiquent les deux branches alternatives ouvertes D-03/D-13, jamais exécutées simultanément ; ce n'est pas une décision) :
+Vue Mermaid de bout en bout (les nœuds Option B/échange sont conservés comme contexte historique de repli ; **D-03/D-13 retiennent l'Option A Java native**, seule branche exécutée dans le MVP) :
 
 ```mermaid
 flowchart TB
@@ -485,13 +486,13 @@ flowchart TB
         QUAL["Harmonisation + règles qualité<br/>un fichier / row group / lot à la fois"]
     end
 
-    subgraph C["C — Agrégats Hadoop/YARN (D-03/D-13 ouverts)"]
-        OPTA["Option A — Java MapReduce natif Parquet<br/>(recommandée si Java accepté)"]
-        EXCH["Option B — conversion TSV<br/>features/exchange/ (D-13)"]
-        OPTB["Option B — Hadoop Streaming Python"]
+    subgraph C["C — Agrégats Hadoop/YARN (D-03/D-13 : Option A Java native retenue)"]
+        OPTA["Option A retenue — Java MapReduce natif Parquet<br/>(condition académique D-03 à vérifier)"]
+        EXCH["Option B — conversion TSV<br/>features/exchange/ (repli historique)"]
+        OPTB["Option B — Hadoop Streaming Python (repli)"]
         EXCH -.-> OPTB
-        JOBA["Job A candidat<br/>Demande + Performance"]
-        JOBB["Job B candidat<br/>Flux OD"]
+        JOBA["Job A retenu<br/>Demande + Performance"]
+        JOBB["Job B retenu<br/>Flux OD"]
         OPTA -.-> JOBA
         OPTA -.-> JOBB
         OPTB -.-> JOBA
@@ -499,7 +500,7 @@ flowchart TB
     end
 
     subgraph OUT["HDFS — sorties & traçabilité"]
-        AGG["aggregates/{dataset_version}/{run_id}/<br/>JSONL proposé"]
+        AGG["aggregates/{dataset_version}/{run_id}/<br/>sorties structurées (JSONL possible, D-13)"]
         RUNS["runs/{run_id}/ manifestes · logs · compteurs"]
     end
 
@@ -515,7 +516,7 @@ flowchart TB
 
     subgraph SERV["F — Service de lecture"]
         REDIS[("Redis<br/>cache-aside volatile")]
-        API["API backend<br/>validation · agrégations légères"]
+        API["API FastAPI (D-09)<br/>validation · agrégations légères"]
         DASH["Dashboard web"]
     end
 
@@ -545,11 +546,11 @@ flowchart TB
 
 - **A** s'exécute une fois par dataset/version et n'écrit que `raw/`, `reference/`, le manifeste et les journaux de run.
 - **B** lit `raw/` par lots et produit `staging/`, `clean/` (valide) et `quarantine/` (rejeté). Seul `clean/` alimente C.
-- **C** a deux branches exclusives selon D-03/D-13 : lecture directe Parquet par Java MapReduce (Option A, recommandée si Java accepté) ou conversion préalable TSV puis Streaming Python (Option B, si Streaming imposé). Dans les deux cas, les jobs candidats A et B écrivent des agrégats JSONL dans HDFS, sans publier directement dans MongoDB.
+- **C** applique **D-03/D-13 : Option A Java MapReduce natif** lisant directement les Parquet de `clean/` ; l'Option B (conversion TSV puis Streaming Python) n'est qu'un repli historique si le professeur impose Streaming. Les jobs retenus A et B écrivent des agrégats structurés (JSONL possible) dans HDFS, sans publier directement dans MongoDB.
 - **D** couvre l'orchestration Python (soumission, suivi YARN, collecte des logs/compteurs) et l'exploitation (validation, prévision, préparation applicative). Python n'exécute pas les agrégats Hadoop.
 - **E** contrôle les sorties HDFS et publie dans MongoDB par upserts versionnés ; l'activation n'a lieu qu'après validation complète.
 - **F** expose uniquement des lectures API ; Redis est un cache dérivé et MongoDB la source de vérité.
-- Les numéros de tâches Hadoop, le nombre de fichiers `part-*`, le format définitif des agrégats et la stratégie exacte de publication restent des paramètres/choix d'implémentation à mesurer ou valider ; ce diagramme ne fige ni nombre de mappers/reducers ni branche C.
+- Les numéros de tâches Hadoop, le nombre de fichiers `part-*` et la stratégie exacte de publication restent des paramètres d'implémentation à mesurer ou tester ; le format des agrégats est structuré/documenté avec JSONL possible (D-13). Ce diagramme ne fige aucun nombre de mappers/reducers.
 
 ---
 
@@ -557,14 +558,14 @@ flowchart TB
 
 | Composant | Responsabilités | Ne doit pas / ne fait pas |
 |---|---|---|
-| **Java MapReduce** (Option A, si retenue) | Lire les Parquet valides de `clean/` via `ParquetInputFormat` avec projection ; mapper chaque trajet valide vers les clés et valeurs additives ; combiner éventuel ; réduire pour produire Demande, Performance, OD ; écrire JSONL et compteurs dans HDFS ; échouer explicitement sur entrée non conforme | Orchestrer le run global, gérer les manifestes de bout en bout, publier dans MongoDB, lire Redis, servir l'API, porter les règles qualité bloquantes dupliquées (sauf décision contraire D-03), déclencher des jobs depuis le dashboard |
-| **Python** | Ingestion/contrôles HDFS, préparation et qualité par lots (PyArrow), conversion échange si Option B, orchestration/soumission/suivi YARN, lecture/validation HDFS, publication MongoDB, prévision, préparation applicative, tests et réconciliation | Exécuter les agrégats MapReduce à la place de Hadoop, charger 48,7 M de lignes en RAM, modifier `raw/`, être la source de vérité, servir le dashboard sans passer par l'API |
-| **Hadoop / HDFS** | Stocker les couches immuables et dérivées ; gérer blocs, réplication (RF=1 en dev, non HA), checksums HDFS, permissions locales ; persister les données via volumes Docker | Servir directement l'API/dashboard, remplacer MongoDB comme source de service, être présenté comme un cluster multi-nœuds tolérant aux pannes |
-| **Hadoop / YARN / MapReduce ou Streaming** | Allouer les conteneurs selon 4096 Mo / 2 vCores, ordonnancer les tâches, exécuter mapper/combiner/reducer, gérer shuffle/sort, retries de tâches, produire logs et compteurs | Décider du schéma métier, publier dans MongoDB, exécuter du code Python hors Streaming, garantir un résultat si le job échoue ou si le nœud unique tombe |
-| **MongoDB** | Source de vérité analytique de service ; stocker `pipeline_runs`, `zones`, agrégats Demande/Performance/OD et prévisions ; index et upserts idempotents ; servir les requêtes API | Stocker les lignes brutes des 48,7 M de lignes, exécuter MapReduce lourd, être contourné par le dashboard, être remplacé par Redis en cas de perte |
-| **Redis** | Cache-aside dérivé, volatile, versionné par `dataset_version` ; accélérer les lectures API répétées ; démontrer miss/hit, TTL, invalidation/fallback | Être source de vérité, être requis pour la publication ou la disponibilité des données, conserver des données critiques après redémarrage, être exposé publiquement |
-| **API backend** (future) | Valider et borner les filtres ; résoudre le run/version actif ; lire Redis puis MongoDB ; agréger légèrement à partir de sommes/comptages ; renvoyer l'enveloppe de provenance et les avertissements ; gérer le fallback Redis | Accéder directement à HDFS/YARN, lancer un job Hadoop/MapReduce, renvoyer des moyennes de moyennes, masquer une indisponibilité MongoDB |
-| **Dashboard** (future) | Afficher Overview, Demand, Performance, Forecast ; consommer uniquement l'API ; montrer période, version/run, avertissement « demande observée » | Lire MongoDB/Redis/HDFS directement, déclencher un traitement lourd à l'interaction, présenter la demande observée comme la demande totale |
+| **Java MapReduce** (Option A retenue, D-03/D-13) | Lire les Parquet valides de `clean/` via `ParquetInputFormat` avec projection ; mapper chaque trajet valide vers les clés et valeurs additives ; combiner éventuel ; réduire pour produire Demande+Performance (Job A) et OD (Job B) ; écrire des sorties structurées (JSONL possible) et compteurs dans HDFS ; échouer explicitement sur entrée non conforme | Orchestrer le run global, gérer les manifestes de bout en bout, publier dans MongoDB, lire Redis, servir l'API, dupliquer les règles qualité bloquantes de B, déclencher des jobs depuis le dashboard |
+| **Python** | Ingestion/contrôles HDFS, préparation et qualité par lots (PyArrow), orchestration/soumission/suivi YARN, lecture/validation HDFS, publication MongoDB, prévision, préparation applicative, tests et réconciliation ; conversion échange uniquement en repli Option B si Streaming imposé | Exécuter les agrégats MapReduce à la place de Hadoop, convertir systématiquement les 48,7 M de lignes en texte, charger 48,7 M de lignes en RAM, modifier `raw/`, être la source de vérité, servir le dashboard sans passer par l'API |
+| **Hadoop / HDFS** | Stocker les couches immuables et dérivées ; gérer blocs, réplication (D-04 : métier/dev 128 MiB + RF selon environnement, Lab B 1 MiB/RF=2 ; mono-hôte non HA), checksums HDFS, permissions locales ; persister les données via volumes Docker | Servir directement l'API/dashboard, remplacer MongoDB comme source de service, être présenté comme un cluster multi-nœuds tolérant aux pannes physiques |
+| **Hadoop / YARN / MapReduce** | Allouer les conteneurs selon 4096 Mo / 2 vCores, ordonnancer les tâches, exécuter mapper/combiner/reducer, gérer shuffle/sort, retries de tâches, produire logs et compteurs | Décider du schéma métier, publier dans MongoDB, garantir un résultat si le job échoue ou si le nœud unique tombe |
+| **MongoDB** | Source de vérité analytique de service ; stocker `pipeline_runs`, `zones`, agrégats Demande/Performance/OD et prévisions ; index ciblés validés par `explain("executionStats")` (D-08), upserts idempotents ; servir les requêtes API | Stocker les lignes brutes des 48,7 M de lignes, exécuter MapReduce lourd, être contourné par le dashboard, être remplacé par Redis en cas de perte |
+| **Redis** | Cache-aside dérivé, volatile, clés versionnées `dataset_version` + `run_id` actif + endpoint + paramètres normalisés, TTL initial 300 s (D-10) ; accélérer les lectures API répétées ; démontrer miss/hit, TTL, invalidation/fallback | Être source de vérité, être requis pour la publication ou la disponibilité des données, conserver des données critiques après redémarrage, être exposé publiquement |
+| **API backend** (FastAPI, D-09, à implémenter) | Valider et borner les filtres ; résoudre le run/version actif ; lire Redis puis MongoDB ; agréger légèrement à partir de sommes/comptages ; renvoyer l'enveloppe de provenance, les avertissements et la règle de variation D-12 ; gérer le fallback Redis | Accéder directement à HDFS/YARN, lancer un job Hadoop/MapReduce, renvoyer des moyennes de moyennes, masquer une indisponibilité MongoDB |
+| **Dashboard** (React/TypeScript/Recharts, D-09, à implémenter) | Afficher Overview, Demand, Performance, Forecast ; consommer uniquement l'API ; montrer période, version/run, avertissement « demande observée » | Lire MongoDB/Redis/HDFS directement, déclencher un traitement lourd à l'interaction, présenter la demande observée comme la demande totale |
 
 **Séparation des responsabilités vis-à-vis de la validation qualité :** Java/YARN ne doit pas réimplémenter les règles bloquantes si B les a déjà appliquées ; les mappers restent défensifs (format d'entrée, bornes de comptage) et signalent toute anomalie. Inversement, Python ne doit pas recalculer les agrégats Hadoop ; il peut seulement les contrôler sur échantillon avec un outil local de référence.
 
@@ -585,25 +586,25 @@ flowchart TB
 | **Volume intermédiaire** | **Nul** : lecture directe du Parquet (pas de couche texte) | TSV : 6,10× le Parquet sur 100 000 lignes ; extrapolation indicative non mesurée 2025 ~5,1 GB (CSV ~5,0 GB, JSONL ~19,3 GB) |
 | **Précision / types** | Exacte sur le PoC : NULL, timestamps micros, 400 000 doubles vérifiés bit à bit ; projection typée | Round-trip exact démontré localement sous conventions explicites ; CSV ambigu vide/NULL ; TSV `\N` robuste ; JSONL lourd ; parsing consommateur à garantir |
 | **Déploiement Docker** | Aucun changement d'image nécessaire pour exécuter le jar (copie + `hadoop jar`) ; build hors conteneur | `pyarrow` requis côté conversion (venv/hôte ou futur conteneur) ; Streaming déjà fourni par l'image ; pas de Maven |
-| **État / statut** | Option A **techniquement validée par PoC** (lecture uniquement) ; jobs analytiques non implémentés | Option B **mesurée partiellement** en conversion locale ; Streaming non testé ; TSV recommandé parmi les formats mesurés ; aucune décision D-13 |
+| **État / statut** | **Retenue par D-03/D-13 (2026-12-29)** ; lecture **validée par PoC** ; jobs analytiques non implémentés ; condition académique D-03 à vérifier | **Repli historique** : conversion locale mesurée partiellement ; Streaming non testé ; écartée du MVP par D-13 |
 
-### 7.2 Pourquoi une architecture hybride Java + Python ? (justification, pas acceptation automatique)
+### 7.2 Pourquoi une architecture hybride Java + Python ? (décision D-03/D-13)
 
-L'architecture recommandée combine **Python/PyArrow pour A, B, l'orchestration, la publication et la prévision** avec **Java MapReduce pour C** (lecture directe des Parquet valides) **si Java MapReduce est accepté** ; sinon, elle bascule vers **Option B** (Python/PyArrow pour la conversion TSV et Streaming Python pour C), ce qui reste une architecture majoritairement Python. Les raisons de la recommandation hybride en Option A sont :
+L'architecture **retenue par D-03/D-13** combine **Python/PyArrow pour A, B, l'orchestration, la publication et la prévision** avec **Java MapReduce pour C** (lecture directe des Parquet valides, Option A). Le repli Option B n'est envisagé que si le professeur imposait Hadoop Streaming (escalade documentée, aucune validation inventée). Les raisons de l'architecture hybride retenue sont :
 
 1. **Adéquation technique démontrée** : Java MapReduce lit directement les Parquet sur HDFS/YARN avec les types exacts et la projection, supprimant la couche texte 6,10× et le double transfert HDFS. Ce n'est pas une préférence de langage mais une conséquence de la contrainte « Streaming ne lit pas Parquet » et du PoC réussi.
 2. **Adéquation à la qualité et aux règles évolutives** : la préparation/qualité est un traitement de classification par ligne avec de nombreuses règles candidates (D-05/D-06/D-14), des flags et une quarantaine motivée ; Python/PyArrow par lots permet de les écrire, les tester et les faire évoluer plus vite, avec des sorties Parquet propres relues par Java.
 3. **Séparation claire des rôles** : Java ne fait que les transformations additives distribuées ; Python orchestre et publie ; MongoDB sert ; Redis accélère. Chaque langage est utilisé là où son coût de développement et son adéquation à la tâche sont les plus faibles.
 4. **Limites de l'hybride, assumées** : deux langages et deux chaînes d'exécution à maintenir (Python + Maven/JDK hors image), gestion des versions du jar et des dépendances Parquet, nécessité de tester l'interface `clean/` Parquet entre Python et Java. Cette complexité n'est acceptable que si **Java MapReduce est permis** par le cadre pédagogique et si l'équipe assume le build hors conteneur.
 
-**Quand ne pas retenir l'hybride :**
+**Conditions qui rouvriraient D-03/D-13 (escalade documentée, pas décision implicite) :**
 
-- Si le professeur impose **Hadoop Streaming avec scripts Python**, l'Option A est exclue : retenir **Option B** (conversion TSV après `clean/`, Streaming Python) et compléter le benchmark de parsing Streaming (T018/T019) avant de figer D-13. Le pipeline reste Python de bout en bout, au prix du volume texte et des conventions de sérialisation.
-- Si l'équipe ne peut pas maintenir un build Java/Maven hors image ou si les dépendances `parquet-hadoop`/`zstd` s'avèrent fragiles sur Hadoop 3.5.0 à l'échelle des 12 fichiers, l'Option B redevient le repli raisonnable **sous réserve** de mesurer le parsing Streaming.
-- Si l'on exige que toute la préparation/qualité s'exécute aussi dans Hadoop/YARN (par exemple pour une démonstration « tout Hadoop »), une variante Java de B est possible mais augmente fortement le code Java et la complexité des sorties valide/quarantaine ; elle n'est pas recommandée sans exigence explicite.
+- Si le professeur impose **Hadoop Streaming avec scripts Python** : l'Option A serait exclue ; il faudrait escalader, rouvrir D-03/D-13 par une décision documentée, retenir l'Option B (conversion TSV après `clean/`, Streaming Python) et compléter le benchmark de parsing Streaming (T018/T019). Le pipeline resterait Python de bout en bout, au prix du volume texte et des conventions de sérialisation.
+- Si le build Java/Maven hors image ou les dépendances `parquet-hadoop`/`zstd` s'avéraient fragiles sur Hadoop 3.5.0 à l'échelle des 12 fichiers, l'Option B redeviendrait un repli raisonnable **sous réserve** de mesurer le parsing Streaming et d'une nouvelle décision.
+- Si l'on exigeait que toute la préparation/qualité s'exécute aussi dans Hadoop/YARN, une variante Java de B serait possible mais augmenterait fortement le code Java et la complexité des sorties valide/quarantaine ; elle n'est pas retenue sans exigence explicite.
 - Si un autre moteur (Spark/Hive) devenait nécessaire pour un besoin non couvert, il faudrait une étude/ADR dédiée ; il n'est **pas** justifié par les volumes actuels (0,83 GB compressés) et la contrainte mono-nœud.
 
-**Conclusion de la comparaison :** Option A est la meilleure lecture Parquet dans Hadoop et est recommandée pour C si Java MapReduce est accepté ; Option B avec TSV reste le choix cohérent si Streaming Python est imposé. **Aucune des deux n'est tranchée ici** : D-03 et D-13 restent ouvertes, et la prochaine étape est la validation humaine des questions du rapport Mission 002 (§7.2) complétée par la présente architecture.
+**Conclusion de la comparaison :** **D-03/D-13 (2026-12-29) retiennent l'Option A** (Java MapReduce natif Parquet, Job A/B, nombre de tâches non figé), sous **condition académique résiduelle** : vérifier les exigences effectives du professeur, ne jamais inventer de validation, escalader si une contrainte incompatible est confirmée. L'Option B avec TSV reste l'étude historique de repli.
 
 ---
 
@@ -617,19 +618,19 @@ L'architecture recommandée combine **Python/PyArrow pour A, B, l'orchestration,
 | Reference | `/data/nyc_mobility/reference/taxi_zone_lookup/` | CSV original | 265 zones | ADR-003 ; chemin contrat |
 | Staging | `/data/nyc_mobility/staging/yellow_taxi/` | Parquet | Ligne harmonisée, schéma canonique, provenance (`source_file`, `source_row_number`, `run_id`, `schema_version`, `dataset_version`) | Proposé |
 | Clean | `/data/nyc_mobility/clean/yellow_taxi/` | Parquet | Lignes `is_valid=true` + `quality_flags` + features | Proposé ; entrée unique de C |
-| Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | **Parquet recommandé** (JSONL possible) | Lignes `is_valid=false` + `quarantine_reasons` + provenance | Format exact à confirmer (indépendant de D-13 qui ne concerne que l'échange Streaming) et D-04 |
-| Exchange (Option B seulement) | `/data/nyc_mobility/features/exchange/` | **TSV** recommandé si Streaming (`\N` pour NULL, ISO microsecondes, `repr` décimal, en-tête absent ou versionné) | Un trajet valide par ligne, champs du contrat | **D-13 ouverte** ; 6,10× le Parquet sur 100 000 lignes ; conversion locale seulement |
-| Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/{run_id}/<collection>/` (sous-répertoire par run à préciser) | **JSON Lines** proposé, un document par ligne | Sorties Demande, Performance, OD ; `_SUCCESS` et comptage par fichier | Proposé ; ADR-003 prévoit des agrégats par version/run |
+| Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | **Parquet recommandé** (JSONL possible) | Lignes `is_valid=false` + `quarantine_reasons` + provenance | Recommandé ; format exact non figé par D-13 (qui porte sur l'échange Streaming) ; D-04 |
+| Exchange (repli historique seulement) | `/data/nyc_mobility/features/exchange/` | Non utilisé dans le MVP (lecture directe Parquet, D-13) ; TSV seulement si Streaming imposé | Un trajet valide par ligne, champs du contrat | **D-13 : pas de conversion de production** ; 6,10× le Parquet sur 100 000 lignes (étude historique) |
+| Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/{run_id}/<collection>/` (sous-répertoire par run à préciser) | **Sorties structurées/documentées** (JSONL possible, D-13), un document par ligne | Sorties Demande, Performance, OD ; `_SUCCESS` et comptage par fichier | **D-13 décidée** ; ADR-003 prévoit des agrégats par version/run |
 | Runs | `/data/nyc_mobility/runs/{run_id}/` | JSON + logs texte | Manifestes A/B/C/E, paramètres, compteurs, logs, erreurs | Proposé |
 | Validation WordCount | `/data/nyc_mobility/validation/wordcount/` (optionnel) | Texte + sortie texte | Corpus/sortie du job pilote uniquement | Hors couches analytiques |
 
-**Pourquoi Parquet pour `staging/clean/quarantine` :** conservation des types (timestamps microsecondes, doubles), compression, lecture colonnaire, compatibilité avec l'Option A Java (`parquet-hadoop`) et avec PyArrow en Option B ; pas de sérialisation texte ambiguë pour les couches de données principales. La quarantaine doit rester lisible et auditable ; Parquet conserve types et motifs, JSONL peut être préféré si l'audit humain primait, mais le choix n'est pas figé. La compression exacte des couches dérivées (ZSTD/Snappy) devra être testée avec le jar Java ; ne pas supposer qu'un codec non embarqué est disponible.
+**Pourquoi Parquet pour `staging/clean/quarantine` :** conservation des types (timestamps microsecondes, doubles), compression, lecture colonnaire, compatibilité avec l'Option A Java retenue (`parquet-hadoop`) et avec PyArrow en B ; pas de sérialisation texte ambiguë pour les couches de données principales. La quarantaine doit rester lisible et auditable ; Parquet conserve types et motifs, JSONL reste possible si l'audit humain primait. La compression exacte des couches dérivées (ZSTD/Snappy) devra être testée avec le jar Java ; ne pas supposer qu'un codec non embarqué est disponible.
 
 ### 8.2 Schéma canonique et sémantique des champs
 
-Le schéma de référence reste `docs/04-data-plan-and-contracts.md` §3 et `specs/001-core-analytics/data-model.md` : 20 champs sources harmonisés, champs techniques (`schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version`, `trip_id` selon D-14), features (`pickup_hour`, `pickup_date`, `pickup_dow`, `pickup_month`, `duration_minutes`, `estimated_speed_mph`), `quality_flags`, `is_valid`, `quarantine_reasons`. Règles de représentation proposées :
+Le schéma de référence reste `docs/04-data-plan-and-contracts.md` §3 et `specs/001-core-analytics/data-model.md` : 20 champs sources harmonisés, champs techniques (`schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version` ; **D-14 : provenance `source_file + source_row_number`, hash = détection de candidats doublons seulement, pas de suppression automatique**), features (`pickup_hour`, `pickup_date`, `pickup_dow`, `pickup_month`, `duration_minutes`, `estimated_speed_mph`), `quality_flags`, `is_valid`, `quarantine_reasons`. Règles de représentation proposées :
 
-- **Timestamps** : type Parquet timestamp microsecondes, sérialisation ISO `YYYY-MM-DDTHH:MM:SS[.ffffff]` ; pas d'offset implicite dans la chaîne, `timezone` explicite (`America/New_York`) dans les documents de service et les agrégats ; politique DST à trancher (D-06). Pour le texte Streaming (Option B), format ISO microsecondes strict à parser.
+- **Timestamps** : type Parquet timestamp microsecondes, sérialisation ISO `YYYY-MM-DDTHH:MM:SS[.ffffff]` ; pas d'offset implicite dans la chaîne, `timezone` explicite (`America/New_York`) dans les documents de service et les agrégats. **D-06** : timestamps naïfs conservés tels quels, buckets horaires en heure locale, les deux occurrences de l'heure répétée d'hiver (fall-back) sont fusionnées dans le même bucket mural ; limite documentée, aucune reconstruction d'instant UTC exact. Format ISO microsecondes strict pour un éventuel texte Streaming (repli).
 - **Doubles** : IEEE 754, sérialisation texte avec précision complète (`repr` côté Python ; format décimal fixe documenté si arrondi) ; pas de troncature silencieuse ; séparateur décimal point, locale indépendante.
 - **NULL** : `null` en JSON, `\N` en TSV (`D-13`), null Parquet en colonne `optional` ; ne jamais confondre null et chaîne vide ou zéro.
 - **Clés composées** : séparateur `|` pour les clés textualisées (contrats existants), ordre des champs documenté ; les `_id` MongoDB reprennent la clé logique avec `dataset_version` en préfixe.
@@ -643,7 +644,7 @@ Le schéma de référence reste `docs/04-data-plan-and-contracts.md` §3 et `spe
 {"dataset_version":"yellow_2025_v001","run_id":"run_20261225_001","period_grain":"day","period_start":"2025-01-01T00:00:00","timezone":"America/New_York","pickup_location_id":161,"dropoff_location_id":236,"trip_count":321}
 ```
 
-Ces exemples illustrent la forme, pas des résultats calculés : les valeurs sont fictives/illustratives. `median_duration_min` reste `null` tant que D-07 n'a pas retenu un calcul exact. Les prévisions suivront le contrat `forecast_hourly_zone` (`target_hour`, `timezone`, `pickup_location_id`, `predicted_pickups`, `model_version`, `run_id`, `dataset_version`).
+Ces exemples illustrent la forme, pas des résultats calculés : les valeurs sont fictives/illustratives. **D-07** : `median_duration_min = null` dans le MVP ; aucune approximation silencieuse. Les prévisions suivront le contrat `forecast_hourly_zone` (`target_hour`, `timezone`, `pickup_location_id`, `predicted_pickups`, `model_version`, `run_id`, `dataset_version`).
 
 ### 8.4 Manifestes et métadonnées de run
 
@@ -651,8 +652,8 @@ Un manifeste JSON par run (dans `runs/{run_id}/`) et un document `pipeline_runs`
 
 ### 8.5 MongoDB et Redis
 
-- **MongoDB** : collections et champs conformes à `docs/06-data-schemas-and-api.md` et `contracts/mongodb-collections.md` ; documents analytiques versionnés par `dataset_version` et `run_id` ; index candidats à valider par `explain` (D-08). Les documents ne contiennent pas les lignes brutes.
-- **Redis** : clés `nyc-mob:{dataset_version}:{endpoint}:{paramètres_normalisés}`, valeur JSON `{cached_at, dataset_version, run_id, payload}`, TTL configurable (D-10), invalidation/contournement par version (et éventuellement par `run_id` actif) à trancher avec D-10. Redis est volatile et ne doit contenir que des données recalculables depuis MongoDB.
+- **MongoDB** : collections et champs conformes à `docs/06-data-schemas-and-api.md` et `contracts/mongodb-collections.md` ; **D-08** : six collections (`pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone`), documents analytiques versionnés par `dataset_version` et `run_id`, index ciblés alignés sur les contrats puis validés par `explain("executionStats")` (condition résiduelle d'implémentation). Les documents ne contiennent pas les lignes brutes.
+- **Redis** : **D-10** : clés `nyc-mob:{dataset_version}:{run_id}:{endpoint}:{paramètres_normalisés}` (run actif), valeur JSON `{cached_at, dataset_version, run_id, payload}`, **TTL initial 300 s** configurable, fallback MongoDB si Redis indisponible ; un nouveau run actif produit de nouvelles clés. Redis est volatil et ne doit contenir que des données recalculables depuis MongoDB.
 
 ### 8.6 Traçabilité
 
@@ -680,7 +681,7 @@ La traçabilité complète s'appuie sur : (i) la provenance ligne à ligne dans 
 | B Préparation/qualité | Ligne invalide (dropoff < pickup, timestamp manquant, zone hors référentiel, etc.) | Règle qualité | Ligne écrite en `quarantine/` avec motif(s), comptage incrémenté ; le lot continue | Rejeu avec nouvelle version de règles ; comparaison des comptages |
 | B Préparation/qualité | Fichier corrompu, erreur de lecture Parquet, lot impossible à décoder | Exception PyArrow / contrôle de lot | Échec du run B, aucune sortie partielle visible comme complète ; sorties temporaires conservées pour diagnostic ou supprimées selon politique | Relancer après diagnostic ; ne pas publier |
 | B Préparation/qualité | Écart de réconciliation `raw_rows != valid_rows + rejected_rows` | Recoupement compteurs lots + métadonnées Parquet | Échec bloquant avant C ; rapport d'écart | Corriger code/règles ; rejouer B ; aucun job C déclenché |
-| B → Option B | Conversion TSV incomplète, ligne invalide dans le flux, échappement incorrect, `exchange_rows` incohérent | Comptage + tests de contrat + parsing | Échec de la conversion ; flux non utilisé par C ; pas de format ambigu toléré | Corriger conversion ; rejouer ; comparer `exchange_rows = valid_rows` |
+| B → Option B (repli historique) | Conversion TSV incomplète, ligne invalide dans le flux, échappement incorrect, `exchange_rows` incohérent | Comptage + tests de contrat + parsing | Échec de la conversion ; flux non utilisé par C ; pas de format ambigu toléré | Corriger conversion ; rejouer ; comparer `exchange_rows = valid_rows` |
 | C Hadoop | Application YARN `FAILED`/`KILLED`, timeout, tâche échouée, conteneur OOM, entrée mal formée | Suivi RM REST/CLI, compteurs, logs, absence de `_SUCCESS` | Run marqué `FAILED` ; aucune publication ; sorties partielles dans un répertoire de tentative non activé | Diagnostic logs ; corriger code/config/ressources ; nouvelle tentative/run avec sortie neuve ; ne pas écraser un succès |
 | C Hadoop | Skew / tâche reducer très lente ou volumineuse | Compteurs par tâche, temps par phase | Mesurer et ajuster partitionnement/nombre de reducers/combiner après preuve ; pas de changement aveugle | Benchmark répété ; documentation des paramètres réellement utilisés |
 | C Hadoop | Écart de réconciliation des agrégats (`sum(count) != valid_rows`, `demand != performance`) | Contrôles de sortie | Échec bloquant avant publication ; compteurs et échantillon conservés | Corriger le job ; relancer ; ne pas publier de résultat incohérent |
@@ -757,83 +758,81 @@ La traçabilité complète s'appuie sur : (i) la provenance ligne à ligne dans 
 | Risque / limite | Probabilité | Impact | Mitigation / point de vigilance |
 |---|---|---|---|
 | Environnement mono-nœud pseudo-distribué (1 DataNode, RF=1, pas de HA) présenté à tort comme un cluster distribué | Moyenne | Élevé (crédibilité et interprétation) | Documenter partout la limite ; ne pas promettre tolérance aux pannes ni scalabilité multi-nœuds ; benchmarks limités à cette plateforme |
-| D-03/D-13 non tranchées (Streaming imposé ou Java accepté) | Élevée (bloque Phase 2) | Élevé (architecture, planning) | Clarifier le barème et valider humainement avant d'implémenter C ; garder les contrats logiques indépendants du découpage |
-| D-05/D-06/D-14 non tranchées (seuils, DST, doublons) | Élevée (bloque B de production) | Élevé (validité des agrégats) | Trancher à partir du profilage 2025 avant traitement complet ; tester sur fixtures ; ne pas inventer de seuils ; documenter l'impact DST (11 687 pickups fall-back) |
+| Condition académique D-03 non vérifiée (exigences effectives du professeur inconnues ; Streaming éventuellement imposé) | Moyenne | Élevé (architecture, planning) | **D-03/D-13 closes (2026-12-29) : Option A Java native retenue** ; ne jamais inventer de validation ; vérifier le barème (T008) avant/avec la Phase 2 ; escalader et rouvrir D-03/D-13 par décision documentée si contrainte incompatible ; contrats logiques indépendants du découpage |
+| Règles D-05/D-06/D-14 non encore implémentées (seuils, DST, doublons) | Moyenne (décidées, restent à coder) | Élevé (validité des agrégats) | **Décidées le 2026-12-29** (rejet minimal/flags, `America/New_York`, provenance/hash candidat) ; implémenter et tester sur fixtures avant traitement complet ; seuils configurables justifiés par profilage ; documenter l'impact DST (11 687 pickups fall-back fusionnés) |
 | Volume réel et temps des 48,7 M de lignes non mesurés ; PoC limité à 100 000 lignes et 1 fichier | Élevée | Moyen/Élevé | Benchmark par paliers (fixtures → 100k → 1 fichier → 12 fichiers) ; mesurer mémoire, temps, tailles ; ne pas extrapoler les 47 s du PoC |
 | Contention hôte 16 Go / 4 vCPU entre Python, Hadoop, MongoDB et OS | Moyenne | Moyen | Exécuter les étapes lourdes séquentiellement ; surveiller RSS et `docker stats` ; limiter les lots Python ; ne pas surdimensionner YARN |
-| Build Java hors image (Maven/JDK temporaires), dépendances Parquet/zstd/snappy/jackson | Moyenne | Moyen | Gouverner versions et empreintes ; tester sur Hadoop 3.5.0 ; documenter procédure reproductible ; prévoir le repli Option B si le build devient ingérable |
-| Option B : volume texte 6,10× (TSV), double I/O HDFS, ambiguïté CSV, parsing Streaming non mesuré, mémoire conversion non mesurée | Moyenne | Moyen/Élevé | Si Streaming retenu, compléter T018/T019 (parsing, débit, mémoire), préférer TSV avec conventions strictes, mesurer l'espace disque et le temps |
+| Build Java hors image (Maven/JDK temporaires), dépendances Parquet/zstd/snappy/jackson | Moyenne | Moyen | Gouverner versions et empreintes ; tester sur Hadoop 3.5.0 ; documenter procédure reproductible ; toute bascule vers l'Option B exigerait une escalade et une nouvelle décision (D-03/D-13) |
+| Option B (repli historique) : volume texte 6,10× (TSV), double I/O HDFS, ambiguïté CSV, parsing Streaming non mesuré | Faible (hors MVP) | Moyen/Élevé si réactivée | Hors MVP par D-13 ; si le professeur imposait Streaming, compléter T018/T019 (parsing, débit, mémoire), préférer TSV avec conventions strictes, mesurer l'espace disque et le temps |
 | Intégration HDFS depuis Python non validée (WebHDFS vs CLI, débit, latence JVM, absence de `libhdfs` par défaut) | Moyenne | Moyen | Adaptateur étroit et mesuré ; WebHDFS pour métadonnées/petits fichiers, CLI pour transferts en masse ; éviter les appels CLI en boucle ; ne pas ajouter de dépendance native sans besoin |
-| Croissance disque des couches dérivées (staging, clean, quarantine, exchange, agrégats) | Moyenne | Moyen | Mesurer après chaque étape ; D-04 reste ouverte ; nettoyage contrôlé des temporaires uniquement ; ne pas supprimer `raw/` |
+| Croissance disque des couches dérivées (staging, clean, quarantine, agrégats) | Moyenne | Moyen | Mesurer après chaque étape (condition résiduelle D-04 : politique RF par environnement et mesures) ; nettoyage contrôlé des temporaires uniquement ; ne pas supprimer `raw/` |
 | Cardinalité et skew des flux OD (grain journalier proposé) ; médiane non additive | Moyenne | Moyen | Mesurer cardinalité/temps par tâche ; séparer OD des clés horaires ; médiane `null` ou job exact dédié (D-07) ; ne pas approximer silencieusement |
 | Non-associativité des flottants et écarts de réconciliation | Moyenne | Faible/Moyen | Documenter la tolérance numérique ou une représentation déterministe ; tester les sommes/moyennes sur fixtures et échantillons |
 | Publication partielle ou écrasement d'une version active ; taille MongoDB/index inconnue | Moyenne | Élevé (cohérence de service) | Valider avant écriture ; publier dans une nouvelle version non active puis activer ; upserts idempotents ; contrôles de comptage ; `explain` et suivi de taille (D-08) |
-| Redis volatile/TTL/invalidation/fallback applicatif non implémentés/testés ; bénéfice cache éventuellement faible | Moyenne | Moyen (exigence de démonstration) | Implémenter cache-aside et fallback avec l'API (Phase 4) ; mesurer honnêtement hit/miss et latences ; Redis non critique pour la disponibilité ; D-10 ouverte |
+| Redis volatile/TTL/invalidation/fallback applicatif non implémentés/testés ; bénéfice cache éventuellement faible | Moyenne | Moyen (exigence de démonstration) | **D-10 décidée (TTL initial 300 s, clé avec `run_id` actif, fallback MongoDB)** ; implémenter cache-aside et fallback avec l'API (Phase 4) ; mesurer honnêtement hit/miss et latences avec l'API et des requêtes réelles ; Redis non critique pour la disponibilité |
 | Anomalies qualité nombreuses (544 069 durées nulles, 1 402 958 distances nulles, 2 848 620 fares négatifs, 371 657 lignes zones 264/265, etc.) | Élevée (mesuré) | Moyen/Élevé (interprétation) | Règles explicites, flags vs rejets, quarantaine motivée, comptages ; ne pas supprimer silencieusement ; afficher les limites dans l'API |
 | Confusion demande observée / demande non satisfaite | Moyenne | Élevé (interprétation) | Nommer les KPI « pickups observés » ; avertissements API/dashboard ; ADR-002 |
-| Sécurité locale sans authentification (MongoDB/Redis/HDFS sur loopback) ; D-15 ouverte | Faible/Moyenne | Élevé si exposition | Loopback uniquement ; `.env` ignoré ; ne pas exposer publiquement ; trancher D-15 avant API |
+| Sécurité locale sans authentification (MongoDB/Redis/HDFS sur loopback) | Faible/Moyenne | Élevé si exposition | **D-15 décidée** : MVP local sans auth, API/frontend sur `127.0.0.1`, MongoDB/Redis non exposés, secrets hors Git, CORS limité, aucun endpoint navigateur de lancement arbitraire de jobs/admin ; revoir avant tout déploiement partagé/public |
 | Arrêt hôte / override systemd `TimeoutStopSec` non appliqué | Moyenne | Faible/Moyen | Entrypoint SIGTERM, `stop_grace_period: 30s`, `restart: unless-stopped`, garde NameNode ; décision humaine en attente ; vérifier volumes avant/après reboot |
 | Dérive documentaire (Markdown/PDF, diagrammes) et absence d'implémentation | Moyenne | Moyen | Mettre à jour docs/specs/ADR/contrats dans le même changement ; ne pas déclarer testé ce qui ne l'est pas ; régénérer le PDF quand les outils seront disponibles |
 | Absence de benchmark Redis/API/MongoDB et de tests end-to-end | Élevée (non implémenté) | Moyen | Phases 3–7 : tests réels, `explain`, benchmark, critères V-01..V-13 ; ne rien annoncer avant preuve |
 
 ---
 
-## 12. Décisions recommandées (à valider humainement)
+## 12. Recommandations retenues comme décisions (Mission 008-A, 2026-12-29)
 
-Les éléments ci-dessous sont des **recommandations de conception** issues de cette étude. Ils ne modifient pas le registre `10-open-decisions-and-risks.md` et ne transforment aucune décision ouverte en décision acquise. **Aucun nouvel ADR n'est créé** : les choix structurants (D-03/D-13 notamment) ne sont pas encore assez mûrs pour un ADR `Accepted` ; `ADR-004` reste `Proposed` et référence cette étude.
+Les éléments ci-dessous étaient les recommandations de cette étude ; **celles qui correspondent à D-01..D-16 sont reprises comme décisions par le propriétaire le 2026-12-29** (registre `10-open-decisions-and-risks.md`) et les ADR concernées passent `Accepted` (ADR-003/004/005/006/007/008/009). Les détails de mesure et d'implémentation restent des conditions résiduelles, pas des décisions ouvertes. **Aucune fonctionnalité décrite n'est implémentée par cette décision.**
 
-| ID | Recommandation | Décision(s) concernée(s) | Condition de mise en œuvre |
+| ID | Décision retenue | Décision(s) | Condition résiduelle |
 |---|---|---|---|
-| **RD-01** | Si Java MapReduce est accepté, retenir **Option A** pour C (Java MapReduce natif Parquet), avec Python/PyArrow par lots pour B, l'orchestration, la publication et la prévision. Si Hadoop Streaming Python est imposé, retenir **Option B** avec conversion TSV après `clean/` et compléter le benchmark de parsing Streaming. | D-03, D-13 | Réponse humaine sur la contrainte pédagogique ; si Option B, validation de TSV après T018/T019 |
-| **RD-02** | Retenir l'architecture candidate **Job A Demande + Performance** (clé commune `(hour_start, pickup_location_id)`) et **Job B OD** (clé `(period_grain, period_start, origin, dest)`), sans figer le nombre de jobs, de classes mapper ou de tâches reducer. Le job composite à clés préfixées reste une variante si une contrainte l'impose. | D-03 | Validation humaine ; clarification du barème ; benchmark éventuel |
-| **RD-03** | Séparer **B (préparation/qualité)** de **C (agrégats)** : `clean/` est l'unique entrée de C ; les règles bloquantes et la quarantaine ne sont pas dupliquées dans les mappers. Les jobs vérifient défensivement leur format d'entrée. | D-03 | Validation humaine ; cohérence avec les règles D-05/D-06/D-14 |
-| **RD-04** | **Ne fixer aucun nombre de mappers/reducers** avant mesure. Le nombre de maps dépend des splits et de la configuration (environ 1 split par fichier, jusqu'à 12 tasks attendues pour 12 fichiers de <128 MiB, déduit non mesuré) ; la mémoire et le nombre de reducers seront fixés par le protocole de benchmark (§4.C.4 et §10.3), dans la limite YARN 4096 Mo / 2 vCores. | D-03, D-04 | Mesures réelles sur fixtures, 100k, 1 fichier puis 12 fichiers |
-| **RD-05** | Orchestrer depuis Python avec un **adaptateur HDFS étroit** : WebHDFS pour les métadonnées/statuts/lectures bornées, CLI `hdfs`/`hadoop` via le conteneur pour le chargement en masse et la soumission ; ne pas introduire `libhdfs`/dépendance native sans besoin mesuré. Python soumet et surveille, YARN exécute. | Choix d'implémentation (détaillé en §4.D) | Mesure du débit WebHDFS/CLI et validation avant traitement complet |
-| **RD-06** | Publier dans MongoDB par **upserts idempotents par lots** après validation complète des sorties HDFS ; n'activer un run qu'après `SUCCEEDED` et contrôles de comptage. Ne pas écraser une version active : utiliser une nouvelle `dataset_version`/version de publication pour toute republication modifiant les données. Un échec de job/publication ne laisse jamais de résultats partiels visibles. Redis indisponible n'empêche ni la publication ni la lecture API. | D-08, D-10 (et conception de publication) | Validation humaine de la sémantique de versionnement ; tests d'idempotence et de reprise |
-| **RD-07** | Laisser `median_duration_min=null` tant qu'une méthode exacte dédiée n'est pas retenue (D-07) ; ne jamais publier de moyenne de moyennes. Le grain `day` des flux OD reste proposé, en attendant D-07. | D-07 | Décision humaine D-07 |
-| **RD-08** | Conserver la configuration HDFS de développement actuelle (RF=1, bloc 128 MiB, 1 DataNode) et ne figer D-04 qu'après mesure des couches dérivées (staging/clean/quarantine/exchange/agrégats) et de l'espace disponible. | D-04 | Mesures après implémentation de A/B/C |
-| **RD-09** | Ne pas introduire Spark/Hive/HBase et ne pas modifier l'infrastructure Docker stabilisée de la Mission 001 pour le pipeline ; DuckDB reste un outil local de profilage/contrôle. Le job pilote WordCount Java reste séparé, technique et non analytique. | D-02, D-03 | Validation humaine ; toute nouvelle technologie exigerait une étude/ADR dédiée |
+| **RD-01** | **Option A retenue** : Java MapReduce natif Parquet pour C, Python/PyArrow par lots pour B, l'orchestration, la publication et la prévision. L'Option B avec TSV est le repli historique si le professeur imposait Streaming. | D-03, D-13 | Vérifier les exigences effectives du professeur (T008), ne jamais inventer ; escalader si contrainte incompatible |
+| **RD-02** | **Job A Demande + Performance** (clé `(hour_start, pickup_location_id)`) et **Job B OD** (clé `(period_grain, period_start, origin, destination)`, `period_grain=day`), sans figer le nombre de mappers/reducers. Le job composite n'est pas retenu. | D-03, D-07 | Dimensionnement par mesures réelles ; condition académique D-03 |
+| **RD-03** | Séparer **B (préparation/qualité)** de **C (agrégats)** : `clean/` est l'unique entrée de C ; les règles bloquantes et la quarantaine ne sont pas dupliquées dans les mappers. Les jobs vérifient défensivement leur format d'entrée. | D-03, D-05, D-06, D-14 | Implémenter et tester les règles qualité de production |
+| **RD-04** | **Ne fixer aucun nombre de mappers/reducers** avant mesure ; le nombre de maps dépend des splits et de la configuration ; mémoire et reducers fixés par benchmark, dans la limite YARN 4096 Mo / 2 vCores. | D-03, D-04 | Mesures sur fixtures, 100k, 1 fichier puis 12 fichiers |
+| **RD-05** | Orchestrer depuis Python avec un **adaptateur HDFS étroit** : WebHDFS pour métadonnées/statuts/lectures bornées, CLI `hdfs`/`hadoop` via le conteneur pour le chargement en masse et la soumission ; pas de `libhdfs`/dépendance native sans besoin mesuré. | Choix d'implémentation | Mesure du débit WebHDFS/CLI avant traitement complet |
+| **RD-06** | Publier dans MongoDB par **upserts idempotents par lots** après validation complète des sorties HDFS ; n'activer un run qu'après `SUCCEEDED` et contrôles de comptage ; ne pas écraser une version active ; Redis indisponible n'empêche ni la publication ni la lecture API. | D-08, D-10 | Tests d'idempotence et de reprise ; sémantique de publication à confirmer à l'implémentation |
+| **RD-07** | **`median_duration_min=null` dans le MVP** ; ne jamais publier de moyenne de moyennes ; grain `day` des flux OD retenu. | D-07 | Implémenter jobs et publication |
+| **RD-08** | **D-04 : deux configurations explicites** — métier/dev : blocksize 128 MiB, RF adapté à l'environnement (politique documentée) ; Lab B : blocksize 1 MiB pour petit corpus synthétique ; block size ≠ input splits ≠ nombre de reducers ; pas de tolérance aux pannes physiques sur un seul hôte. | D-04 | Documenter la politique RF par environnement et mesurer les couches dérivées complètes |
+| **RD-09** | Ne pas introduire Spark/Hive/HBase et ne pas modifier l'infrastructure Docker stabilisée de la Mission 001 pour le pipeline ; DuckDB reste un outil local de profilage/contrôle. Le job pilote WordCount Java reste séparé, technique et non analytique. | D-02, D-03 | Toute nouvelle technologie exigerait une étude/ADR dédiée |
 
-**Ce qui n'est pas recommandé :** lancer un traitement des 48 722 602 lignes avant validation des règles qualité et du benchmark ; figer un nombre de mappers/reducers « au feeling » ; stocker les lignes brutes dans MongoDB ; faire lire Redis comme source de vérité ; déclencher MapReduce depuis le dashboard ; accepter une approximation silencieuse de la médiane ; écraser une version MongoDB active.
+**Ce qui n'est pas recommandé :** lancer un traitement des 48 722 602 lignes avant implémentation/test des règles qualité ; figer un nombre de mappers/reducers « au feeling » ; stocker les lignes brutes dans MongoDB ; faire lire Redis comme source de vérité ; déclencher MapReduce depuis le dashboard ; accepter une approximation silencieuse de la médiane ; écraser une version MongoDB active.
 
 ---
 
-## 13. Décisions restant ouvertes
+## 13. État des décisions D-01 à D-16 (closes le 2026-12-29)
 
-Toutes les décisions suivantes restent **ouvertes** dans le registre central, sauf mention contraire. Cette étude apporte des analyses et recommandations, pas des décisions.
+**Toutes les décisions D-01 à D-16 sont décidées par le propriétaire le 2026-12-29 (Mission 008-A)** et enregistrées dans `10-open-decisions-and-risks.md`. Ce tableau remplace la liste des « décisions restant ouvertes » de la Mission 003 ; les conditions résiduelles sont des travaux de vérification/mise en œuvre, pas des décisions non prises.
 
-| ID | Statut actuel | Point à trancher | Ce que cette étude ajoute / bloquage |
+| ID | Statut | Décision retenue | Condition résiduelle |
 |---|---|---|---|
-| **D-03** | Ouvert | Architecture MapReduce : Java MapReduce natif (Option A) ou Hadoop Streaming Python (Option B) ; jobs séparés, composite à clés préfixées, nombre de tâches ; contrainte éventuelle du professeur | Architecture A–F et recommandations RD-01 à RD-04 ; **bloque l'implémentation de C** ; nécessite clarification du barème et validation humaine |
-| **D-04** | Ouvert | Dimensionnement HDFS (block size, réplication, nœuds) et ressources | Budget mémoire/stockage et calculs déduits §10 ; à figer après mesure des couches dérivées (pas seulement 0,83 Go brut) |
-| **D-05** | Ouvert | Règles et seuils de qualité (rejets vs flags, politique 264/265, timestamps hors période, montants négatifs, doublons) | B décrit les emplacements et contrats ; **bloque une préparation B de production** ; seuils à justifier à partir du profilage 2025 |
-| **D-06** | Ouvert | Fuseau horaire et politique DST (heure locale NYC à confirmer ; 11 687 pickups fall-back, 0 spring-forward en 2025) | B et C rappellent la dépendance ; **bloque la détermination des buckets horaires et l'affichage** ; aucune politique inventée |
-| **D-07** | Ouvert | Grain analytique (OD jour/heure), médiane exacte ou omise | Recommandation RD-07 (`null` par défaut) ; OD grain `day` proposé ; **bloque le contrat définitif OD et la médiane** |
-| **D-08** | Ouvert | Schémas, clés et index MongoDB | Table des collections et clés logiques reprise ; index candidats à valider par `explain` ; publication par lots/idempotente proposée ; reste ouvert |
-| **D-09** | Ouvert | Framework API et dashboard (apprentissage frontend) | F fixe uniquement les responsabilités et le flux lecture API/Redis/MongoDB ; aucun framework imposé |
-| **D-10** | **Décidé partiel** (Redis obligatoire en démonstration, déployé, volatil approuvé) | TTL, invalidation, benchmark, fallback applicatif avec l'API | Comportement de Redis indisponible détaillé (§4.E.4, §4.F, §9.4) et fallback API spécifié ; implémentation/tests restent à faire |
-| **D-11** | Ouvert | Modèle et horizon de prévision | D place la prévision en Python après agrégats validés, sans choisir de modèle ; baseline avant modèle candidat |
-| **D-12** | Ouvert | Période de référence et seuil minimal de variation | Non traitée dans cette étude ; reste ouverte pour l'API/dashboard |
-| **D-13** | Ouvert | Format d'échange Streaming (ou lecture native sans échange) | Comparaison A/B et formats §7–§8 ; TSV recommandé si Streaming, mais **aucun format tranché** ; benchmark parsing Streaming et validation humaine requis |
-| **D-14** | Ouvert | Identification et déduplication (`trip_id`) | B situe l'emplacement de la règle ; politique de doublons à trancher avant B de production |
-| **D-15** | Ouvert | Authentification / accès API et dashboard | Non tranchée ; ports loopback uniquement en attendant ; à décider au moment de l'API |
+| **D-01 / D-16** | Décidé | Yellow Taxi 2025 uniquement (2025-01 → 2025-12) ; 2022–2024, 2026 et autres types de taxi hors MVP, non rouverts sans justification explicite | Aucune |
+| **D-02** | Décidé | Docker Compose pour le développement et l'exécution locale | Configuration de démonstration/dimensionnement D-04 |
+| **D-03** | Décidé | Option A Java MapReduce natif Parquet ; Job A Demande+Performance `(hour_start, pickup_location_id)`, Job B OD `(period_grain, period_start, origin, destination)` ; nombre de mappers/reducers non figé | **Condition académique : vérifier les exigences effectives du professeur, ne jamais inventer, escalader si incompatible** |
+| **D-04** | Décidé | Métier/dev : blocksize 128 MiB, RF selon environnement (politique documentée) ; Lab B : 1 MiB petit corpus synthétique ; distinguer block size, splits et reducers ; pas de tolérance aux pannes physiques sur un seul hôte | Documenter la politique RF et mesurer les couches dérivées complètes |
+| **D-05** | Décidé | Rejet minimal + flags sur anomalies suspectes + sous-ensembles valides par métrique + seuils configurables justifiés par profilage | Implémenter et tester les règles (T026) |
+| **D-06** | Décidé | `America/New_York` ; timestamps naïfs conservés ; buckets horaires locaux ; fall-back fusionné dans le bucket mural ; pas de reconstruction UTC exacte | Implémenter features (T027) et documenter la limite DST |
+| **D-07** | Décidé | Demande+Performance heure × zone pickup ; OD jour × origine × destination ; sommes/comptages publiés ; moyennes = sommes/comptages ; `median_duration_min=null` dans le MVP | Implémenter jobs/publication ; aucune médiane approximative |
+| **D-08** | Décidé | Collections `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone` ; clés/index alignés contrats et versionnement sans champ inventé ; index ciblés puis `explain("executionStats")` | Créer les index et exécuter `explain("executionStats")` |
+| **D-09** | Décidé | FastAPI + React/TypeScript + Recharts ; Streamlit exclu | Implémenter API et dashboard |
+| **D-10** | Décidé | Cache-aside Redis ; TTL initial 300 s ; clés `dataset_version` + `run_id` actif + endpoint + paramètres normalisés ; MongoDB source de vérité ; fallback MongoDB ; Redis dérivé/volatil/non critique ; benchmark différé | Implémenter cache/fallback et benchmark avec l'API réelle (T055) |
+| **D-11** | Décidé | Prévision horaire des pickups par zone à 24 h ; inspecter les séries (trous, saisonnalités) ; baselines naïve (t-24 h) et saisonnière (t-168 h) ; évaluation chronologique sans fuite ; modèle complexe seulement si justifié | Évaluer les baselines puis un éventuel modèle candidat |
+| **D-12** | Décidé | Période précédente de même durée ; référence nulle → variation `null` ; référence < 20 pickups → pourcentage masqué, valeurs absolues conservées ; seuil 20 = règle initiale d'affichage | Appliquer et tester dans API/dashboard |
+| **D-13** | Décidé | Lecture directe Parquet en Java MapReduce ; pas de conversion systématique des 48,7 M de lignes ; sorties analytiques structurées/documentées compatibles validation/publication Python ; JSONL possible pour agrégats intermédiaires si contrats existants | Aucune conversion texte de production ; benchmark Streaming = étude historique |
+| **D-14** | Décidé | Provenance `source_file + source_row_number` ; hash = détection de candidats doublons seulement, pas de suppression automatique sans règle métier ; ingestion et publication idempotentes | Implémenter et tester le flag doublon (T028) |
+| **D-15** | Décidé | MVP local sans authentification ; API/frontend sur `127.0.0.1` ; MongoDB/Redis non exposés ; secrets hors Git ; CORS limité ; aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin ; revoir avant déploiement partagé/public | Appliquer lors de l'implémentation ; réévaluer avant tout déploiement public |
 
-**Rappel des décisions déjà acquises (non remises en cause) :** D-01 (périmètre 2025 uniquement, 2022–2024 différé), D-02 (Docker), D-10 partiel (Redis obligatoire en démonstration, via Docker, sans persistance approuvée le 2026-12-25), garde `ALLOW_NAMENODE_FORMAT=1` approuvée. D-16 (extension 2026/autres taxis) est hors périmètre initial.
-
-**Points en attente hors registre D-xx :** validation humaine des recommandations RD-01 à RD-09 et de la sémantique de publication (§4.E.3) ; override systemd `TimeoutStopSec>=60s` à examiner (analyse faite, non appliqué, `docs/12` §3.8) ; régénération du PDF du cahier des charges (outils absents de l'hôte).
-
----
+**Points en attente hors registre D-xx :** sémantique exacte de publication (§4.E.3, à confirmer lors de l'implémentation) ; override systemd `TimeoutStopSec>=60s` à examiner (analyse faite, non appliqué, `docs/12` §3.8) ; régénération du PDF du cahier des charges (outils absents de l'hôte).
 
 ## 14. Prochaines étapes d'implémentation
 
 ### 14.1 Ordre recommandé
 
-**Étape 0 — Décisions humaines préalables (bloquantes selon l'étape)**
+**Étape 0 — Décisions closes le 2026-12-29 (Mission 008-A) ; conditions résiduelles**
 
-1. Répondre aux questions D-03/D-13 : Hadoop Streaming Python est-il imposé ou Java MapReduce est-il accepté ? Si Java est accepté, valide-t-on l'Option A (lecture Parquet native, build Maven hors conteneur, jar shaded) avec Python pour B/orchestration/publication ? Si Streaming est conservé, valide-t-on TSV et le complément de benchmark de parsing Streaming ?
-2. Trancher D-05/D-06/D-14 à partir du profilage 2025 (seuils, politique 264/265, DST, dédoublonnage) avant tout traitement B de production.
-3. Valider la sémantique de publication (nouvelle version pour une republication modifiante, activation après validation complète) et les recommandations RD-01 à RD-09.
-4. D-04, D-07, D-08, D-10 (paramètres), D-11, D-12, D-15 pourront être tranchées aux phases correspondantes ; ne pas les inventer par défaut.
+1. **D-03/D-13 décidées** : Option A Java MapReduce natif Parquet (Job A Demande+Performance, Job B OD, nombre de tâches non figé). **Condition académique résiduelle** : vérifier les exigences effectives du professeur (T008) sans les inventer ; si Streaming est imposé, escalader et rouvrir D-03/D-13 par une décision documentée.
+2. **D-05/D-06/D-14 décidées** (rejet minimal/flags/sous-ensembles valides, `America/New_York` + fall-back fusionné, provenance `source_file + source_row_number` + hash candidat doublon) : implémenter et tester les règles avant tout traitement B de production.
+3. Sémantique de publication : la conception §4.E.3 (nouvelle version pour une republication modifiante, activation après validation complète) reste à confirmer à l'implémentation ; les recommandations RD-01 à RD-09 sont reprises comme décisions.
+4. **D-04, D-07, D-08, D-10, D-11, D-12, D-15 sont décidées** ; leurs conditions résiduelles (mesures/RF, `explain`, benchmark Redis avec l'API, tests des baselines/modèle, règle de variation, application de la sécurité locale) restent à exécuter aux phases correspondantes.
 
 **Étape 1 — Ingestion HDFS (A), indépendante de D-03/D-13**
 
@@ -847,21 +846,24 @@ Toutes les décisions suivantes restent **ouvertes** dans le registre central, s
 - Après D-05/D-06/D-14 : implémenter l'harmonisation, les règles, flags, quarantaine et features (T024–T028) avec lecture/écriture par fichiers/row groups/lots.
 - Tester sur fixtures couvrant chaque règle et chaque cas limite (durée nulle, distance nulle, vitesse non calculable, zones 264/265, DST, doublons, ligne valide flaggée, ligne rejetée).
 - Mesurer RSS, temps, tailles de `staging/`, `clean/`, `quarantine/` sur un fichier puis sur le corpus ; vérifier la réconciliation et l'absence de chargement complet en RAM.
-- Si Option B retenue : implémenter la conversion TSV après `clean/` (T030), compter `exchange_rows`, tester les conventions ; compléter T018/T019 (parsing Streaming) avant de figer D-13.
+- **D-13** : aucune conversion TSV de production dans le MVP (lecture directe Parquet) ; la conversion `features/exchange/` (T030) et le benchmark Streaming (T018/T019) restent une étude historique de repli, uniquement si le professeur imposait Streaming (escalade D-03).
 
-**Étape 3 — Jobs analytiques Hadoop (C), après D-03/D-13**
+**Étape 3 — Jobs analytiques Hadoop (C), Option A Java MapReduce natif Parquet (D-03/D-13)**
 
-- Implémenter les transformations Demande, Performance et OD selon l'option retenue (T031–T034), avec tests unitaires sur fixtures et tests de contrat.
+- Vérifier la condition académique D-03 (exigences du professeur) avant/avec l'implémentation ; escalader si contrainte incompatible.
+- Implémenter les transformations **Job A Demande+Performance** `(hour_start, pickup_location_id)` et **Job B OD** `(period_grain, period_start, origin, destination)` en Java MapReduce natif lisant les Parquet de `clean/` (T031–T034), avec tests unitaires sur fixtures et tests de contrat ; `median_duration_min=null` (D-07).
 - Exécuter d'abord sur fixtures puis sur échantillon borné (100 000 lignes) et sur un fichier mensuel ; mesurer temps, mémoire map/reduce, compteurs, nombre de splits et comportement avec 1 puis 2 reducers ; ne lancer les 12 fichiers complets qu'après validation des résultats intermédiaires et des ressources.
 - Réconcilier avec un calcul local indépendant (comptages, sommes, moyennes, tolérance numérique), vérifier le respect des contrats et documenter l'architecture réellement exécutée.
 
 **Étape 4 — Publication et service (E/F), puis prévision**
 
-- Implémenter la validation des sorties HDFS et la publication MongoDB idempotente/versionnée (T040–T044), tester idempotence, reprise après échec partiel et absence de publication d'un run échoué.
-- Implémenter l'API et le cache Redis avec fallback (T050–T055), mesurer hit/miss/TTL et latence ; construire le dashboard (T070–T076) sans jamais déclencher Hadoop.
-- Prévision (T060–T065) après agrégats de demande validés : séries, baseline, split chronologique, modèle candidat selon D-11.
+- Implémenter la validation des sorties HDFS et la publication MongoDB idempotente/versionnée (T040–T044), tester idempotence, reprise après échec partiel et absence de publication d'un run échoué ; créer les index ciblés et documenter `explain("executionStats")` (D-08).
+- Implémenter l'API **FastAPI** et le dashboard **React/TypeScript + Recharts** (D-09, Streamlit exclu) ; implémenter le cache Redis cache-aside TTL initial 300 s, clé avec `run_id` actif et fallback MongoDB (D-10), mesurer hit/miss/latence avec l'API réelle ; appliquer la règle de variation D-12 et la sécurité locale D-15 ; ne jamais déclencher Hadoop depuis le navigateur.
+- Prévision (T060–T065) après agrégats de demande validés : séries horaires par zone, inspection des trous/saisonnalités, horizon 24 h, baselines naïve (t-24 h) et saisonnière (t-168 h), split chronologique sans fuite, modèle complexe seulement si justifié (D-11).
 
 ### 14.2 Prochaine mission recommandée
+
+**Mission 008-A réalisée (2026-12-29) — clôture documentaire des décisions D-01 à D-16.** Aucun code applicatif, aucun conteneur, aucun benchmark, aucune modification HDFS/volumes ; rapport `docs/reviews/mission008a-architecture-decision-closure-report.md`. Prochaine mission proposée (non démarrée) : **Mission 009 — préparation B de production et socle des jobs C Java MapReduce natif Parquet**, après vérification de la condition académique D-03.
 
 **Mission 004 réalisée (2026-12-25) :** ingestion HDFS 2025 (A) et job pilote WordCount Java (T019a) implémentés, exécutés et vérifiés (voir §4.A et rapport `docs/reviews/mission004-hdfs-ingestion-report.md`).
 
@@ -871,12 +873,14 @@ Toutes les décisions suivantes restent **ouvertes** dans le registre central, s
 2. création idempotente des 5 répertoires HDFS dérivés (vides) ; mesures réelles sur fixtures (8 lignes, 0,041 s, 78,52 MiB) et échantillon HDFS borné 100 000 lignes / 2 lots (`raw == staged`, 4,411 s, 144,07 MiB, sortie locale 2,14 Mo) ; preuves `reports/evidence/mission005_batch_quality_2026-12-28.txt` (+ 3 JSON) ;
 3. aucun traitement B de production (pas de règles D-05/D-06/D-14, pas de `trip_id`/features, pas d'écriture HDFS `staging/`/`clean/`/`quarantine/`, pas de manifeste de préparation), aucun job C, aucune analyse métier, aucun commit/push.
 
-**Limites restantes :** la réconciliation `raw_rows = valid_rows + rejected_rows` n'est démontrée que sur fixtures avec des masques synthétiques `TEST_ONLY_*` (mécanique) ; les couches dérivées de production ne sont pas mesurées (D-04) ; les règles qualité, features, `trip_id` et manifeste de préparation restent bloqués par D-05/D-06/D-14 ; C reste bloquée par D-03/D-13. Détails : `docs/reviews/mission005-batch-quality-report.md`.
+**Limites restantes (après clôture 008-A) :** la réconciliation `raw_rows = valid_rows + rejected_rows` n'est démontrée que sur fixtures avec des masques synthétiques `TEST_ONLY_*` (mécanique) ; les couches dérivées de production ne sont pas mesurées (condition résiduelle D-04) ; les règles qualité, features, provenance et manifeste de préparation sont décidées (D-05/D-06/D-14) mais restent à implémenter ; C est décidée (D-03/D-13, Option A Java native) mais reste à implémenter, sous condition académique D-03 non vérifiée. Détails : `docs/reviews/mission005-batch-quality-report.md`.
 
 ---
 
-**État final de la Mission 003 :** ce document est le livrable d'étude et de conception. Aucun pipeline, job analytique, chargement HDFS 2025, traitement des 48 722 602 lignes, dashboard, API ou publication MongoDB n'a été implémenté ou exécuté pendant cette mission. Les décisions D-03 à D-15 restent ouvertes (D-10 partiellement tranchée pour le rôle/la volatilité de Redis) ; toute mise en œuvre est subordonnée à leur validation humaine et aux mesures réelles.
+**État final de la Mission 003 (historique, 2026-12-25) :** ce document était le livrable d'étude et de conception ; aucun pipeline, job analytique, chargement HDFS 2025, traitement des 48 722 602 lignes, dashboard, API ou publication MongoDB n'avait été implémenté ou exécuté pendant cette mission ; les décisions D-03 à D-15 étaient alors ouvertes et toute mise en œuvre était subordonnée à leur validation et aux mesures réelles.
 
-**Mise à jour Mission 004 (2026-12-25) :** l'étape A (ingestion HDFS) et le job pilote T019a sont réalisés et vérifiés ; les étapes B à F restent non implémentées et les décisions D-03 à D-15 inchangées.
+**Mise à jour Mission 004 (2026-12-25) :** l'étape A (ingestion HDFS) et le job pilote T019a sont réalisés et vérifiés ; les étapes B à F restent non implémentées (les décisions ont été closes depuis, en Mission 008-A).
 
-**Mise à jour Mission 005 (2026-12-28) :** le socle B par lots est réalisé et testé sur fixtures et échantillon HDFS borné (100 000 lignes) — harmonisation variante C 25 colonnes, profilage, réconciliation mécanique, partition pilotée par masques, 18 tests unitaires, 5 répertoires HDFS dérivés créés et vides — **sans règles qualité de production (D-05/D-06/D-14), sans écriture HDFS dérivée, sans features/`trip_id`/manifeste de préparation et sans job C**. Les étapes B de production à F restent non implémentées et les décisions D-03 à D-15 inchangées. Prochaine étape après décisions humaines : figer D-05/D-06/D-14, implémenter les règles et l'écriture HDFS de production (avec manifeste) puis mesurer les couches dérivées (D-04) ; trancher D-03/D-13 avant C.
+**Mise à jour Mission 005 (2026-12-28) :** le socle B par lots est réalisé et testé sur fixtures et échantillon HDFS borné (100 000 lignes) — harmonisation variante C 25 colonnes, profilage, réconciliation mécanique, partition pilotée par masques, 18 tests unitaires, 5 répertoires HDFS dérivés créés et vides — **sans règles qualité de production, sans écriture HDFS dérivée, sans features/provenance/manifeste de préparation et sans job C**.
+
+**Mise à jour Mission 008-A (2026-12-29) :** décisions D-01 à D-16 closes et enregistrées ; **B de production à F restent non implémentées**. Prochaine étape : implémenter les règles D-05/D-06/D-14 et l'écriture HDFS de production (avec manifeste), mesurer les couches dérivées (D-04), puis implémenter C en Java MapReduce natif Parquet (D-03/D-13) après vérification de la condition académique D-03.

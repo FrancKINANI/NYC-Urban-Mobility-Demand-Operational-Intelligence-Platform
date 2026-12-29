@@ -4,9 +4,9 @@
 
 **Created:** 2026-12-15
 
-**Status:** Draft révisé le 2026-12-28 — périmètre 2025 tranché (D-01), profilage 2025 exécuté, stack Docker de développement stabilisée et validée par 10 tests réels le 2026-12-25, étude et PoC de lecture Parquet Mission 002 réalisés (Option A Java native validée sur YARN/Hadoop 3.5.0 ; Option B mesurée sur 100 000 lignes ; recommandation soumise à validation humaine, sans décision D-03/D-13), architecture complète du pipeline Mission 003 formalisée (`docs/14-analytical-pipeline-architecture.md`, conception seule, recommandations soumises à validation), **Mission 004 : ingestion HDFS des 12 fichiers 2025 + lookup vérifiée (manifeste `SUCCEEDED`, idempotence, refus d'écrasement) et job pilote WordCount Java T019a compilé et exécuté sur YARN/HDFS (`SUCCEEDED`)**, **Mission 005 : socle B de préparation/qualité par lots sans règles de production (harmonisation variante C 25 colonnes, profilage, partition/réconciliation sur masques explicites, 18 tests unitaires, échantillon HDFS borné 100 000 lignes, 5 répertoires HDFS dérivés créés vides)** ; B de production et étapes C–F non implémentés ; décisions D-03/D-04/D-05/D-06/D-07/D-08/D-09/D-10/D-11/D-12/D-13/D-14/D-15 ouvertes
+**Status:** Draft révisé le 2026-12-29 (Mission 008-A) — **décisions D-01 à D-16 closes et enregistrées** (`docs/10-open-decisions-and-risks.md`) ; **condition académique résiduelle D-03** : vérifier les exigences effectives du professeur, ne jamais inventer, escalader si contrainte incompatible. Faits antérieurs conservés : périmètre Yellow Taxi 2025 (D-01/D-16), profilage 2025, stack Docker de développement validée (Mission 001), PoC lecture Parquet Option A et mesures Option B (Mission 002), architecture A–F Mission 003, ingestion HDFS 2025 + job pilote WordCount Java (Mission 004), socle B par lots sans règles de production (Mission 005), cluster labo B validé puis arrêté (Mission 008). **Décisions structurantes 2026-12-29** : D-03/D-13 Option A Java MapReduce natif Parquet (Job A Demande+Performance, Job B OD, pas de conversion texte de production, nombre de mappers/reducers non figé) ; D-04 deux configurations explicites ; D-05/D-06/D-14 rejet minimal/flags, `America/New_York` avec fall-back fusionné, provenance `source_file + source_row_number` + hash candidat doublon ; D-07 grains heure×zone/jour×OD et `median_duration_min=null` ; D-08 six collections, index ciblés puis `explain("executionStats")` ; D-09 FastAPI + React/TypeScript + Recharts (Streamlit exclu) ; D-10 cache-aside Redis TTL initial 300 s, clé `run_id` actif, fallback MongoDB ; D-11 prévision 24 h, baselines naïve t-24 h et saisonnière t-168 h ; D-12 variation période précédente, référence nulle → `null`, référence < 20 pickups → pourcentage masqué ; D-15 MVP local sans auth sur `127.0.0.1`. **B de production et étapes C–F non implémentés** : décision approuvée ≠ fonctionnalité implémentée.
 
-**Input:** Projet Big Data & NoSQL — exploiter NYC TLC Yellow Taxi **2025 uniquement** (12 fichiers, 48 722 602 lignes) pour analyser la demande observée et la performance des trajets, avec HDFS, Hadoop Streaming, MongoDB et Redis ; job pilote **WordCount Java** pour valider Java/YARN/HDFS.
+**Input:** Projet Big Data & NoSQL — exploiter NYC TLC Yellow Taxi **2025 uniquement** (12 fichiers, 48 722 602 lignes) pour analyser la demande observée et la performance des trajets, avec HDFS, Hadoop MapReduce Java natif Parquet, MongoDB et Redis ; job pilote **WordCount Java** pour valider Java/YARN/HDFS.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -81,14 +81,14 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 ### Edge Cases
 
 - Fichier 2025 variante C (`Airport_fee`, `cbd_congestion_fee` présent) ; absence de `cbd_congestion_fee` et colonne `airport_fee` minuscule hors périmètre actif (2022–2024 différé).
-- Fichier Parquet source non converti : Hadoop Streaming attend un flux texte, d'où l'étape explicite de conversion Parquet → format d'échange (FR-021) si Streaming est retenu ; l'étude Mission 002 (2026-12-25) a validé un PoC Java MapReduce natif lisant directement Parquet (sans échange texte), soumis à validation humaine (D-03/D-13).
+- **D-13** : les jobs Java lisent directement les Parquet valides (`ParquetInputFormat`), sans conversion texte de production ; la conversion Parquet → échange (FR-021) ne concerne que le repli historique si Hadoop Streaming était imposé par le professeur (condition académique D-03, escalade documentée).
 - Ligne avec timestamp de pickup ou dropoff null / hors période cible (dates 2002/2008 observées).
 - Durée nulle ou négative, distance nulle ou négative, vitesse extrême.
 - LocationID absent du lookup ou égal à 264/265 (Unknown / Outside NYC).
 - `passenger_count` null (nombreux cas observés).
 - Groupe de clé vide ou sans trajets valides.
 - Requête API avec dates inversées, plage trop large, zone inexistante, granularité invalide.
-- Cache Redis indisponible ou clé expirée/TTL ; nouveau `dataset_version` publié.
+- Cache Redis indisponible ou clé expirée/TTL (300 s initial, D-10) ; nouveau `dataset_version` ou nouveau `run_id` actif publié ; fallback MongoDB.
 - Prévision avec volumes nuls (MAPE indéfini) ou historique insuffisant.
 - Données atypiques non supprimées silencieusement.
 
@@ -99,26 +99,27 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **FR-001:** Le système doit ingérer les fichiers TLC Yellow Taxi retenus (Parquet) et le Taxi Zone Lookup dans HDFS `raw/` / `reference/` sans modifier les originaux.
 - **FR-002:** Le système doit harmoniser la variante C (2025) vers le schéma canonique documenté ; le mapping des variantes A/B reste défini pour l'extension différée 2022–2024.
 - **FR-003:** Le système doit profiler les fichiers (lignes, nulls, bornes temporelles, zones, distributions) et produire un rapport versionné.
-- **FR-004:** Le système doit appliquer des règles de qualité configurables, poser des flags non bloquants et écrire les lignes rejetées en quarantaine avec motif.
-- **FR-005:** Le système doit journaliser pour chaque run : `run_id`, `dataset_version`, fichiers source, comptages lus/valides/flaggés/rejetés, paramètres et statut.
+- **FR-004:** Le système doit appliquer les règles de qualité D-05 (rejet minimal : timestamps obligatoires invalides, `dropoff < pickup`, durée/distance négative, zones invalides, pickup hors période ; flags conservés : durées très longues, distances/vitesses extrêmes, montants négatifs, valeurs nulles, zones inconnues ; sous-ensembles valides par métrique ; seuils configurables justifiés par profilage) et écrire les lignes rejetées en quarantaine avec motif.
+- **FR-005:** Le système doit journaliser pour chaque run : `run_id`, `dataset_version`, fichiers source, comptages lus/valides/flaggés/rejetés, paramètres et statut ; provenance `source_file + source_row_number` (D-14).
 - **FR-006:** Le système doit calculer le volume de pickups observés par zone et heure (`demand_hourly_zone`).
 - **FR-007:** Le système doit calculer les métriques de durée, distance et vitesse estimée par zone et heure (`performance_hourly_zone`) à partir de sommes et comptages.
-- **FR-008:** Le système doit calculer les flux origine-destination par période (`od_flows`).
-- **FR-009:** Le système doit exécuter les traitements distribués requis (demande observée par zone/heure, performance par zone/heure, flux OD) via Hadoop MapReduce/Streaming, selon une architecture de jobs et de transformations issue de l'analyse des clés, dépendances, volumes et contraintes (D-03), **sans nombre prédéfini de mappers, de jobs ou de reducers**.
+- **FR-008:** Le système doit calculer les flux origine-destination au grain jour × origine × destination (`od_flows`, D-07).
+- **FR-009:** Le système doit exécuter les traitements distribués requis (Demande+Performance heure × zone de pickup, OD jour × origine × destination) via **Java MapReduce natif lisant directement Parquet** (D-03/D-13 : Job A Demande+Performance clé `(hour_start, pickup_location_id)`, Job B OD clé `(period_grain, period_start, origin, destination)`), **sans nombre prédéfini de mappers, de jobs ou de reducers** ; condition académique D-03 à vérifier.
 - **FR-010:** Les transformations logiques et les sorties du/des reducer(s) doivent respecter des contrats de clé/valeur documentés et être déterministes (tolérance numérique documentée si nécessaire).
 - **FR-011:** Le système doit publier les agrégats dans MongoDB de manière idempotente et versionnée (`run_id`, `dataset_version`).
 - **FR-012:** Le système doit exposer une API validant et bornant les filtres (dates, zones, borough, granularité, pagination) et retournant une enveloppe avec métadonnées et avertissements.
-- **FR-013:** Le système doit déployer Redis via Docker et implémenter un cache-aside versionné avec TTL configurable et fallback MongoDB. Redis est **obligatoire pour la démonstration exigée par le professeur** ; il n'est jamais source de vérité.
-- **FR-014:** Le système doit mesurer hit/miss et latence cache vs MongoDB sur un workload répétable.
-- **FR-015:** Le système doit construire une baseline naïve et évaluer un modèle candidat de prévision des pickups horaires par zone avec split chronologique et MAE/RMSE.
+- **FR-013:** Le système doit déployer Redis via Docker et implémenter un cache-aside **D-10** : clés `dataset_version` + `run_id` actif + endpoint + paramètres normalisés, **TTL initial 300 s** configurable, MongoDB source de vérité, **fallback MongoDB**. Redis est **obligatoire pour la démonstration exigée par le professeur**, dérivé/volatil/non critique, jamais source de vérité.
+- **FR-014:** Le système doit mesurer hit/miss et latence cache vs MongoDB sur un workload répétable avec l'API et des requêtes réelles (benchmark différé à l'implémentation, D-10).
+- **FR-015:** Le système doit construire les séries horaires par zone, inspecter trous/saisonnalités, comparer les **baselines naïve (même heure jour précédent, t-24 h) et saisonnière (même heure semaine précédente, t-168 h)** pour une **prévision horaire par zone à 24 h** (D-11), avec évaluation chronologique sans fuite et MAE/RMSE ; un modèle plus complexe seulement s'il est justifié.
 - **FR-016:** Le système doit publier les prévisions dans `forecast_hourly_zone` avec `model_version`.
-- **FR-017:** Le dashboard doit proposer Overview, Demand, Performance, Forecast avec filtres et métadonnées de run/période.
+- **FR-017:** Le dashboard **React/TypeScript + Recharts (D-09, Streamlit exclu)** doit proposer Overview, Demand, Performance, Forecast avec filtres et métadonnées de run/période ; l'API est **FastAPI** ; sécurité locale D-15 (`127.0.0.1`, sans auth, CORS limité, aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin).
 - **FR-018:** L'API et le dashboard doivent afficher que les volumes représentent des courses enregistrées (demande observée), pas la demande non satisfaite.
-- **FR-019:** Les seuils de qualité, la période et les choix d'infrastructure non tranchés doivent être configurables et documentés, sans valeurs cachées.
-- **FR-020:** Le système doit conserver la traçabilité source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`, `dataset_version`, `schema_version`).
-- **FR-021:** Le système doit convertir les enregistrements valides depuis Parquet vers un format d'échange texte compatible Hadoop Streaming (D-13), avec un comptage `exchange_rows` réconcilié et des tests de contrat ; les mappers ne lisent pas directement les fichiers Parquet. *(Si Hadoop Streaming est retenu ; l'étude Mission 002 du 2026-12-25 a validé un PoC Java MapReduce natif `ParquetInputFormat` sans échange texte, recommandé si les jobs passent en Java — alternative soumise à validation humaine, D-03/D-13 non tranchées.)*
+- **FR-019:** Les seuils de qualité (D-05), la politique temporelle (D-06) et les paramètres restants (bornes API, RF) doivent être configurables et documentés, sans valeurs cachées ni seuils inventés.
+- **FR-020:** Le système doit conserver la traçabilité source → clean → agrégats → MongoDB (fichier source, ligne source, `run_id`, `dataset_version`, `schema_version` ; D-14 : `source_file + source_row_number`, hash = détection de candidats doublons seulement, pas de suppression automatique sans règle métier).
+- **FR-021:** **D-13** : les jobs Java lisent **directement les Parquet valides** de `clean/` via `ParquetInputFormat` ; aucune conversion systématique des 48,7 M lignes en TSV/CSV/JSONL ; sorties analytiques structurées/documentées compatibles validation/publication Python (JSONL possible pour agrégats intermédiaires si contrats existants). La conversion `exchange_rows` n'est requise que pour le repli historique Streaming si le professeur l'imposait (condition académique D-03).
 - **FR-022:** Le système doit distinguer explicitement enregistrement brut, harmonisé, valide, rejeté/en quarantaine et feature calculée, et documenter les conditions de vérification de `raw_rows = valid_rows + rejected_rows`.
-- **FR-023:** Le système doit fournir un job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) exécuté sur un corpus texte HDFS pour valider Java/YARN/HDFS ; il reste distinct des agrégats Hadoop Streaming et ne produit aucune donnée analytique publiée.
+- **FR-023:** Le système doit fournir un job pilote **WordCount Java** (`nyc-mobility-wordcount.jar`, classe `org.nycmobility.WordCount`, soumission `hadoop jar ... org.nycmobility.WordCount <input> <output>`) exécuté sur un corpus texte HDFS pour valider Java/YARN/HDFS ; il reste distinct des agrégats Java MapReduce et ne produit aucune donnée analytique publiée.
+- **FR-024:** Le système doit appliquer la règle de variation **D-12** : période précédente de même durée ; référence nulle → variation `null` ; volume de référence < 20 pickups → pourcentage masqué, valeurs absolues conservées (seuil 20 = règle initiale d'affichage).
 
 ### Non-Functional Requirements
 
@@ -129,14 +130,14 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **NFR-005:** Les filtres API doivent être validés et bornés ; pas d'injection directe dans les requêtes.
 - **NFR-006:** Les traitements doivent rester dans les ressources disponibles du cluster/environnement retenu ; les limites sont documentées.
 - **NFR-007:** Les formats d'échange et sorties doivent être déterministes (ordre, format numérique).
-- **NFR-008:** La documentation doit distinguer faits vérifiés, hypothèses et décisions ouvertes ; aucun outil ou environnement n'est présenté comme opérationnel sans test réel.
+- **NFR-008:** La documentation doit distinguer faits vérifiés, hypothèses, décisions closes et conditions résiduelles ; aucun outil ou environnement n'est présenté comme opérationnel sans test réel ; décision approuvée ≠ fonctionnalité implémentée.
 - **NFR-009:** L'architecture doit rester cohérente entre README, ADR, specs, contrats, diagrammes et registre des décisions ; Redis est un composant obligatoire de la démonstration (déployé via Docker, cache-aside mesuré), sans être requis pour la disponibilité des données.
 
 ### Key Entities
 
 - **Trip record canonique** : trajet harmonisé avec champs techniques, features et flags qualité.
 - **Run** : exécution identifiée par `run_id`, liée à un `dataset_version` et à des métriques.
-- **Aggregate Demand / Performance / OD** : agrégats clé/valeur produits par Hadoop Streaming puis publiés dans MongoDB.
+- **Aggregate Demand / Performance / OD** : agrégats produits par les jobs Java MapReduce natifs Parquet (Job A Demande+Performance, Job B OD) puis publiés dans MongoDB.
 - **Job pilote WordCount Java** : validation technique Java/YARN/HDFS, hors agrégats analytiques.
 - **Zone** : référentiel TLC `LocationID`, `Borough`, `Zone`, `service_zone`.
 - **Forecast** : prévision par zone × heure avec `model_version`.
@@ -155,18 +156,18 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - **SC-007:** La prévision est comparée à la baseline sur un holdout chronologique avec MAE/RMSE globales et par zone.
 - **SC-008:** Le dashboard expose les 4 vues, les filtres, la période des données et l'avertissement « demande observée ».
 - **SC-009:** Les transformations logiques retenues et la réduction ont des tests automatisés, des contrats respectés et une architecture de jobs décrite sans ambiguïté (sans nombre de mappers/reducers présupposé).
-- **SC-010:** Toute décision ouverte restante est listée avec impact et échéance ; aucune affirmation d'outil non exécuté.
+- **SC-010:** Toute condition résiduelle (dont la condition académique D-03) est listée avec impact et échéance ; aucune affirmation d'outil non exécuté ; aucune décision n'est présentée comme implémentée.
 - **SC-011:** Le job pilote WordCount Java est compilé et exécuté via `hadoop jar` sur YARN/HDFS avec sortie observée journalisée, sans être confondu avec les agrégats analytiques.
 
 ## Assumptions & Dependencies
 
 - Les **12 fichiers TLC 2025** sont disponibles (vérifiés le 2026-12-15) et profilés (2026-12-22) ; **D-01 est tranchée : 2025 uniquement**, 2022–2024 différé.
 - L'environnement retenu est **Docker** (D-02) avec la convention projet `nyc-mobility-*` ; la stack de développement a été construite le 2026-12-23, puis auditée, stabilisée et validée par 10 tests réels le 2026-12-25 (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) : `nyc-mobility-hadoop` (HDFS/YARN), `nyc-mobility-mongodb` et `nyc-mobility-redis` (cache volatile) sains, persistance HDFS/MongoDB vérifiée, Redis volatile attendu ; les 12 fichiers 2025 + lookup sont chargés et vérifiés dans HDFS et le job pilote WordCount Java est compilé et exécuté sur YARN/HDFS le 2026-12-25 (Mission 004, `reports/evidence/mission004_hdfs_ingestion_2025.txt`, rapport `docs/reviews/mission004-hdfs-ingestion-report.md`).
-- La contrainte éventuelle du professeur sur les jobs/mappers/reducers sera clarifiée (D-03) sans être inventée.
-- **Redis est obligatoire** pour la démonstration (exigence du professeur) et déployé via Docker (`redis:8.8`, conteneur `nyc-mobility-redis`, **cache volatile sans persistance AOF/RDB**, vérifié les 2026-12-23 et 2026-12-25 : `PONG`, `SET`/`GET`/expiration). Son fallback applicatif, son TTL, sa politique d'invalidation et le benchmark restent à implémenter/tester (D-10) ; il n'est pas requis pour la disponibilité du cœur applicatif.
-- Les timestamps TLC sont traités comme heure locale NYC sous réserve de confirmation (D-06).
-- Les sources Parquet nécessitent une conversion explicite vers un format d'échange texte pour Hadoop Streaming (D-13) ; l'alternative Java MapReduce natif (Option A) est validée par le PoC Mission 002 (2026-12-25) et recommandée si les jobs passent en Java, sans décision tranchée.
-- Le périmètre de travail actif est **2025 uniquement** (12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C).
+- **Condition académique résiduelle D-03** : les exigences effectives du professeur sur les jobs/mappers/reducers seront vérifiées (T008), sans être inventées ; en cas de contrainte incompatible (Streaming Python imposé), escalader et rouvrir D-03/D-13 par décision documentée.
+- **Redis est obligatoire** pour la démonstration (exigence du professeur) et déployé via Docker (`redis:8.8`, conteneur `nyc-mobility-redis`, **cache volatile sans persistance AOF/RDB**, vérifié les 2026-12-23 et 2026-12-25 : `PONG`, `SET`/`GET`/expiration). **D-10** : cache-aside, TTL initial 300 s, clé avec `run_id` actif, fallback MongoDB ; implémentation et benchmark avec l'API réelle restent à faire.
+- **D-06** : fuseau métier `America/New_York` ; timestamps naïfs conservés ; buckets horaires en heure locale ; les deux occurrences de l'heure répétée d'hiver sont fusionnées dans le même bucket mural ; limite documentée, aucune reconstruction d'instant UTC exact.
+- **D-03/D-13** : Option A Java MapReduce natif lisant directement Parquet retenue (pas de conversion texte de production) ; **D-04** : configuration métier/dev (blocksize 128 MiB, RF selon environnement) distincte du labo B (1 MiB, RF=2, corpus synthétique) ; block size ≠ splits ≠ reducers.
+- Le périmètre de travail actif est **Yellow Taxi 2025 uniquement** (12 fichiers, 48 722 602 lignes, 0,83 GB compressés, variante C ; D-01/D-16) ; 2022–2024, 2026 et autres types de taxi hors MVP.
 
 ## Out of Scope
 
@@ -175,6 +176,6 @@ En tant que responsable opérations, je veux visualiser une prévision du volume
 - Multi-villes, autres types de taxi (sauf extension validée).
 - Détection de fraude, tarification dynamique, application mobile.
 
-## Open Questions
+## Conditions résiduelles (décisions closes le 2026-12-29)
 
-Voir `docs/10-open-decisions-and-risks.md` : D-01 à D-16, notamment D-01 tranchée (2025 uniquement, 2022–2024 différé), D-02 Docker retenue, D-03 architecture des jobs, D-04 dimensionnement HDFS, D-05 seuils qualité, D-06 fuseau/DST, D-07 médiane/grain, D-08 index, D-09 framework API/UI, D-10 TTL/invalidation/benchmark Redis (Redis étant obligatoire en démonstration via Docker), D-11 modèle/horizon, D-12 référence, D-13 format d'échange, D-14 `trip_id`/déduplication, D-15 accès, D-16 extension 2026/autres taxis (hors périmètre).
+Voir `docs/10-open-decisions-and-risks.md` : **D-01 à D-16 sont closes**. Conditions résiduelles : vérifier les exigences effectives du professeur (condition académique D-03, T008) ; implémenter et tester les règles D-05/D-06/D-14 (T026–T028) ; mesures/RF D-04 ; créer les index et exécuter `explain("executionStats")` (D-08) ; implémenter API FastAPI, dashboard React/TypeScript/Recharts, cache Redis et benchmark réel (D-09/D-10/D-15) ; évaluer les baselines t-24 h/t-168 h (D-11) ; appliquer la règle de variation D-12. Aucune de ces conditions ne rouvre une décision sans escalade documentée.

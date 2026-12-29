@@ -1,18 +1,18 @@
 # Architecture Decision Records (ADR)
 
-**Mis à jour :** 2026-12-25. Les ADR restent `Proposed` lorsqu'une validation ou expérimentation est encore nécessaire ; **ADR-001 est `Accepted`** (D-01 : périmètre 2025 uniquement, 2022–2024 différés, le 2026-12-22) ; **ADR-009 est `Accepted` pour le choix Docker (D-02)**, la stack de développement étant stabilisée et validée le 2026-12-25 et la garde `ALLOW_NAMENODE_FORMAT=1` approuvée par l'humain le 2026-12-25, l'override systemd `TimeoutStopSec` étant à examiner (`docs/12` §3.8, non appliqué), le dimensionnement D-04 et la configuration de démonstration restant à valider ; **ADR-007 est `Accepted` pour le principe Redis obligatoire en démonstration via Docker** (cache volatile sans persistance, volatilité approuvée par l'humain le 2026-12-25), son fallback applicatif et ses paramètres (TTL/invalidation/benchmark) restant ouverts (D-10). Aucune autre ADR n'est marquée `Accepted` sans validation explicite. **Mission 002 (2026-12-25)** : l'étude et le PoC de lecture Parquet (`docs/reviews/parquet-hadoop-ingestion-study.md`) valident techniquement l'Option A Java native sur YARN/Hadoop 3.5.0 et mesurent l'Option B ; **ADR-004 reste `Proposed`** et D-03/D-13 restent ouvertes jusqu'à validation humaine.
+**Mis à jour :** 2026-12-29 (Mission 008-A). **Les décisions D-01 à D-16 sont closes** ; les ADR-001, 003, 004, 005, 006, 007, 008 et 009 sont `Accepted` (révisions datées du 2026-12-29), avec des **conditions résiduelles d'implémentation/mesure** qui ne sont pas des décisions ouvertes. **ADR-002** reste `Proposed` : c'est un cadrage conceptuel (demande observée vs non satisfaite) non tranché par D-01..D-16. **Condition académique résiduelle D-03** : vérifier les exigences effectives du professeur, ne jamais inventer de validation, escalader si contrainte incompatible (Hadoop Streaming imposé rouvrirait D-03/D-13). Aucune fonctionnalité n'est implémentée par ces décisions.
 
-| ADR | Sujet | Statut | Lien décision ouverte |
+| ADR | Sujet | Statut | Décision(s) |
 |---|---|---|---|
-| ADR-001 | Source, périmètre et période | **Accepted** (2026-12-22 : 2025 uniquement, 2022–2024 différés) | D-16 |
-| ADR-002 | Demande observée vs demande non satisfaite | Proposed | — |
-| ADR-003 | Organisation HDFS, persistance Docker et réplication | Proposed | D-04, D-13 |
-| ADR-004 | Conception des traitements Hadoop MapReduce / Streaming (+ job pilote WordCount Java) | Proposed | D-03, D-07, D-13 |
-| ADR-005 | Schéma canonique, évolution et traçabilité | Proposed | D-05, D-06, D-14 |
-| ADR-006 | MongoDB pour les agrégats analytiques | Proposed | D-07, D-08 |
-| ADR-007 | Redis comme cache de lecture obligatoire en démonstration | **Accepted** pour le principe (2026-12-15) — cache volatile validé et volatilité approuvée par l'humain 2026-12-25 ; fallback/TTL/invalidation/benchmark à valider | D-10 |
-| ADR-008 | Prévision de la demande observée | Proposed | D-11 |
-| ADR-009 | Environnement d'exécution Docker et orchestration | **Accepted** (choix Docker, 2026-12-15) — stack dev validée 2026-12-25 ; garde NameNode approuvée par l'humain 2026-12-25 ; override systemd à examiner ; dimensionnement/démonstration à valider | D-04 |
+| ADR-001 | Source, périmètre et période | **Accepted** (D-01 le 2026-12-22 ; D-16 confirmée le 2026-12-29 : Yellow Taxi 2025 conservé) | D-01, D-16 |
+| ADR-002 | Demande observée vs demande non satisfaite | Proposed (cadrage conceptuel) | — |
+| ADR-003 | Organisation HDFS, persistance Docker et réplication | **Accepted** (2026-12-29 : D-04 deux configurations, D-13 lecture directe Parquet) | D-04, D-13 |
+| ADR-004 | Traitements Hadoop MapReduce Java natif Parquet (+ job pilote WordCount Java) | **Accepted** (2026-12-29 : Option A Java native, Job A/B, médiane nulle ; **condition académique D-03**) | D-03, D-07, D-13 |
+| ADR-005 | Schéma canonique, évolution et traçabilité | **Accepted** (2026-12-29 : D-05/D-06/D-14 ; règles à implémenter) | D-05, D-06, D-14 |
+| ADR-006 | MongoDB pour les agrégats analytiques | **Accepted** (2026-12-29 : 6 collections, index ciblés, `explain` à faire) | D-07, D-08, D-09, D-15 |
+| ADR-007 | Redis comme cache de lecture obligatoire en démonstration | **Accepted** (2026-12-15 principe ; 2026-12-29 D-10 : cache-aside, TTL 300 s, clé `run_id` actif, fallback MongoDB, benchmark différé) | D-10 |
+| ADR-008 | Prévision de la demande observée | **Accepted** (2026-12-29 : horizon 24 h, baselines t-24 h/t-168 h, évaluation chronologique) | D-11 |
+| ADR-009 | Environnement d'exécution Docker et orchestration | **Accepted** (2026-12-15 Docker ; 2026-12-29 : Docker Compose, D-04, D-09 FastAPI/React, D-15 sécurité locale) | D-01, D-02, D-04, D-09, D-15 |
 
 ## Format
 

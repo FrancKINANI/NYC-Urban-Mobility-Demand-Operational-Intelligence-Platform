@@ -1,13 +1,13 @@
-# Contrats des transformations logiques et de la réduction — Hadoop Streaming
+# Contrats des transformations logiques et de la réduction — Java MapReduce natif Parquet
 
-**Statut :** proposé. Le format d'échange exact (JSON Lines, TSV ou hybride) reste à trancher (D-13) ; l'architecture des jobs (jobs séparés, composite à clés préfixées, etc.) et le langage des traitements (Hadoop Streaming Python vs Java MapReduce natif) restent à trancher (D-03). La Mission 002 (2026-12-25) a validé un PoC Java MapReduce natif lisant directement Parquet sur YARN/Hadoop 3.5.0 et mesuré la conversion sur 100 000 lignes (TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet ; TSV recommandé si Streaming) ; aucune décision n'est actée. **Aucun nombre de mappers, de classes mapper, de jobs ou de tâches reducer n'est imposé par ce contrat.** La Mission 003 (2026-12-25, `docs/14-analytical-pipeline-architecture.md`) propose l'architecture complète A–F, le format de sortie JSONL des agrégats (§4.C.3, §8.3) et la séparation B/C ; ces éléments restent des recommandations soumises à validation, sans modifier les contrats logiques ci-dessous.
+**Statut :** **aligné sur les décisions D-03/D-07/D-13 (2026-12-29, Mission 008-A)** ; les jobs restent à implémenter. **D-03/D-13** : Option A Java MapReduce natif lisant directement les Parquet valides (`ParquetInputFormat`/`parquet-hadoop 1.15.2`), Job A **Demande + Performance** clé `(hour_start, pickup_location_id)` et Job B **OD** clé `(period_grain, period_start, origin, destination)`, sans conversion texte de production. **D-07** : grain OD `day` retenu, `median_duration_min = null` dans le MVP, sommes/comptages publiés, moyennes = sommes/comptages. **Aucun nombre de mappers, de classes mapper, de jobs ou de tâches reducer n'est imposé par ce contrat** ; le dimensionnement est mesuré. **Condition académique résiduelle D-03** : vérifier les exigences effectives du professeur, ne jamais inventer de validation, escalader si contrainte incompatible (Hadoop Streaming imposé rouvrirait D-03/D-13). L'Option B avec conversion TSV reste une étude historique de repli (Mission 002 : sur 100 000 lignes, TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet).
 
-## 0. Entrée : format d'échange texte, pas Parquet (si Hadoop Streaming est retenu)
+## 0. Entrée : Parquet valide lu directement (D-13)
 
-Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. Si Streaming est retenu, les mappers reçoivent le **flux d'échange** produit par conversion explicite (`features/exchange/`), jamais les fichiers Parquet directement. Chaque ligne représente un trajet canonique **valide** (`is_valid=true`) au format texte défini en Phase 1 (D-13). Si l'Option A Java MapReduce native est retenue, les mappers Java recevraient les trajets valides directement depuis Parquet via `ParquetInputFormat` (types exacts, projection, clé/valeur logiques inchangées) ; ce contrat devra être révisé en conséquence après validation humaine.
+**D-13** : les jobs Java lisent directement les Parquet de `clean/` via `ParquetInputFormat` (types exacts, projection, clé/valeur logiques inchangées) ; **aucune conversion systématique des 48,7 M de lignes en TSV/CSV/JSONL**. Un éventuel flux texte `features/exchange/` ne serait produit qu'en repli historique si Hadoop Streaming était imposé (escalade académique D-03) ; dans ce cas seulement, les mappers Streaming recevraient le format d'échange défini en Phase 1 et ce contrat serait révisé par décision documentée.
 
 Champs minimaux requis :
-- `pickup_datetime` (timestamp ISO, heure locale NYC sous réserve D-06)
+- `pickup_datetime` (timestamp naïf conservé, heure locale NYC `America/New_York`, D-06)
 - `dropoff_datetime`
 - `pickup_location_id` (entier 1..265)
 - `dropoff_location_id` (entier 1..265)
@@ -15,16 +15,16 @@ Champs minimaux requis :
 - `duration_minutes` (double >= 0 après règles qualité ; > 0 pour la vitesse)
 - `estimated_speed_mph` (double nullable)
 - `quality_flags` (liste)
-- `is_valid` (bool ; seules les lignes valides sont envoyées)
+- `is_valid` (bool ; seules les lignes valides entrent dans C)
 
-Les lignes invalides ne sont jamais envoyées aux mappers ; elles restent en quarantaine avec motif et provenance.
+Les lignes invalides ne sont jamais lues par les jobs analytiques ; elles restent en quarantaine avec motif et provenance (`source_file + source_row_number`, D-14). Les règles D-05/D-06/D-14 sont appliquées en B (production) et non dupliquées dans les mappers, qui vérifient défensivement leur format d'entrée.
 
 ## 1. Conventions de clé et de valeur
 
-- Séparateur clé/valeur Hadoop Streaming : tabulation (`\t`).
-- Clé composée : champs séparés par `|`.
-- Préfixe de namespace si un job composite est retenu : `D|` (Demande), `P|` (Performance), `O|` (OD). En jobs séparés, le préfixe peut être conservé pour la lisibilité ; le contrat logique reste le même.
-- Valeur : objet JSON compact sur une ligne ou TSV documenté — choix D-13. Les exemples utilisent JSON.
+- Les clés et valeurs logiques ci-dessous restent valables en Java MapReduce (types Hadoop `Text`/`Writable` ou sérialisation documentée) ; les exemples textuels `clé\tvaleur` illustrent le **contrat logique**, pas un format d'échange Streaming imposé.
+- Clé composée : champs séparés par `|` dans la représentation logique.
+- **D-03** : Job A Demande + Performance séparé, Job B OD séparé ; le préfixe `D|`/`P|`/`O|` peut être conservé pour la lisibilité logique. La variante composite n'est pas retenue (elle ne serait envisagée que si une contrainte académique confirmée l'imposait).
+- **D-13** : les sorties analytiques sont structurées et documentées, compatibles avec la validation/publication Python ; JSONL possible pour les agrégats intermédiaires si les contrats existants le prévoient, un document par ligne.
 - Les nombres flottants sont sérialisés avec une précision fixe documentée. Les sommes de flottants n'étant pas strictement associatives, une tolérance de réconciliation ou une représentation déterministe est à documenter avant de promettre un déterminisme à l'octet.
 
 ## 2. Transformation logique — Demande observée
@@ -41,7 +41,7 @@ D|2025-01-01T08:00:00|161	{"pickup_count":1}
 ```
 
 **Règles :**
-- `hour_start_iso` = troncature du pickup à l'heure (fuseau/politique D-06).
+- `hour_start_iso` = troncature du pickup à l'heure murale locale (`America/New_York`, D-06) ; les deux occurrences de l'heure répétée d'hiver sont fusionnées dans le même bucket mural (limite documentée, aucune reconstruction d'instant UTC exact).
 - Une émission par trajet valide.
 - Aucun filtrage métier supplémentaire (les flags sont déjà appliqués).
 - Opération associative/commutative : combiner possible.
@@ -65,8 +65,8 @@ D|2025-01-01T08:00:00|161	{"pickup_count":1234}
 **Règles :**
 - `speed_valid_count=1` et `sum_speed_mph=estimated_speed_mph` seulement si `estimated_speed_mph` est définie (durée > 0 et distance > 0) ; sinon `0` et `0.0`.
 - `flagged_count=1` si `quality_flags` non vide, sinon `0`.
-- `median_duration_min` n'est **pas** émis par ce contrat additif : la médiane n'est pas reconstruisible à partir de sommes et effectifs. Une méthode exacte séparée ou une omission explicite est requise (D-07). Ne jamais émettre une médiane approximative sans la déclarer.
-- La clé est identique à celle de la demande : les deux transformations peuvent être réalisées dans un même job ou séparément (D-03), sans changer leur contrat logique.
+- **D-07** : `median_duration_min = null` dans le MVP ; la médiane n'est pas reconstruisible à partir de sommes et effectifs et n'est pas émise par ce contrat additif. Aucune médiane approximative silencieuse.
+- **D-03** : la clé est identique à celle de la demande ; les deux transformations sont réalisées dans le **Job A Demande + Performance**, sans changer leur contrat logique.
 
 **Sortie après réduction :**
 ```json
@@ -92,15 +92,15 @@ Si `speed_valid_count=0`, `mean_speed_mph` vaut `null` (pas de division par zér
 ```text
 O|<period_grain>|<period_start_iso>|<origin_id>|<dest_id>\t{"trip_count":1}
 ```
-Exemple (grain `day` proposé, D-07) :
+Exemple (grain `day` retenu par D-07) :
 ```text
 O|day|2025-01-01T00:00:00|161|236	{"trip_count":1}
 ```
 
 **Règles :**
-- Période dérivée du pickup (ou du dropoff si décision explicite contraire — par défaut pickup).
+- **D-07** : période dérivée du pickup, grain `day`, clé `(period_grain, period_start, origin, destination)`.
 - Une émission par trajet valide.
-- Clé de cardinalité élevée et différente des clés horaires par zone : ne pas supposer qu'elle doit partager le même job sans analyse de partitionnement/skew (D-03).
+- **D-03** : Job B OD séparé du Job A ; clé de cardinalité élevée, partitionnement/skew à mesurer sans figer le nombre de reducers.
 
 **Sortie après réduction :**
 ```text
@@ -109,11 +109,11 @@ O|day|2025-01-01T00:00:00|161|236	{"trip_count":321}
 
 ## 5. Contrat de la réduction
 
-- Reçoit les paires `clé\tvaleur` triées par clé (comportement Hadoop Streaming).
+- Reçoit les paires clé/valeur regroupées par clé (Java MapReduce trie et groupe par clé avant le reducer).
 - Agrège toutes les valeurs d'une même clé : somme des compteurs et champs additifs ; calcul des moyennes après agrégation uniquement ; aucune moyenne de moyennes ; gestion des valeurs nulles et groupes vides.
-- Émet une ligne par clé agrégée, au format du contrat de la collection cible.
-- En mode composite (D-03), dispatch sur le préfixe de clé (`D|`, `P|`, `O|`) ; en jobs séparés, un reducer logique par job.
-- Une tâche reducer n'est pas une fonction logique : le nombre de tâches (`mapreduce.job.reduces`) est un paramètre d'exécution.
+- Émet un document par clé agrégée, au format du contrat de la collection cible (sorties structurées/documentées, JSONL possible, D-13).
+- **D-03** : un reducer logique par job (Job A et Job B) ; la variante composite n'est pas retenue.
+- Une tâche reducer n'est pas une fonction logique : le nombre de tâches (`mapreduce.job.reduces`) est un paramètre d'exécution non figé a priori ; block size ≠ input splits ≠ nombre de reducers.
 - Sortie déterministe : ordre stable, format numérique fixe, pas d'itération sur dictionnaire non ordonné ; tolérance numérique documentée pour les flottants.
 
 ## 6. Invariants de réconciliation
@@ -135,4 +135,5 @@ Si une règle métier explicite conduit à exclure certaines lignes valides d'un
 - Cas limites : vitesse non calculable, flags vides/non vides, zone 264/265, durée nulle, distance nulle.
 - Vérification de forme stricte des sorties (clé, JSON parseable, champs/types).
 - Test de déterminisme : deux exécutions sur la même entrée produisent des sorties identiques (ou dans la tolérance numérique documentée).
-- Test de conversion Parquet → échange : types, échappement, comptage `exchange_rows`, zéro ligne invalide dans le flux.
+- Tests de lecture Parquet Java : projection, types exacts (timestamps microsecondes, doubles), zéro ligne invalide lue depuis `clean/`.
+- Seulement en repli Streaming (non retenu par D-13) : test de conversion Parquet → échange (types, échappement, comptage `exchange_rows`, zéro ligne invalide dans le flux).

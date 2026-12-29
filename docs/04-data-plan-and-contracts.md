@@ -1,6 +1,6 @@
 # Data Plan, schéma canonique et contrats de données
 
-**Statut :** les règles et formats marqués `TBD` restent ouverts (D-05, D-06, D-13, D-14). Les chiffres 2025 proviennent des mesures du 2026-12-15 (métadonnées) et du **profilage complet 2025 du 2026-12-22** (`docs/03-data-feasibility-report.md`, `reports/data-profile-2026-12-22.md`, `reports/evidence/`). L'architecture d'exécution du pipeline (étapes A–F, préparation par lots, publication MongoDB, formats proposés) est décrite dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (Mission 003, conception ; étape A réalisée Mission 004 ; **socle B par lots réalisé Mission 005 sans règles de production ni écriture HDFS dérivée**, voir `src/quality/README.md` et `docs/reviews/mission005-batch-quality-report.md`) ; ce document reste la référence du plan de données et des contrats.
+**Statut :** **décisions D-05, D-06, D-13 et D-14 closes le 2026-12-29 (Mission 008-A)** ; les règles et grains sont décidés mais **leur implémentation de production reste à faire** (socle B Mission 005 sans règles de production). Les chiffres 2025 proviennent des mesures du 2026-12-15 (métadonnées) et du **profilage complet 2025 du 2026-12-22** (`docs/03-data-feasibility-report.md`, `reports/data-profile-2026-12-22.md`, `reports/evidence/`). L'architecture d'exécution du pipeline (étapes A–F, préparation par lots, publication MongoDB) est décrite dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) (Mission 003 ; étape A réalisée Mission 004 ; **socle B par lots réalisé Mission 005 sans règles de production ni écriture HDFS dérivée**, voir `src/quality/README.md` et `docs/reviews/mission005-batch-quality-report.md`) ; ce document reste la référence du plan de données et des contrats.
 
 ## 1. Source, périmètre et niveau de preuve
 
@@ -14,7 +14,7 @@ Distinction du niveau de preuve :
 - **Inspection des métadonnées** : footers Parquet des 12 fichiers 2025 (lignes, tailles, 1 variante : C) — mesure réelle.
 - **Inspection d'échantillons (historique)** : 3 fichiers complets (2022-01, 2024-01, 2025-01) — vérification du 2026-12-15 ; les années 2022/2024 sont différées.
 - **Profilage complet 2025** : **réalisé le 2026-12-22** sur les 12 fichiers (doublons, nulls financiers, distributions, quantiles, zones 264/265, DST) — `reports/data-profile-2026-12-22.md`. Le profilage étendu 2022–2025 du 2026-12-20 est conservé comme référence pour les années différées.
-- **Règles de qualité validées** : **aucune** — les règles ci-dessous sont candidates.
+- **Règles de qualité décidées (D-05, 2026-12-29)** : rejet minimal + flags sur anomalies suspectes + sous-ensembles valides par métrique + seuils configurables justifiés par profilage ; **aucune règle de production n'est encore implémentée** (le socle B Mission 005 ne fournit que la mécanique sur masques).
 
 Ne pas généraliser les observations des 3 échantillons ; seules les mesures du profilage 2025 font foi pour le périmètre actif.
 
@@ -66,49 +66,49 @@ Le périmètre 2025 ne présente qu'une seule variante (C, 20 colonnes). Le sch�
 | `source_row_number` | position dans le fichier source — **base 0** (index physique continu par fichier, à travers row groups et lots ; décision d'implémentation Mission 005) |
 | `run_id` | identifiant du run d'ingestion/traitement |
 | `dataset_version` | version du jeu de données |
-| `trip_id` | identifiant technique déterministe si nécessaire (stratégie D-14 — **non ajouté au staging**, D-14 ouverte) |
-| `pickup_date`, `pickup_hour`, `pickup_dow`, `pickup_month` | features temporelles dérivées (heure locale, D-06 — **non ajoutées au staging**, D-06 ouverte) |
+| `trip_id` | identifiant technique déterministe si nécessaire — **D-14 décidée : provenance `source_file + source_row_number`, hash = détection de candidats doublons seulement, pas de suppression automatique** ; `trip_id` non ajouté au staging |
+| `pickup_date`, `pickup_hour`, `pickup_dow`, `pickup_month` | features temporelles dérivées en **heure locale `America/New_York`** (D-06 décidée : timestamps naïfs conservés, fall-back fusionné dans le bucket mural, pas de reconstruction UTC exacte) — **non ajoutées au staging** |
 | `duration_minutes` | `(dropoff_datetime - pickup_datetime)` en minutes |
 | `estimated_speed_mph` | `trip_distance_mi / (duration_minutes / 60)` si `duration_minutes > 0` et `trip_distance_mi` définie et `> 0` |
 | `quality_flags` | liste de codes de flags non bloquants |
 | `is_valid` | booléen de validité bloquante |
 | `quarantine_reasons` | motifs de rejet en quarantaine |
 
-> **Socle B implémenté (Mission 005, 2026-12-28) :** le schéma staging effectif contient les 20 champs canoniques (tous nullables pour préserver les NULL bruts) + les 5 champs de provenance non nuls (`schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version`) ; `trip_id`, les features temporelles, `quality_flags`, `is_valid` et `quarantine_reasons` sont hors staging. Les schémas `clean_schema()` (staging + `quality_flags` + `is_valid`) et `quarantine_schema()` (staging + `quarantine_reasons` + `is_valid`) existent dans `src/quality/partition.py` mais aucune classification de production n'a été exécutée (D-05/D-06/D-14 ouvertes).
+> **Socle B implémenté (Mission 005, 2026-12-28) :** le schéma staging effectif contient les 20 champs canoniques (tous nullables pour préserver les NULL bruts) + les 5 champs de provenance non nuls (`schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version`) ; `trip_id`, les features temporelles, `quality_flags`, `is_valid` et `quarantine_reasons` sont hors staging. Les schémas `clean_schema()` (staging + `quality_flags` + `is_valid`) et `quarantine_schema()` (staging + `quarantine_reasons` + `is_valid`) existent dans `src/quality/partition.py` mais aucune classification de production n'a été exécutée (règles D-05/D-06/D-14 décidées le 2026-12-29, à implémenter).
 
 ## 4. Qualité, flags et quarantaine
 
-Les règles suivantes sont **candidates** ; aucun seuil n'est validé malgré le profilage 2025 disponible (D-05). Mesures 2025 (12 fichiers, 48 722 602 lignes) à prendre en compte : 2 235 incohérences dures (dropoff < pickup), **544 069** durées nulles, **1 402 958** distances nulles, **371 657** lignes PU ou DO en zones 264/265, 27 846 lignes extrêmes (durée > 6 h ou distance > 100 mi ou vitesse > 100 mph), **29** pickups hors 2025, **214** pickups hors mois du fichier, **11 611 894** `passenger_count` NULL (égaux aux lignes `payment_type=0`), **2 848 620** fares négatifs, 1 doublon strict (2025-07) / 2 sur clé réduite. Détail dans `reports/data-profile-2026-12-22.md`.
+**D-05 est décidée le 2026-12-29** : le rejet est **minimal** ; les anomalies suspectes sont conservées avec des **flags** ; chaque métrique utilise son propre sous-ensemble valide ; les seuils sont configurables et justifiés par le profilage. Mesures 2025 (12 fichiers, 48 722 602 lignes) : 2 235 incohérences dures (dropoff < pickup), **544 069** durées nulles, **1 402 958** distances nulles, **371 657** lignes PU ou DO en zones 264/265, 27 846 lignes extrêmes (durée > 6 h ou distance > 100 mi ou vitesse > 100 mph), **29** pickups hors 2025, **214** pickups hors mois du fichier, **11 611 894** `passenger_count` NULL (égaux aux lignes `payment_type=0`), **2 848 620** fares négatifs, 1 doublon strict (2025-07) / 2 sur clé réduite. Détail dans `reports/data-profile-2026-12-22.md`. **Aucune règle de production n'est encore codée.**
 
-### Règles bloquantes candidates
+### Règles de rejet minimal (décidées D-05)
 
-| Code | Condition | Action proposée |
+| Code | Condition | Action décidée |
 |---|---|---|
-| `MISSING_PICKUP_TIMESTAMP` | pickup absent | quarantaine |
-| `MISSING_DROPOFF_TIMESTAMP` | dropoff absent | quarantaine |
+| `MISSING_PICKUP_TIMESTAMP` / `MISSING_DROPOFF_TIMESTAMP` | timestamp obligatoire absent ou invalide | quarantaine |
 | `DROPOFF_BEFORE_PICKUP` | dropoff < pickup | quarantaine |
-| `ZERO_DURATION` | dropoff == pickup | quarantaine ou flag bloquant selon D-05 |
-| `MISSING_PICKUP_LOCATION` / `MISSING_DROPOFF_LOCATION` | LocationID absent | quarantaine |
-| `LOCATION_NOT_IN_LOOKUP` | LocationID hors 1..265 | quarantaine |
+| `NEGATIVE_DURATION` | durée négative (incluse dans dropoff < pickup) | quarantaine |
 | `NEGATIVE_DISTANCE` | distance < 0 | quarantaine |
+| `MISSING_PICKUP_LOCATION` / `MISSING_DROPOFF_LOCATION` / `LOCATION_NOT_IN_LOOKUP` | zone absente ou hors 1..265 (zone invalide) | quarantaine |
+| `PICKUP_OUTSIDE_TARGET_PERIOD` | pickup hors période analysée (2025 / mois attendu) | quarantaine |
 
-### Flags non bloquants candidats
+### Flags non bloquants (décidés D-05) — anomalies suspectes conservées
 
-| Code | Condition | Action proposée |
+| Code | Condition | Action décidée |
 |---|---|---|
-| `TIMESTAMP_OUTSIDE_TARGET_PERIOD` | timestamp hors période analysée | exclure du run ou quarantaine dédiée selon D-05 |
-| `ZERO_DISTANCE` | distance == 0 | flag ; exclu du calcul de vitesse |
-| `EXTREME_DURATION` | durée > seuil (ex. > 6 h ou > 24 h) | flag puis analyse de distribution |
-| `EXTREME_DISTANCE` | distance > seuil (ex. > 100 mi) | flag |
-| `EXTREME_SPEED` | vitesse > seuil (ex. > 60/100 mph) | flag |
-| `UNKNOWN_ZONE_264` / `OUTSIDE_NYC_265` | LocationID 264/265 | flag et catégorie dédiée |
-| `NULL_PASSENGER_COUNT` | passenger_count null | flag non bloquant |
-| `NULL_FINANCIAL_FIELD` | montant null | flag non bloquant, hors KPI cœur |
-| `DUPLICATE_CANDIDATE` | doublon potentiel (stratégie à définir) | flag après analyse |
+| `ZERO_DURATION` / `ZERO_DISTANCE` | durée ou distance nulle | conserver avec flag (valeur nulle) ; exclu du calcul de vitesse si distance nulle |
+| `EXTREME_DURATION` | durée très longue (seuil configurable, ex. > 6 h) | flag, seuil justifié par profilage |
+| `EXTREME_DISTANCE` | distance extrême (seuil configurable, ex. > 100 mi) | flag, seuil justifié par profilage |
+| `EXTREME_SPEED` | vitesse extrême (seuil configurable, ex. > 60/100 mph) | flag, seuil justifié par profilage |
+| `UNKNOWN_ZONE_264` / `OUTSIDE_NYC_265` | LocationID 264/265 (zone inconnue / hors NYC) | conserver avec flag et catégorie dédiée |
+| `NEGATIVE_AMOUNT` | montant négatif (ex. `fare_amount`, `total_amount`) | conserver avec flag, hors KPI cœur |
+| `NULL_VALUE` | valeur nulle (ex. `passenger_count`, champs financiers) | conserver avec flag ; ne jamais confondre null et zéro |
+| `DUPLICATE_CANDIDATE` | hash correspondant à un candidat doublon (D-14) | flag seulement ; **pas de suppression automatique sans règle métier** |
+
+**Sous-ensembles valides par métrique (D-05/D-07)** : chaque métrique (durée, distance, vitesse, comptages) utilise son propre sous-ensemble valide ; les sommes et comptages publiés portent sur les lignes valides, et la vitesse n'est calculée que pour les trajets valides à distance et durée > 0 (`speed_valid_count`).
 
 **Règle d'or :** aucune ligne n'est supprimée silencieusement. Chaque ligne rejetée est écrite en quarantaine avec fichier source, position, motifs et `run_id`. Les valeurs atypiques (ex. durée longue, vitesse élevée) doivent être distinguées des **erreurs certaines** (dropoff < pickup, timestamps manquants, identifiant hors référentiel) : un flag n'est pas une preuve d'erreur.
 
-**Mécanique disponible (Mission 005, 2026-12-28) :** `src/quality/partition.py` fournit `partition_batch(harmonized, blocking_masks=..., flag_masks=...)` où les masques booléens sont **fournis par l'appelant** (aucune règle par défaut) ; chaque ligne est classée exactement une fois (valide ou rejetée avec au moins un motif), `flagged_rows` est un sous-ensemble de `valid_rows`, et l'invariant `raw_rows = valid_rows + rejected_rows` est vérifié à chaque lot (`ReconciliationError` sinon). Seuls des tests sur fixtures avec des codes synthétiques `TEST_ONLY_*` l'ont exercée ; aucune règle D-05/D-06/D-14 n'est implémentée et aucun traitement B de production n'a été lancé.
+**Mécanique disponible (Mission 005, 2026-12-28) :** `src/quality/partition.py` fournit `partition_batch(harmonized, blocking_masks=..., flag_masks=...)` où les masques booléens sont **fournis par l'appelant** (aucune règle par défaut) ; chaque ligne est classée exactement une fois (valide ou rejetée avec au moins un motif), `flagged_rows` est un sous-ensemble de `valid_rows`, et l'invariant `raw_rows = valid_rows + rejected_rows` est vérifié à chaque lot (`ReconciliationError` sinon). Seuls des tests sur fixtures avec des codes synthétiques `TEST_ONLY_*` l'ont exercée ; les règles D-05/D-06/D-14 sont décidées (2026-12-29) mais **aucune règle de production n'est encore implémentée** et aucun traitement B de production n'a été lancé.
 
 ## 5. Traçabilité et conditions de réconciliation
 
@@ -117,15 +117,15 @@ Règle : `raw_rows = valid_rows + rejected_rows`.
 Cette égalité est **vérifiable** si et seulement si :
 1. le périmètre de fichiers (et donc `dataset_version`) est identique pour les trois comptages ;
 2. chaque ligne brute produit **exactement une** ligne harmonisée, classée soit valide (`is_valid=true`), soit rejetée avec au moins un motif (pas de disparition, pas de duplication) ;
-3. les lignes hors période cible (dont le traitement dépend de D-05) sont soit rejetées avec un motif dédié, soit comptées dans un compteur séparé explicite, et non ignorées silencieusement ;
+3. les lignes hors période cible (D-05 : rejet minimal → quarantaine avec motif dédié `PICKUP_OUTSIDE_TARGET_PERIOD`) sont rejetées avec un motif dédié, comptées et jamais ignorées silencieusement ;
 4. les comptages sont effectués après toute étape susceptible de filtrer/dupliquer (filtrage période, déduplication éventuelle) et documentés par fichier et par run ;
 5. les erreurs de lecture (fichier corrompu, schéma non reconnu) échouent explicitement ou sont comptées, pas masquées.
 
 `flagged_rows` est un sous-ensemble de `valid_rows` ; il ne doit pas être ajouté à `valid_rows` dans l'égalité. Les agrégats publiés doivent être réconciliés séparément (`sum(count) = valid_rows` lorsque toutes les lignes valides sont agrégées).
 
-## 6. Parquet → Hadoop Streaming
+## 6. Lecture directe Parquet (décision D-13)
 
-Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. **Si Hadoop Streaming Python est retenu**, une **étape de conversion explicite** (Python/pyarrow) est nécessaire entre `clean/` et `features/exchange/`. Le format d'échange est ouvert (D-13) : JSON Lines, TSV ou hybride `clé\tvaleur_json` ; la Mission 002 (2026-12-25) a mesuré sur 100 000 lignes TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet et recommande TSV si cette voie est retenue, sans trancher. **Alternative évaluée** : l'Option A (Java MapReduce natif `ParquetInputFormat`, `parquet-hadoop 1.15.2`) a été validée par un PoC sur YARN/Hadoop 3.5.0 et lit directement les Parquet sans échange texte ; elle est recommandée si les jobs passent en Java, sous réserve de validation humaine (décisions D-03/D-13 ouvertes). Comparaison détaillée : `docs/13-processing-and-parquet-analysis.md` et `docs/reviews/parquet-hadoop-ingestion-study.md`. Les mappers Streaming Python ne lisent pas directement les fichiers Parquet.
+**D-13 est décidée le 2026-12-29** : la lecture est directe en **Java MapReduce natif** avec `ParquetInputFormat` sur les Parquet valides de `clean/` (Option A, `parquet-hadoop 1.15.2`, validée par le PoC Mission 002 sur YARN/Hadoop 3.5.0). **Ne pas convertir systématiquement les 48,7 M de lignes en TSV/CSV/JSONL** ; le flux `features/exchange/` n'est pas produit dans le MVP. Les sorties analytiques sont structurées et documentées, compatibles avec la validation/publication Python ; **JSONL possible pour les agrégats intermédiaires si les contrats existants le prévoient**. La conversion Streaming de la Mission 002 (TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet sur 100 000 lignes) reste une étude historique, utile uniquement si une contrainte académique incompatible imposait Streaming (escalade D-03). Comparaison : `docs/13-processing-and-parquet-analysis.md`, `docs/reviews/parquet-hadoop-ingestion-study.md`.
 
 ## 7. Couches HDFS et contrats d'E/S
 
@@ -136,29 +136,29 @@ Les sources sont Parquet ; Hadoop Streaming standard lit des lignes texte. **Si 
 | Staging | `/data/nyc_mobility/staging/yellow_taxi/` | Schéma harmonisé | Parquet |
 | Clean | `/data/nyc_mobility/clean/yellow_taxi/` | Lignes valides + features + flags | Parquet |
 | Quarantine | `/data/nyc_mobility/quarantine/yellow_taxi/` | Lignes rejetées + motifs | Parquet recommandé (types et motifs conservés) ; format exact à confirmer, **indépendant de D-13** qui ne concerne que l'échange Streaming |
-| Exchange | `/data/nyc_mobility/features/exchange/` | Enregistrements texte Streaming (si Option B retenue ; inutile si Option A Java native) | D-13 |
-| Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/` | Agrégats produits | JSONL/TSV puis publication |
+| Exchange | `/data/nyc_mobility/features/exchange/` | Non utilisé dans le MVP (lecture directe Parquet D-13) ; création vide conservée | Sans objet MVP |
+| Aggregates | `/data/nyc_mobility/aggregates/{dataset_version}/` | Agrégats produits | Sorties structurées/documentées (JSONL possible) compatibles validation/publication Python |
 | Runs | `/data/nyc_mobility/runs/{run_id}/` | Manifest, paramètres, métriques | JSON |
 
 Partitionnement proposé : `year=YYYY/month=MM/` pour raw/staging/clean ; agrégats par `dataset_version` et éventuellement mois selon volume mesuré.
 
-**État HDFS (2026-12-28) :** les dossiers `staging/yellow_taxi`, `clean/yellow_taxi`, `quarantine/yellow_taxi`, `features/exchange` et `aggregates` existent et sont **vides** (créés par `src/quality/hdfs_layout.py`, Mission 005) ; `raw/`, `reference/`, `runs/` et `validation/` sont inchangés depuis la Mission 004. Aucune écriture de production dans les couches dérivées.
+**État HDFS (2026-12-28) :** les dossiers `staging/yellow_taxi`, `clean/yellow_taxi`, `quarantine/yellow_taxi`, `features/exchange` et `aggregates` existent et sont **vides** (créés par `src/quality/hdfs_layout.py`, Mission 005) ; `raw/`, `reference/`, `runs/` et `validation/` sont inchangés depuis la Mission 004. Aucune écriture de production dans les couches dérivées ; la Mission 008-A (2026-12-29) n'a modifié ni HDFS ni les volumes.
 
 ## 8. Contrats de sortie des agrégats
 
 ### 8.1 `demand_hourly_zone`
 
-`hour_start` (ISO, fuseau documenté), `pickup_location_id` (int32), `pickup_count` (int64), `run_id`, `dataset_version`.
+Grain **heure × zone de pickup** (D-07 décidée) : `hour_start` (ISO heure locale `America/New_York`, sans offset ; fall-back fusionné dans le bucket mural, D-06), `pickup_location_id` (int32), `pickup_count` (int64), `run_id`, `dataset_version`.
 
 ### 8.2 `performance_hourly_zone`
 
-`hour_start`, `pickup_location_id`, `trip_count` (int64), `sum_duration_min` (double), `mean_duration_min` (double), `median_duration_min` (double nullable — exact seulement), `sum_distance_mi`, `mean_distance_mi`, `speed_valid_count` (int64), `sum_speed_mph`, `mean_speed_mph`, `flagged_count` (int64), `run_id`, `dataset_version`.
+Grain **heure × zone de pickup** (D-07 décidée) : `hour_start`, `pickup_location_id`, `trip_count` (int64), `sum_duration_min` (double), `mean_duration_min` (double), `median_duration_min` (double nullable — **vaut `null` dans le MVP**, D-07), `sum_distance_mi`, `mean_distance_mi`, `speed_valid_count` (int64), `sum_speed_mph`, `mean_speed_mph`, `flagged_count` (int64), `run_id`, `dataset_version`.
 
-> Les moyennes d'une période plus longue se recalculent à partir des sommes et comptages (`sum / count`), jamais en moyennant des moyennes. La médiane exacte multi-heures ne se déduit pas des seules sommes (D-07) ; `median_duration_min` reste `null` si non calculée exactement.
+> Les sommes et comptages sont publiés ; les moyennes d'une période plus longue se recalculent à partir des sommes et comptages (`sum / count`), jamais en moyennant des moyennes. `median_duration_min = null` dans le MVP (D-07) ; aucune approximation silencieuse.
 
 ### 8.3 `od_flows`
 
-`period_start`, `period_grain` (`day` proposé, D-07), `pickup_location_id`, `dropoff_location_id`, `trip_count`, `run_id`, `dataset_version`.
+Grain **jour × origine × destination** (D-07 décidée) : `period_start`, `period_grain` (`day`), `pickup_location_id`, `dropoff_location_id`, `trip_count`, `run_id`, `dataset_version`.
 
 ### 8.4 `forecast_hourly_zone`
 
@@ -166,7 +166,7 @@ Partitionnement proposé : `year=YYYY/month=MM/` pour raw/staging/clean ; agrég
 
 ## 9. Profilage complet 2025 (réalisé) et suite
 
-Le profilage complet 2025 a été exécuté le 2026-12-22 (DuckDB 2.0.1, aucun échantillonnage, script `scripts/profile_data.py`) : `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json`. Il couvre par fichier et pour le corpus : tailles/répartition des lignes, schéma exact (variante C), nulls par colonne, min/max temporels et pickups hors mois/période, cardinalité et validité des LocationID (dont 264/265), doublons, distributions durées/distances/vitesses (quantiles), heures DST. Il servira à figer D-05, D-06 et D-14, **encore ouvertes**. Depuis la Mission 005 (2026-12-28), le profilage incrémental par lots (`src/quality/profile.py`) couvre nulls, bornes et zones 264/265 sur échantillon borné (fixtures 12 lignes, échantillon HDFS 100 000 lignes) ; quantiles, distributions et doublons exacts restent fournis par le profilage DuckDB complet.
+Le profilage complet 2025 a été exécuté le 2026-12-22 (DuckDB 2.0.1, aucun échantillonnage, script `scripts/profile_data.py`) : `reports/data-profile-2026-12-22.md` et `reports/evidence/data_profile_2026-12-22.json`. Il couvre par fichier et pour le corpus : tailles/répartition des lignes, schéma exact (variante C), nulls par colonne, min/max temporels et pickups hors mois/période, cardinalité et validité des LocationID (dont 264/265), doublons, distributions durées/distances/vitesses (quantiles), heures DST. Il a servi à fonder les décisions D-05, D-06 et D-14, **décidées le 2026-12-29** (seuils configurables justifiés par profilage). Depuis la Mission 005 (2026-12-28), le profilage incrémental par lots (`src/quality/profile.py`) couvre nulls, bornes et zones 264/265 sur échantillon borné (fixtures 12 lignes, échantillon HDFS 100 000 lignes) ; quantiles, distributions et doublons exacts restent fournis par le profilage DuckDB complet.
 
 ## 10. Versionnement et idempotence
 
@@ -178,4 +178,4 @@ Le profilage complet 2025 a été exécuté le 2026-12-22 (DuckDB 2.0.1, aucun �
 
 ## 11. Questions ouvertes liées
 
-Voir `10-open-decisions-and-risks.md` : D-01 tranchée (2025 uniquement), D-05 seuils, D-06 fuseau/DST, D-07 grain/médiane, D-13 format d'échange, D-14 `trip_id`/doublons.
+Toutes les décisions D-01 à D-16 sont closes (2026-12-29, `10-open-decisions-and-risks.md`) : D-01/D-16 2025 uniquement ; D-05 rejet minimal/flags/sous-ensembles valides ; D-06 `America/New_York` et fall-back fusionné ; D-07 grains heure×zone / jour×OD et `median_duration_min=null` ; D-13 lecture directe Parquet Java ; D-14 provenance `source_file + source_row_number` et hash=candidat doublon. Conditions résiduelles : implémentation et tests de production des règles (T026/T027/T028).
