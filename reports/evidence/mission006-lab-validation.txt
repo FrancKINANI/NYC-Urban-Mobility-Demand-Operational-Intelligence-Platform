@@ -1,0 +1,257 @@
+MISSION 006 — PREUVES DE VALIDATION A_lab (maître + worker1)
+================================================================
+Fenêtre UTC : 2026-12-28T23:46:56Z → 2026-12-29T00:15:26Z
+Objet : validation du jalon A_lab uniquement (HDFS, YARN, WordCount, persistance)
+Portée : aucun démarrage de B/C, aucune stack TLC redémarrée, aucun benchmark,
+         aucun formatage NameNode, aucune suppression de volume/réseau, aucun commit/push.
+
+Baseline approuvé : 4de218807b021a6729c8758c19d6e9d1fdc6b5a5.
+Checkout au moment de la reprise : eea65a4c49273605811c02405142dbbd838d5975
+  (= 4de2188 + livrables 006-B : docs/10-open-decisions-and-risks.md et
+     docs/reviews/mission006b-preflight-and-stabilization.md uniquement ;
+     docker-compose.lab-multinode.yml et docker/hadoop-multinode identiques à 4de2188).
+Aucun reset/rebase effectué.
+
+Modifications appliquées (uniquement docker-compose.lab-multinode.yml, aucune reconstruction d'image) :
+  1. master : cpus 0.5 → 1.0 ; memswap_limit: 1536m (= mem_limit, aucun swap)
+  2. master.healthcheck : NameNode State=active + RM STARTED, 2 curl --max-time 3,
+     start_period 150s ; FSState=Operational retiré de la porte Compose (validation L3)
+  3. workers : healthcheck --max-time 3, start_period 60s ; memswap_limit: 2048m
+  4. Politique RF=1 pour A_lab appliquée explicitement sur les fichiers HDFS
+     (entrée, sortie WordCount, métadonnées YARN) ; configuration YARN inchangée.
+Image labo inchangée : nyc-mobility-hadoop-lab:3.5.0 / b8fa4d56c2f1 (2.18GB, 2026-12-28 23:22:17Z).
+docker-compose.dev.yml inchangé (git diff vide).
+
+================================================================
+1. PRÉFLIGHT ET CLUSTERID AVANT DÉMARRAGE (2026-12-28T23:47:41Z)
+================================================================
+clusterID_before:
+#Mon Dec 28 23:22:49 UTC 2026
+namespaceID=1497113036
+blockpoolID=BP-641149703-172.19.0.2-1798500169630
+storageType=NAME_NODE
+cTime=1798500169729
+clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+layoutVersion=-67
+
+free -b (23:47:41Z) :
+               total        used        free      shared  buff/cache   available
+Mem:     16623296512  8587206656   869056512  1114812416  9404944384  8036089856
+Swap:    16623071232  1074696192 15548375040
+MemAvailable = 8 036 089 856 o = 7.48 GiB ; A_lab limites = 3.5 GiB → marge pire cas 3.98 GiB.
+/dev/zram0 : 1 049 508 KiB utilisés (~1.00 GiB), priorité 100.
+Pression mémoire : some avg10=0.00 avg60=0.00 avg300=0.00 ; full idem 0.00.
+load : 2.79 2.58 2.71 (4 threads).
+Conteneurs : lab-worker1 Created ; lab-master Exited (0) ; TLC hadoop/redis/mongodb Exited (0) ; olist-postgres Exited (0).
+Ports labo en écoute : aucun.
+
+================================================================
+2. DÉMARRAGE A_lab ET SURVEILLANCE
+================================================================
+Commande : docker compose -f docker-compose.lab-multinode.yml up -d (profil par défaut, sans --profile b/c).
+Début : 2026-12-28T23:47:46Z.
+Compose : master recréé puis démarré ; master Healthy ; worker1 démarré ; rc=0.
+Master StartedAt = 2026-12-28T23:47:47.316353484Z ; healthy observé à 23:49:08Z (~81 s).
+Worker1 StartedAt = 2026-12-28T23:49:08.17335025Z.
+Inspections : Memory=1610612736 / MemorySwap=1610612736 (master) ;
+              Memory=2147483648 / MemorySwap=2147483648 (worker1) ;
+              NanoCpus=1000000000 pour les deux ; OOMKilled=false.
+
+Échantillonnage toutes les ~10 s (36 échantillons, 23:47:56Z → 23:53:57Z) :
+  MemAvailable : départ 7.37 GiB, minimum 6.60 GiB, fin 6.62 GiB (seuil d'arrêt 1 GiB non approché)
+  swap zram utilisé : 1.00 → 1.03 GiB
+  pression mémoire full avg10 : max 0.18 (some/full à 0.00 en fin de démarrage)
+  load1 : max 4.31
+  OOM master/worker : false pendant toute la séquence
+  Aucun déclenchement de l'arrêt de sécurité.
+Extrait :
+2026-12-28T23:47:56Z avail=7.37GiB swap=1.00GiB load=3.63,2.76,2.77 mem_psi_full_avg10=0.00 master=running/starting worker1=created/none
+2026-12-28T23:49:08Z avail=7.10GiB swap=1.01GiB load=3.17,2.81,2.78 mem_psi_full_avg10=0.01 master=running/healthy worker1=running/starting
+2026-12-28T23:51:54Z avail=6.61GiB swap=1.03GiB load=1.65,2.57,2.72 mem_psi_full_avg10=0.00 master=running/healthy worker1=running/starting
+2026-12-28T23:52:04Z avail=6.61GiB swap=1.03GiB load=1.55,2.52,2.70 mem_psi_full_avg10=0.00 master=running/healthy worker1=running/unhealthy
+2026-12-28T23:53:57Z avail=6.62GiB swap=1.03GiB load=1.90,2.36,2.62 mem_psi_full_avg10=0.00 master=running/healthy worker1=running/unhealthy
+
+Conteneurs après démarrage (23:54:29Z) :
+nyc-mobility-lab-master    Up 6 minutes (healthy)   Mem=1610612736 Swap=1610612736 NanoCpus=1000000000
+nyc-mobility-lab-worker1   Up 5 minutes (unhealthy) Mem=2147483648 Swap=2147483648 NanoCpus=1000000000
+docker stats : master 2.88% CPU / 546.6 MiB / 1.5 GiB ; worker1 0.75% CPU / 451.2 MiB / 2 GiB.
+
+HDFS/YARN après démarrage (23:54:29Z) :
+Safe mode is OFF ; Live datanodes (1) : worker1 (172.19.0.3:9866), 0 dead.
+YARN node -list : Total Nodes 1 ; worker1:46665 RUNNING ; worker1:8042.
+JMX NameNodeStatus : "State":"active" ; FSNamesystemState : "NumLiveDataNodes":1,
+"NumDeadDataNodes":0, "UnderReplicatedBlocks":0, "FSState":"Operational".
+Ports en écoute : 127.0.0.1:19870, 127.0.0.1:18088 (master) ; 127.0.0.1:19864, 127.0.0.1:18042 (worker1) uniquement.
+Logs master : ">>> Démarrage du NameNode", ">>> Démarrage du ResourceManager" ; aucun message de formatage.
+
+================================================================
+3. DIAGNOSTIC DU HEALTHCHECK worker1 (DÉFAUT DÉCOUVERT)
+================================================================
+Le healthcheck worker1 reste en échec (exit 1), alors que DataNode et NodeManager sont fonctionnels.
+Cause : la regex cherche "ActorState":"RUNNING" au premier niveau du JSON DataNodeInfo, mais Hadoop 3.5.0
+l'expose échappé à l'intérieur de la chaîne BPServiceActorInfo :
+  "BPServiceActorInfo" : "[{\"maxDataLength\":\"134217728\",\"LastHeartbeat\":\"2\",\"ActorState\":\"RUNNING\",...}]"
+Le champ NM nodeHealthy=true est bien présent (grep rc=0), mais le && n'est jamais atteint.
+Vérifications manuelles dans worker1 :
+  grep -oE "\"ActorState\"[^,]*" sur DataNodeInfo → "no ActorState field" ; grep_actor_rc=1
+  grep -q "\"nodeHealthy\":true" sur http://localhost:8042/ws/v1/node/info → grep_nm_rc=0
+  commande healthcheck exacte → exact_rc=1
+Historique healthcheck worker1 : exits 1 répétés (23:53:20 → 23:54:01Z...).
+Aucun conteneur n'a été recréé pour corriger ce point : la correction de regex n'était pas dans les
+quatre changements approuvés et nécessite une autorisation séparée. Le statut Docker "unhealthy" du worker1
+est donc un faux négatif du healthcheck, pas une panne DataNode/NodeManager (validations fonctionnelles ci-dessous).
+
+================================================================
+4. VALIDATION HDFS (fichier synthétique 3 MiB, RF=1)
+================================================================
+Fichier créé localement : /tmp/opencode/a_lab_synthetic_3mib.txt
+  taille = 3 145 728 octets = 3 MiB ; SHA-256 = 90990413f95d3fce1ed681fb2da17a5ef5c2a46e9bb875212d984934324c6009
+  contenu : 46 260 lignes de 10 mots (mots répétés 46 260 fois chacun) + remplissage "tail" x9 et "ta" x1
+  total attendu = 462 610 occurrences sur 12 groupes.
+Copie dans master /tmp puis HDFS :
+  hdfs dfs -mkdir -p /lab/a_lab/input
+  hdfs dfs -D dfs.replication=1 -put /tmp/a_lab_synthetic_3mib.txt /lab/a_lab/input/synthetic_3mib.txt
+  → PUT_OK
+  hdfs dfs -stat '%n|%b|%o|%r' /lab/a_lab/input/synthetic_3mib.txt
+  → synthetic_3mib.txt|3145728|1048576|1
+  fsck : 3 blocs, Minimally replicated 100 %, Under-replicated 0, Missing 0, Corrupt 0, average replication 1.0, HEALTHY.
+  hdfs dfs -get + sha256sum → 90990413f95d3fce1ed681fb2da17a5ef5c2a46e9bb875212d984934324c6009 (identique)
+  hdfs dfs -cat | sha256sum → 90990413f95d3fce1ed681fb2da17a5ef5c2a46e9bb875212d984934324c6009 (identique)
+  dfsadmin -report : Live datanodes (1), Hostname worker1, Num of Blocks 3.
+
+================================================================
+5. VALIDATION YARN / WORDCOUNT (application_1798501746338_0001)
+================================================================
+Commande : hadoop jar /tmp/nyc-mobility-wordcount.jar org.nycmobility.WordCount /lab/a_lab/input /lab/a_lab/output/wordcount
+Début 2026-12-28T23:58:58Z ; fin 2026-12-29T00:01:43Z ; rc=0.
+Job : job_1798501746338_0001 ; état final SUCCEEDED ; uber mode : false.
+Soumission : Submitted application application_1798501746338_0001 à 23:59:20Z ;
+  number of splits:3 ; Data-local map tasks=3 ; Launched map tasks=3 ; Launched reduce tasks=1.
+Compteurs clés :
+  Map input records=46261 ; Map output records=462610
+  Combine input records=462610 ; Combine output records=32
+  Reduce input groups=12 ; Reduce input records=32 ; Reduce output records=12
+  Shuffled Maps=3 ; Failed Shuffles=0 ; Spilled Records=64
+  Bytes Read=3407872 ; Bytes Written=140 ; HDFS: Number of bytes written=140
+  Killed map tasks=1 ; Launched map tasks=3 ; Launched reduce tasks=1
+Sortie HDFS : 12 groupes, comparaison exacte avec l'attendu JSON = True
+  block=46260, hadoop=46260, hdfs=46260, lab=46260, master=46260, mobility=46260,
+  replication=46260, split=46260, ta=1, tail=9, worker=46260, yarn=46260.
+
+Explication du compteur "Killed map tasks=1" (journal AM) :
+  Le 3e map (attempt_m_000002_0, conteneur 000004) a démarré lentement sous charge hôte ;
+  DefaultSpeculator a créé une tentative spéculative m_000002_1 à 00:01:05Z, restée UNASSIGNED
+  (aucun conteneur alloué), puis l'a tuée à 00:01:38Z quand m_000002_0 a réussi.
+  Journal AM : "We launched 1 speculations", "Assigned container ..._000004 to ..._m_000002_0",
+  "Issuing kill to other attempt attempt_..._m_000002_1", "UNASSIGNED to KILLED".
+  Conteneurs alloués : 4 non-AM (ContAlloc:4, HostLocal:3, RackLocal:0) + AM = 5 conteneurs :
+    000001 = AM (ressource configurée 256 Mo / 1 vCore), 000002/000003/000004 = 3 maps (384 Mo / 1 vCore),
+    000005 = 1 reduce (384 Mo / 1 vCore).
+  Les 5 conteneurs ont tous terminé EXITED_WITH_SUCCESS dans le NodeManager ; aucun task failed,
+  aucun kill pmem, aucun OOM. RM : finalStatus=SUCCEEDED, diagnostics vide, preemptedResourceMB=0.
+  Note : le démarrage JVM des tâches a été ralenti par la charge CPU hôte (load1 max 5.44 pendant le job).
+
+Surveillance pendant le WordCount (38 échantillons, 23:58:58Z → 00:01:37Z) :
+  MemAvailable : 6.51 GiB → minimum 5.58 GiB → 5.66 GiB (seuil 1 GiB non approché)
+  swap zram : 1.04 → 1.08 GiB
+  pression mémoire full avg10 : max 0.55 ; OOM master/worker : false ; aucun arrêt de sécurité
+  worker1 : pic 1.241 GiB / 2 GiB, CPU max 104.68 % (limite cgroup 1.0)
+  master  : pic ~782 MiB / 1.5 GiB, CPU max 103.51 % (limite cgroup 1.0)
+  load1 max 5.44 (transitoire en fin de maps/reduce), PSI I/O some avg60 ~8.6.
+
+Réplication de la sortie et correction RF=1 :
+  La sortie a d'abord été écrite avec le RF par défaut 2 (le jar n'utilise pas ToolRunner : le log
+  indique "Hadoop command-line option parsing not performed. Implement the Tool interface and execute
+  your application with ToolRunner to remedy this."). Avant correction :
+    _SUCCESS et part-r-00000 : replication=2 ; fsck /lab/a_lab : Under-replicated blocks=1 (25 %),
+    Missing replicas=1 (20 %), Average block replication=1.0 ; status HEALTHY (pas de bloc manquant).
+  Correction par setrep explicite sur les deux fichiers (la commande avec -R mal placé a émis une erreur
+  sur "-R" mais a traité les deux fichiers ; vérifié ensuite) :
+    hdfs dfs -stat '%n|%b|%r' → part-r-00000|140|1 ; _SUCCESS|0|1
+    fsck /lab/a_lab : Status HEALTHY ; 3 fichiers, 4 blocs, Under-replicated 0, Missing replicas 0,
+    Minimally replicated 100 %, Average block replication 1.0.
+  Les métadonnées internes YARN (jhist, summary, conf.xml sous /tmp/hadoop-yarn/staging/history/...)
+  étaient aussi en RF=2 (3 blocs sous-répliqués au fsck /). Elles ont été passées en RF=1 par
+  hdfs dfs -setrep -R -w 1 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu.
+  Après correction : fsck / = HEALTHY, 6 fichiers, 7 blocs, Under-replicated 0, Missing replicas 0,
+  Minimally replicated 100 %, Average block replication 1.0 ; JMX UnderReplicatedBlocks=0.
+  Limite à retenir : dfs.replication par défaut reste 2 ; chaque nouveau job MapReduce recrée des
+  métadonnées RF=2 et la sortie du jar T019a en RF=2, à corriger par setrep ou configuration dédiée.
+
+================================================================
+6. TEST DE PERSISTANCE (arrêt/redémarrage sans suppression)
+================================================================
+Test début 2026-12-29T00:10:12Z.
+Pré-stop (00:10:12Z) :
+  clusterID = CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb (inchangé) ;
+  /lab/a_lab/input/synthetic_3mib.txt : 3145728 octets, RF=1 ;
+  /lab/a_lab/output/wordcount/part-r-00000 : 140 octets, RF=1, sha256=83715e6de71d0c45b2e38bb08b2d0c914037acd48944fcd8c855f469f85d3942 ;
+  MemAvailable = 6 777 192 448 o (~6.31 GiB) ; swap = 1.08 GiB ; PSI mémoire 0.00.
+
+Arrêt : docker compose -f docker-compose.lab-multinode.yml stop (sans rm/down/-v)
+  Début 00:11:13Z → fin 00:11:23Z, rc=0.
+  worker1 arrêté 00:11:20.409Z ; master arrêté 00:11:22.955Z ; Exited (0), OOM=false pour les deux.
+  Mémoire après arrêt : MemAvailable = 7 964 618 752 o (~7.42 GiB), soit ~1.19 GiB libérés ;
+  swap inchangé 1.08 GiB ; PSI mémoire 0.00.
+  Volumes toujours présents : lab_logs_master, lab_logs_worker1, lab_namenode,
+    lab_worker1_datanode, lab_worker1_yarn_local, lab_worker1_yarn_log.
+  clusterID après arrêt : identique (même VERSION, cTime=1798500169729).
+  Ports labo : aucun. TLC toujours Exited (0).
+
+Redémarrage : docker compose -f docker-compose.lab-multinode.yml up -d (profil par défaut)
+  Début 00:11:25Z → fin 00:12:53Z, rc=0.
+  master StartedAt=2026-12-29T00:11:25.928859312Z, healthy (attendu par depends_on) ;
+  worker1 StartedAt=2026-12-29T00:12:52.785350452Z.
+  Surveillance (17 échantillons, 00:11:25Z → 00:12:50Z) : MemAvailable min 7.11 GiB ;
+  swap 1.08 GiB stable ; PSI mémoire full max 0.00 ; load1 max 4.63 ; aucun OOM ; aucun arrêt sécurité.
+
+Contrôles post-redémarrage (00:12:58Z) :
+  master running/healthy ; worker1 running/health starting (défaut regex healthcheck inchangé) ;
+  OOM=false ; Mem=1610612736/Swap=1610612736 (master), 2147483648/2147483648 (worker1).
+  clusterID après redémarrage : identique (CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb) ;
+  aucun message de formatage dans les logs master.
+  HDFS /lab/a_lab : input 3145728 octets RF=1 + get sha256=90990413f95d3fce1ed681fb2da17a5ef5c2a46e9bb875212d984934324c6009 ;
+  output part-r-00000 140 octets RF=1 ; contenu identique (12 groupes, match_after_restart=True).
+  fsck /lab/a_lab : HEALTHY, 3 fichiers, 4 blocs, Under-replicated 0, Missing 0, Corrupt 0.
+  fsck / : HEALTHY, 6 fichiers, 7 blocs, Under-replicated 0, Missing 0.
+  Safe mode OFF ; Live datanodes (1) worker1, Num of Blocks 7 ; YARN node -list :
+  worker1:36783 RUNNING ; JMX FSState=Operational, NumLiveDataNodes=1, UnderReplicatedBlocks=0.
+  Ports loopback : 19870, 18088, 19864, 18042.
+  docker stats : master 566 MiB / 1.5 GiB (3.55 % CPU) ; worker1 463.6 MiB / 2 GiB (0.94 %).
+  MemAvailable = 6 955 556 864 o (~6.48 GiB) ; swap 1.08 GiB ; PSI mémoire 0.00.
+  Note : la requête curl http://localhost:8042/ws/v1/node/info a été lancée par erreur dans le conteneur
+  master (aucun NodeManager sur master) et a renvoyé connection refused ; yarn node -list et dfsadmin
+  -report confirment bien worker1 RUNNING/DataNode live. Ce n'est pas un échec du labo.
+  Volumes lab_* : 6 identiques ; TLC hadoop/redis/mongodb toujours Exited (0).
+
+Arrêt final de suspension : docker compose -f docker-compose.lab-multinode.yml stop
+  Début 00:15:20Z → fin 00:15:25Z, rc=0 ; master et worker1 Exited (0), OOM=false.
+  clusterID final (conteneur arrêté) : CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb (inchangé).
+  Volumes lab_* : 6 identiques (lab_namenode conservé). Aucun volume TLC touché.
+  MemAvailable final = 7 939 321 856 o (~7.39 GiB) ; swap 1.08 GiB ; PSI mémoire 0.00.
+  TLC : nyc-mobility-hadoop / nyc-mobility-redis / nyc-mobility-mongodb Exited (0), non modifiés.
+  A_lab est laissé arrêté en attente de revue avant toute extension B/C.
+
+================================================================
+7. BILAN DES SEUILS DE SÉCURITÉ
+================================================================
+Seuil MemAvailable < 1 GiB : jamais atteint (minimum observé 5.58 GiB pendant WordCount).
+OOM / kill pmem : aucun (OOMKilled=false sur master/worker, containers YARN EXITED_WITH_SUCCESS).
+Pression mémoire anormale : full avg10 max 0.55 pendant WordCount, 0.18 au démarrage, 0.00 au redémarrage.
+Swap zram : 1.00 → 1.08 GiB (hausse bornée ~0.08 GiB) ; à surveiller pour B (marge cible ≥ 2 GiB).
+clusterID : identique avant démarrage, après démarrage, après arrêt, après redémarrage et à l'arrêt final.
+Aucun formatage HDFS, aucune initialisation inattendue, aucune suppression de volume/réseau.
+Aucune reconstruction d'image (ID b8fa4d56c2f1 inchangé).
+Écarts / points ouverts pour revue :
+  - healthcheck worker1/2/3 : regex ActorState à corriger (champ dans BPServiceActorInfo échappé) ;
+    correction non appliquée faute d'autorisation explicite ; le worker reste "unhealthy" côté Docker
+    bien que DataNode/NodeManager fonctionnels.
+  - RF par défaut 2 et jar WordCount sans ToolRunner : sortie et métadonnées YARN écrites en RF=2,
+    corrigées après coup en RF=1 ; prévoir setrep ou ajustement du driver/config avant E1–E10.
+  - charge CPU hôte élevée pendant le job (load1 max 5.44, PSI I/O ~8.6) : impact sur les durées,
+    pas sur la réussite ; à prendre en compte pour B et les mesures comparatives.
+  - B et C non autorisés, non démarrés ; TLC non redémarrés.
+
+================================================================
+8. FIN DES PREUVES
+================================================================
