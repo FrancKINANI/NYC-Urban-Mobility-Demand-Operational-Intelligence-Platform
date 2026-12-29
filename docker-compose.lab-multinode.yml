@@ -53,7 +53,11 @@ services:
       - lab_worker1_yarn_log:/home/ubuntu/.data/hadoop/yarn/log
       - lab_logs_worker1:/home/ubuntu/.data/hadoop/logs
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | grep -Eq '\"ActorState\"[[:space:]]*:[[:space:]]*\"RUNNING\"' && curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' | grep -q '\"nodeHealthy\":true'"]
+      test:
+        - CMD-SHELL
+        - |
+          curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | jq -e '[.beans[]? | select(.name == "Hadoop:service=DataNode,name=DataNodeInfo") | .BPServiceActorInfo | fromjson | .[]? | select(.ActorState == "RUNNING")] | length > 0' >/dev/null &&
+          curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' | jq -e '.nodeInfo.nodeHealthy == true' >/dev/null
       interval: 10s
       timeout: 10s
       retries: 12
@@ -81,7 +85,11 @@ services:
       - lab_worker2_yarn_log:/home/ubuntu/.data/hadoop/yarn/log
       - lab_logs_worker2:/home/ubuntu/.data/hadoop/logs
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | grep -Eq '\"ActorState\"[[:space:]]*:[[:space:]]*\"RUNNING\"' && curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' | grep -q '\"nodeHealthy\":true'"]
+      test:
+        - CMD-SHELL
+        - |
+          curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | jq -e '[.beans[]? | select(.name == "Hadoop:service=DataNode,name=DataNodeInfo") | .BPServiceActorInfo | fromjson | .[]? | select(.ActorState == "RUNNING")] | length > 0' >/dev/null &&
+          curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' | jq -e '.nodeInfo.nodeHealthy == true' >/dev/null
       interval: 10s
       timeout: 10s
       retries: 12
@@ -109,7 +117,11 @@ services:
       - lab_worker3_yarn_log:/home/ubuntu/.data/hadoop/yarn/log
       - lab_logs_worker3:/home/ubuntu/.data/hadoop/logs
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | grep -Eq '\"ActorState\"[[:space:]]*:[[:space:]]*\"RUNNING\"' && curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' | grep -q '\"nodeHealthy\":true'"]
+      test:
+        - CMD-SHELL
+        - |
+          curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | jq -e '[.beans[]? | select(.name == "Hadoop:service=DataNode,name=DataNodeInfo") | .BPServiceActorInfo | fromjson | .[]? | select(.ActorState == "RUNNING")] | length > 0' >/dev/null &&
+          curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' | jq -e '.nodeInfo.nodeHealthy == true' >/dev/null
       interval: 10s
       timeout: 10s
       retries: 12

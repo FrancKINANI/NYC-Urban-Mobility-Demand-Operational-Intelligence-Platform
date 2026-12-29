@@ -1,0 +1,301 @@
+MISSION 006-C — PREUVES DE CORRECTION ET VALIDATION DES HEALTHCHECKS WORKERS
+================================================================================
+Fenêtre d'exécution UTC : 2026-12-29T00:23Z → 2026-12-29T00:29:50Z
+Objet : corriger les healthchecks worker1/worker2/worker3 dans
+        docker-compose.lab-multinode.yml, valider statiquement puis dynamiquement
+        A_lab uniquement (master + worker1), puis arrêter proprement A_lab.
+Portée : aucune extension B/C, aucun démarrage worker2/worker3, aucun redémarrage
+         TLC, aucun benchmark, aucun job MapReduce supplémentaire, aucun rebuild
+         d'image, aucun formatage NameNode, aucune suppression de volume/réseau,
+         aucun commit/push.
+
+================================================================================
+1. BASELINE GIT ET ÉTAT INITIAL DU WORKING TREE
+================================================================================
+HEAD initial :
+e5e08beb29586b31732c091036685a7877538ff4 | 2026-12-29T00:18:56Z | feat: add milestone report and validation evidence for Mission 006 A_lab
+Historique récent :
+  eea65a4c49273605811c02405142dbbd838d5975 | 2026-12-28T23:45:23Z
+  4de218807b021a6729c8758c19d6e9d1fdc6b5a5 | 2026-12-28T23:37:20Z
+Working tree au début de 006-C : propre (git status --short vide).
+Seul fichier de configuration modifié par 006-C : docker-compose.lab-multinode.yml.
+Image conservée : nyc-mobility-hadoop-lab:3.5.0 | ID b8fa4d56c2f1 | 2.18GB |
+créée 2026-12-28 23:22:17Z. Aucun build/rebuild exécuté.
+
+================================================================================
+2. DIAGNOSTIC DU FAUX NÉGATIF (PHASE A)
+================================================================================
+Ancienne sonde workers (identique worker1/worker2/worker3) :
+  curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' \
+    | grep -Eq '"ActorState"[[:space:]]*:[[:space:]]*"RUNNING"' \
+    && curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' \
+    | grep -q '"nodeHealthy":true'
+
+Réponse JMX Hadoop 3.5.0 réellement observée (réponse dynamique 006-C, worker1) :
+  "name" : "Hadoop:service=DataNode,name=DataNodeInfo"
+  "DatanodeHostname" : "worker1"
+  "BPServiceActorInfo" : "[{\"maxDataLength\":\"134217728\",\"LastHeartbeat\":\"2\",\"ActorState\":\"RUNNING\",\"NamenodeAddress\":\"master:9000\",\"BlockPoolID\":\"BP-641149703-172.19.0.2-1798500169630\",\"isSlownode\":\"false\",\"maxBlockReportSize\":\"75\",\"NamenodeHaState\":\"active\",\"LastHeartbeatResponseTime\":\"2\",\"LastBlockReport\":\"88\"}]"
+  "ClusterId" : "CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb"
+
+Cause exacte : `ActorState` n'est pas un champ JSON de premier niveau ; il est
+encodé dans la chaîne JSON échappée `BPServiceActorInfo`. L'ancien grep cherchait
+`"ActorState":"RUNNING"` non échappé et ne pouvait jamais correspondre. La seconde
+partie `nodeHealthy:true` était bien vraie, mais jamais atteinte à cause du `&&`.
+Résultat : worker fonctionnel (DataNode LIVE, NodeManager RUNNING, WordCount
+SUCCEEDED en 006-A) mais statut Docker `unhealthy` (faux négatif de sonde).
+
+Outils présents dans l'image (vérifiés via docker run --rm --network none) :
+  python=/usr/bin/python ; python3=/usr/bin/python3 ; jq=/usr/bin/jq
+  grep=/usr/bin/grep ; sed=/usr/bin/sed ; awk=/usr/bin/awk ; curl=/usr/bin/curl
+  bash=/usr/bin/bash ; sh=/usr/bin/sh
+  Python 3.12.3 ; jq-1.7 ; GNU grep 3.11 ; curl 8.5.0
+Aucune dépendance système ajoutée ; `jq` (déjà présent) est utilisé.
+
+================================================================================
+3. SOLUTION TECHNIQUE RETENUE (PHASE B)
+================================================================================
+Parsing JSON strict avec `jq -e` (sans regex sur la réponse JMX) :
+  - DataNode : requête JMX `DataNodeInfo` ; sélection du bean
+    `Hadoop:service=DataNode,name=DataNodeInfo` ; décodage de la chaîne échappée
+    `BPServiceActorInfo` par `fromjson` ; exigence d'au moins un acteur avec
+    `ActorState == "RUNNING"` ; échec si bean absent, JSON invalide/vide ou état
+    différent.
+  - NodeManager : requête REST `/ws/v1/node/info` ; exigence stricte
+    `.nodeInfo.nodeHealthy == true` (booléen JSON true, pas la chaîne "true").
+  - `curl -fsS --max-time 3` échoue sur erreur HTTP/réseau ; la sortie vide
+    transmise à `jq -e` provoque un code de sortie non nul (4), jamais un succès
+    par défaut.
+  - Pas de variables shell `$...` dans la commande : évite l'interpolation
+    Compose. (Une première ébauche avec `dn=$(...)` a été rejetée après
+    `docker compose config` : warnings `The "dn" variable is not set` et valeurs
+    vidées ; remplacée par des pipelines directs. Voir §5.)
+
+Commande finale identique pour worker1, worker2 et worker3 :
+  test:
+    - CMD-SHELL
+    - |
+      curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | jq -e '[.beans[]? | select(.name == "Hadoop:service=DataNode,name=DataNodeInfo") | .BPServiceActorInfo | fromjson | .[]? | select(.ActorState == "RUNNING")] | length > 0' >/dev/null &&
+      curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' | jq -e '.nodeInfo.nodeHealthy == true' >/dev/null
+
+Paramètres conservés à l'identique : interval 10s, timeout 10s, retries 12,
+start_period 60s. Limites mémoire/CPU inchangées (master 1536m/1.5GiB, 1.0 CPU ;
+worker1 2048m/2GiB, 1.0 CPU). Healthcheck master inchangé. YARN et fichiers
+docker/hadoop-multinode/ inchangés. `docker-compose.dev.yml` inchangé.
+
+================================================================================
+4. VALIDATION STATIQUE (PHASE C)
+================================================================================
+4.1 Syntaxe YAML et rendu Compose (aucun conteneur démarré)
+  python3 (PyYAML) : chargement OK, services ['master','worker1','worker2','worker3']
+  docker compose --profile b --profile c -f docker-compose.lab-multinode.yml config -q
+    → rc=0, aucun warning d'interpolation.
+  Empreintes SHA-256 de la commande healthcheck rendue :
+    worker1 sha256=1138598fce2a1339f6a02a7172f9cfbfd1a293098bb66c98751080793014f2c5
+    worker2 sha256=1138598fce2a1339f6a02a7172f9cfbfd1a293098bb66c98751080793014f2c5
+    worker3 sha256=1138598fce2a1339f6a02a7172f9cfbfd1a293098bb66c98751080793014f2c5
+    equality=true
+  Commande rendue (worker1, identique worker2/3) :
+    curl -fsS --max-time 3 'http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo' | jq -e '[.beans[]? | select(.name == "Hadoop:service=DataNode,name=DataNodeInfo") | .BPServiceActorInfo | fromjson | .[]? | select(.ActorState == "RUNNING")] | length > 0' >/dev/null &&
+    curl -fsS --max-time 3 'http://localhost:8042/ws/v1/node/info' | jq -e '.nodeInfo.nodeHealthy == true' >/dev/null
+  Aucun `$` dans la commande rendue ; aucun warning Compose.
+  Comparaison YAML HEAD vs nouveau :
+    master_hc_identical=True
+    worker1 changed_keys=['healthcheck'] params_identical=True
+    worker2 changed_keys=['healthcheck'] params_identical=True
+    worker3 changed_keys=['healthcheck'] params_identical=True
+
+4.2 Tests de la commande exacte dans l'image (mock HTTP loopback)
+  Méthode : conteneur one-shot `docker run --rm --network none` sur l'image
+  nyc-mobility-hadoop-lab:3.5.0, serveur mock Python sur 127.0.0.1:9864 et
+  127.0.0.1:8042, commande exacte issue de `docker compose config` exécutée via
+  `/bin/sh -c` (même shell que CMD-SHELL). Aucun volume monté, aucun réseau
+  externe, aucune image modifiée.
+  Résultats (log /tmp/opencode/m006c_static_tests.log, 11/11 PASS) :
+    PASS | positive_running_healthy | expected=0 | rc=0
+    PASS | negative_actor_connecting | expected=nonzero | rc=1
+    PASS | negative_dn_empty | expected=nonzero | rc=4
+    PASS | negative_dn_invalid_json | expected=nonzero | rc=5 (jq parse error)
+    PASS | negative_nm_unhealthy | expected=nonzero | rc=1
+    PASS | negative_nm_empty | expected=nonzero | rc=4
+    PASS | negative_nm_invalid_json | expected=nonzero | rc=5 (jq parse error)
+    PASS | negative_nm_string_true | expected=nonzero | rc=1
+    PASS | negative_dn_missing_bean | expected=nonzero | rc=1
+    PASS | negative_actor_info_invalid_json | expected=nonzero | rc=5
+    PASS | negative_endpoint_unreachable | expected=nonzero | rc=4 (curl exit 7
+           « Failed to connect to localhost port 9864 » puis jq sur entrée vide)
+  Conclusion : état RUNNING accepté ; état différent, réponse vide, JSON invalide,
+  endpoint inaccessible, bean absent et NodeManager non sain échouent tous sans
+  succès par défaut.
+
+================================================================================
+5. PRÉFLIGHT DYNAMIQUE (2026-12-29T00:25:00Z)
+================================================================================
+TLC : nyc-mobility-hadoop Exited (0), nyc-mobility-redis Exited (0),
+      nyc-mobility-mongodb Exited (0) — non démarrés.
+B/C : worker2/worker3 absents (aucun conteneur), aucun profil b/c activé.
+Conteneurs labo avant : master et worker1 Exited (0).
+ClusterID avant : CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+namespaceID=1497113036 ; blockpoolID=BP-641149703-172.19.0.2-1798500169630 ;
+cTime=1798500169729 ; layoutVersion=-67.
+Volumes lab_* : 6 (lab_logs_master, lab_logs_worker1, lab_namenode,
+  lab_worker1_datanode, lab_worker1_yarn_local, lab_worker1_yarn_log).
+Ports labo en écoute : aucun.
+Mémoire : free -b available 10 598 711 296 B ; /proc/meminfo MemAvailable
+  10 586 013 696 B = 9.86 GiB. Limites A_lab = 3.50 GiB → marge 6.36 GiB
+  (≥ 2 GiB requis : OK).
+Swap /dev/zram0 : 1 060 124 KiB utilisés (~1.01 GiB).
+Pression mémoire : some avg10=0.00 ; full avg10=0.00.
+Charge : load 1.79 / 2.47 / 2.83 (3/1061 runnable).
+Image : nyc-mobility-hadoop-lab:3.5.0 b8fa4d56c2f1 inchangée.
+Décision préflight : GO A_lab uniquement.
+
+================================================================================
+6. DÉMARRAGE ET SURVEILLANCE (PHASE D)
+================================================================================
+Commande : docker compose -f docker-compose.lab-multinode.yml up -d (profil par
+défaut, master + worker1 uniquement).
+Début : 2026-12-29T00:25:17Z. Sortie compose (/tmp/opencode/m006c_up.log) :
+  Container nyc-mobility-lab-worker1 Recreate / Recreated
+  Container nyc-mobility-lab-master Starting / Started
+  Container nyc-mobility-lab-master Waiting / Healthy
+  Container nyc-mobility-lab-worker1 Starting / Started
+Compose rc=0 à 00:27:03Z.
+Master StartedAt = 2026-12-29T00:25:18.454035237Z ; healthy observé 00:27:03Z
+  (~105 s).
+Worker1 StartedAt = 2026-12-29T00:27:00.796641681Z (après master healthy) ;
+  healthy observé 00:28:13Z (~72 s).
+Surveillance (34 échantillons, 00:25:17Z → 00:28:13Z, pas 5 s) :
+  MemAvailable : 9.90 GiB → minimum 8.99 GiB (seuil 1 GiB non approché)
+  swap zram : 1.01 GiB stable (min=max=1.01)
+  PSI mémoire some/full avg10 : max 0.00
+  load1 : max 7.86 (charge hôte élevée transitoire, sans OOM)
+  OOM master/worker : false sur tous les échantillons
+  safety_trigger=0 sur tous les échantillons ; aucun arrêt de sécurité.
+Journal des sondes worker1 :
+  Pendant le démarrage : exit=1 (services pas encore prêts), exit=4 une fois à
+  00:27:56Z (curl timeout 3002 ms sous charge hôte), puis exit=0 à 00:28:11Z,
+  00:28:22Z, 00:29:03Z, 00:29:13Z, 00:29:23Z, 00:29:33Z, 00:29:43Z.
+  `docker inspect` worker1 en marche : Test CMD-SHELL identique à la commande
+  rendue par Compose (sans `$` parasite) ; Interval=10s Timeout=10s
+  StartPeriod=60s Retries=12.
+Ressources à 00:28:27Z (docker stats) :
+  master  : 6.78 % CPU, 511.4 MiB / 1.5 GiB, 306 PIDs
+  worker1 : 5.44 % CPU, 459.1 MiB / 2 GiB, 164 PIDs
+Inspect : master mem=1610612736 memswap=1610612736 nano=1000000000 oom=false ;
+          worker1 mem=2147483648 memswap=2147483648 nano=1000000000 oom=false.
+
+================================================================================
+7. VALIDATION INDÉPENDANTE HDFS / YARN (00:28:27Z → 00:29:17Z)
+================================================================================
+Compose ps : master running/healthy ; worker1 running/healthy.
+HDFS dfsadmin -report :
+  Live datanodes (1) : worker1 (172.19.0.3:9866), Decommission Status Normal.
+  Under replicated blocks: 0 ; Missing blocks: 0 ; Corrupt replicas: 0 ;
+  Badly distributed blocks: 0 ; Num of Blocks: 7.
+HDFS safe mode : OFF.
+HDFS fsck / :
+  Status: HEALTHY ; Number of data-nodes: 1 ; Total files: 6 ;
+  Total blocks: 7 ; Minimally replicated: 7 (100.0 %) ;
+  Under-replicated blocks: 0 ; Missing blocks: 0 ; Corrupt blocks: 0 ;
+  Missing replicas: 0 ; Average block replication: 1.0.
+YARN yarn node -list -all :
+  Total Nodes: 1 ; worker1:40769 Node-State=RUNNING Node-Http-Address=worker1:8042
+  Number-of-Running-Containers: 0.
+NodeManager REST (host loopback http://127.0.0.1:18042/ws/v1/node/info) :
+  nodeInfo.nodeHealthy=true ; id=worker1:40769 ; nodeHostName=worker1.
+DataNode JMX (host loopback 127.0.0.1:19864) :
+  bean DataNodeInfo présent ; DatanodeHostname=worker1 ;
+  BPServiceActorInfo contient ActorState=RUNNING, NamenodeHaState=active ;
+  ClusterId=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb.
+  Commande de parsing jq sur la réponse réelle : rc=0.
+NameNode JMX FSNamesystemState :
+  FSState=Operational ; NumLiveDataNodes=1 ; NumDeadDataNodes=0 ;
+  UnderReplicatedBlocks=0.
+Ports en écoute : 127.0.0.1:19864, 127.0.0.1:19870, 127.0.0.1:18042,
+  127.0.0.1:18088 uniquement (loopback).
+Conteneurs : master et worker1 Up (healthy) ; TLC hadoop/redis/mongodb restés
+  Exited (0) ; olist-postgres Exited (0) ; worker2/3 absents.
+Volumes lab_* : mêmes 6 volumes présents.
+
+================================================================================
+8. CLUSTERID AVANT / APRÈS ET VÉRIFICATION VERSION
+================================================================================
+Avant démarrage (00:25:00Z, conteneur arrêté) :
+  clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+  namespaceID=1497113036
+  blockpoolID=BP-641149703-172.19.0.2-1798500169630
+  cTime=1798500169729
+  layoutVersion=-67
+  en-tête VERSION : #Mon Dec 28 23:22:49 UTC 2026
+Pendant (00:28:27Z, docker exec master) :
+  clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb (identique)
+  namespaceID=1497113036 ; blockpoolID identique ; cTime=1798500169729 ;
+  layoutVersion=-67. En-tête : #Tue Dec 29 00:26:46 UTC 2026.
+Après arrêt final (00:29:50Z, docker cp master arrêté) :
+  clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb (identique)
+  namespaceID=1497113036 ; blockpoolID identique ; cTime=1798500169729 ;
+  layoutVersion=-67. En-tête : #Tue Dec 29 00:26:46 UTC 2026.
+Note : l'en-tête de commentaire du fichier VERSION a été réécrit lors du
+checkpoint normal du NameNode au démarrage (logs : `Save namespace ...`,
+`fsimage.ckpt_0000000000000000111`, `Finished loading FSImage` à 00:26:47Z).
+Aucun formatage : cTime, namespaceID, blockpoolID et clusterID inchangés ;
+aucune trace de commande `format` dans les logs. Aucun formatage exécuté.
+
+================================================================================
+9. ARRÊT FINAL ET ÉTAT DES VOLUMES / CONTENEURS
+================================================================================
+Stop début 2026-12-29T00:29:45Z → fin 00:29:50Z :
+  docker compose -f docker-compose.lab-multinode.yml stop (sans rm/down/-v)
+  stop_rc=0.
+États finaux :
+  nyc-mobility-lab-master  status=exited exit=0 oom=false finished=00:29:50.178Z
+  nyc-mobility-lab-worker1 status=exited exit=0 oom=false finished=00:29:47.722Z
+  Dernières sondes healthcheck worker1 en marche : exit=0 (00:29:43Z).
+Volumes lab_* après arrêt : 6 identiques (lab_logs_master, lab_logs_worker1,
+  lab_namenode, lab_worker1_datanode, lab_worker1_yarn_local, lab_worker1_yarn_log).
+Volumes TLC toujours présents : hadoop_datanode, hadoop_logs, hadoop_namenode,
+  hadoop_yarn_local, hadoop_yarn_log, mongo_data, redis_data.
+TLC : nyc-mobility-hadoop, nyc-mobility-redis, nyc-mobility-mongodb restés
+  Exited (0) ; olist-postgres Exited (0). Aucun redémarrage TLC.
+B et C : aucun worker2/worker3 démarré, aucun profil b/c activé.
+Ports labo après arrêt : aucun.
+Mémoire après arrêt : MemAvailable 10 345 635 840 B = 9.64 GiB ;
+  swap /dev/zram0 1 059 808 KiB (~1.01 GiB) ; PSI some/full avg10=0.00 ;
+  load 4.53 / 4.30 / 3.51.
+Image : nyc-mobility-hadoop-lab:3.5.0 b8fa4d56c2f1 inchangée.
+Git avant livrables documentaires : seul docker-compose.lab-multinode.yml modifié.
+
+================================================================================
+10. BILAN DES SEUILS ET CONFORMITÉ
+================================================================================
+Seuil MemAvailable < 1 GiB : jamais atteint (minimum 8.99 GiB au démarrage).
+OOM master/worker : aucun (OOMKilled=false).
+Pression mémoire anormale : aucune (PSI full avg10 max 0.00).
+Marge théorique A_lab ≥ 2 GiB : 6.36 GiB au préflight (GO).
+clusterID/namespaceID inchangés : oui.
+Volumes lab_* intacts : oui (6 volumes).
+Conteneurs arrêtés proprement : oui (Exited (0), OOM=false).
+Aucune opération interdite exécutée : pas de down -v, volume rm/prune,
+  formatage NameNode, reset de lab_namenode, modification de
+  docker-compose.dev.yml, redémarrage TLC, démarrage worker2/worker3, démarrage
+  B/C, modification des limites mémoire/CPU, rebuild d'image, benchmark A/B/C,
+  commit/push Git. Aucun job MapReduce relancé (preuve fonctionnelle 006-A).
+
+================================================================================
+11. RISQUES RÉSIDUELS / LIMITES
+================================================================================
+- worker2 et worker3 : healthchecks identiques (empreinte SHA-256 identique)
+  validés statiquement et dans l'image, mais non exécutés dynamiquement car B/C
+  sont interdits dans cette mission.
+- La sonde vérifie l'état applicatif exposé (actor DataNode RUNNING + booléen
+  nodeHealthy). Elle ne remplace pas un contrôle fonctionnel complet (fsck,
+  blocs, capacité disque) effectué séparément.
+- Le décodage `fromjson` de `BPServiceActorInfo` est lié au format Hadoop 3.5.0 ;
+  un changement de format dans une future image ferait échouer la sonde
+  explicitement (échec visible, pas succès par défaut).
+- Charge hôte élevée durant le démarrage (load1 max 7.86) : un timeout curl
+  unitaire à 00:27:56Z a produit exit=4, récupéré par les retries ; aucun impact
+  sur l'état final healthy.
+================================================================================
+FIN DES PREUVES 006-C
+================================================================================
