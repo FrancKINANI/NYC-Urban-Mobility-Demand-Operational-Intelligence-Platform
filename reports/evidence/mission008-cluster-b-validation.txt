@@ -1,0 +1,1300 @@
+MISSION 008 — CONSTRUCTION ET VALIDATION DU CLUSTER HADOOP B
+================================================================================
+Date UTC : 2026-12-29
+Fenêtre d'exécution : 2026-12-29T14:46:19Z → 2026-12-29T15:11:51Z
+Objet : préflight GO, démarrage du profil B (master + worker1 + worker2), validation
+        HDFS (RF=2, SHA-256, fsck), YARN/MapReduce (WordCount), persistance
+        (arrêt propre + redémarrage), état final propre, audit de préparation Mission 009.
+Topologie effective : 1 master (NameNode + ResourceManager) + 2 workers
+        (worker1, worker2 : DataNode + NodeManager) ; worker3 non intégré.
+Image : nyc-mobility-hadoop-lab:3.5.0 (ID b8fa4d56c2f1, sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847)
+Verdict : **CLUSTER B FONCTIONNEL** (validations HDFS/YARN/persistance réussies ; B arrêté proprement).
+Portée respectée : aucun formatage NameNode ; aucun `docker compose down -v` ;
+        aucune suppression volume/réseau ; aucun prune global ; TLC non redémarré ;
+        aucune reconstruction d'image ; aucun changement d'architecture/limites ;
+        aucun commit/push.
+Preuves brutes : /tmp/opencode/m008_*.log (copie synthétisée ci-dessous).
+================================================================================
+
+================================================================================
+1. BASELINE GIT ET PHASE A — PRÉFLIGHT (2026-12-29T14:46:19Z)
+================================================================================
+=== MISSION 008 PHASE A PREFLIGHT 2026-12-29T14:46:19Z ===
+2026-12-29T14:46:19Z
+Julie
+Linux 7.3.11-1-omarchy x86_64
+ 14:46:19 up 22 min,  1 user,  load average: 2.18, 2.42, 2.18
+2.18 2.42 2.18 3/1161 28204
+--- git ---
+b2a6daa839680508a949daeb0d59f5598bcdbc89
+b2a6daa839680508a949daeb0d59f5598bcdbc89 | 2026-12-29T14:39:27Z | feat: add readiness report for Hadoop cluster B preflight audit
+c176279069d62f637c6fa95aedea97fcc21abf07 | 2026-12-29T00:34:33Z | feat: add healthcheck validation for workers in docker-compose.lab-multinode.yml
+e5e08beb29586b31732c091036685a7877538ff4 | 2026-12-29T00:18:56Z | feat: add milestone report and validation evidence for Mission 006 A_lab
+--- meminfo ---
+MemTotal:       16233688 kB
+MemFree:         2311008 kB
+MemAvailable:    8483932 kB
+Cached:          7611892 kB
+SwapTotal:      16233468 kB
+SwapFree:       16233468 kB
+Shmem:           1125856 kB
+SReclaimable:     778940 kB
+               total        used        free      shared  buff/cache   available
+Mem:     16623296512  7935750144  2366472192  1152876544  8596160512  8687546368
+Swap:    16623071232           0 16623071232
+Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	16233468	0		100
+--- PSI ---
+some avg10=0.00 avg60=0.00 avg300=0.00 total=675
+full avg10=0.00 avg60=0.00 avg300=0.00 total=52
+some avg10=5.33 avg60=3.45 avg300=4.94 total=133363106
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+some avg10=3.40 avg60=4.50 avg300=8.64 total=135023517
+full avg10=1.81 avg60=3.07 avg300=6.34 total=93507002
+--- CPU 2s sample ---
+busy_pct=45.19 idle_pct=54.81
+--- disk ---
+Filesystem        Size  Used Avail Use% Mounted on
+/dev/mapper/root  237G  116G  120G  50% /
+/dev/mapper/root  237G  116G  120G  50% /home
+tmpfs             7.8G   33M  7.8G   1% /tmp
+--- top memory comm ---
+2935.8 MiB	code
+2332.3 MiB	ChatGPT
+899.1 MiB	brave
+655.4 MiB	opencode
+491.2 MiB	voxtype
+443.6 MiB	hermes
+393.4 MiB	quickshell
+170.4 MiB	codex
+161.6 MiB	Hyprland
+92.6 MiB	dockerd
+--- containers ---
+NAMES                      IMAGE                           STATUS
+nyc-mobility-lab-worker1   nyc-mobility-hadoop-lab:3.5.0   Exited (0) 14 hours ago
+nyc-mobility-lab-master    nyc-mobility-hadoop-lab:3.5.0   Exited (0) 14 hours ago
+nyc-mobility-hadoop        nyc-mobility-hadoop:3.5.0       Exited (0) 15 hours ago
+nyc-mobility-redis         redis:8.8                       Exited (0) 15 hours ago
+nyc-mobility-mongodb       nyc-mobility-mongodb:8.0        Exited (0) 15 hours ago
+olist-postgres             postgres:15                     Exited (0) 2 days ago
+--- running count / stats ---
+0
+--- lab volumes ---
+lab_logs_master
+lab_logs_worker1
+lab_namenode
+lab_worker1_datanode
+lab_worker1_yarn_local
+lab_worker1_yarn_log
+--- worker2/3 volumes ---
+none
+--- TLC volumes ---
+hadoop_datanode
+hadoop_logs
+hadoop_namenode
+hadoop_yarn_local
+hadoop_yarn_log
+mongo_data
+redis_data
+--- VERSION (docker cp stopped master) ---
+#Tue Dec 29 00:26:46 UTC 2026
+namespaceID=1497113036
+blockpoolID=BP-641149703-172.19.0.2-1798500169630
+storageType=NAME_NODE
+cTime=1798500169729
+clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+layoutVersion=-67
+ef8d2897ebe2e05d96034b4926d668907e4568ed248f69f4711eeff2f47aea04  /tmp/opencode/m008_VERSION.txt
+--- containers state after read ---
+/nyc-mobility-lab-master status=exited exit=0 oom=false
+/nyc-mobility-lab-worker1 status=exited exit=0 oom=false
+--- image ---
+nyc-mobility-hadoop-lab:3.5.0 b8fa4d56c2f1 2.18GB
+--- ports ---
+State  Recv-Q Send-Q                          Local Address:Port  Peer Address:Port
+LISTEN 0      4096                               172.17.0.1:53         0.0.0.0:*
+LISTEN 0      128                                   0.0.0.0:22         0.0.0.0:*
+LISTEN 0      4096                            127.0.0.53%lo:53         0.0.0.0:*
+LISTEN 0      2048                                127.0.0.1:47443      0.0.0.0:*
+LISTEN 0      512                                 127.0.0.1:49374      0.0.0.0:*
+LISTEN 0      511                                 127.0.0.1:41583      0.0.0.0:*
+LISTEN 0      4096                                127.0.0.1:631        0.0.0.0:*
+LISTEN 0      4096                                127.0.0.1:33481      0.0.0.0:*
+LISTEN 0      5                             100.116.117.118:8765       0.0.0.0:*
+LISTEN 0      4096               100.116.117.118%tailscale0:49188      0.0.0.0:*
+LISTEN 0      511                                 127.0.0.1:43385      0.0.0.0:*
+LISTEN 0      4096                               127.0.0.54:53         0.0.0.0:*
+LISTEN 0      511                                 127.0.0.1:43547      0.0.0.0:*
+LISTEN 0      128                                      [::]:22            [::]:*
+LISTEN 0      4096                                    [::1]:631           [::]:*
+LISTEN 0      4096   [fd7a:115c:a1e0::4201:75f1]%tailscale0:64540         [::]:*
+free 19870
+free 18088
+free 19864
+free 18042
+free 19865
+free 18043
+free 19866
+free 18044
+--- OOM kernel since boot ---
+--- git status end ---
+
+--- baseline complémentaire (git HEAD / compose / image) ---
+--- git HEAD / status ---
+b2a6daa839680508a949daeb0d59f5598bcdbc89
+b2a6daa839680508a949daeb0d59f5598bcdbc89 | 2026-12-29T14:39:27Z | feat: add readiness report for Hadoop cluster B preflight audit
+--- container image digest / compose checksum ---
+1d6b20fe02eeaa168b22c18b23cfb8d4da87f5f1ad8131e79f23a6e5d41670d2  docker-compose.lab-multinode.yml
+sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847 2026-12-28T23:22:17.740682845Z
+
+================================================================================
+2. PHASE B — CONSTRUCTION CONTRÔLÉE (DÉMARRAGE PROFIL B)
+================================================================================
+=== MISSION 008 PHASE B START B 2026-12-29T14:46:49Z ===
+ Volume lab_logs_worker2 Creating 
+ Volume lab_worker2_yarn_local Creating 
+ Volume lab_worker2_datanode Creating 
+ Volume lab_worker2_yarn_log Creating 
+ Volume lab_worker2_datanode Created 
+ Volume lab_worker2_yarn_log Created 
+ Volume lab_logs_worker2 Created 
+ Volume lab_worker2_yarn_local Created 
+ Container nyc-mobility-lab-worker2 Creating 
+ Container nyc-mobility-lab-worker2 Created 
+ Container nyc-mobility-lab-master Starting 
+ Container nyc-mobility-lab-master Started 
+ Container nyc-mobility-lab-master Waiting 
+ Container nyc-mobility-lab-master Healthy 
+ Container nyc-mobility-lab-worker2 Starting 
+ Container nyc-mobility-lab-worker1 Starting 
+ Container nyc-mobility-lab-worker2 Started 
+ Container nyc-mobility-lab-worker1 Started 
+compose_up_rc=0
+--- wait for healthchecks ---
+2026-12-29T14:48:05Z t+76s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T14:48:10Z t+81s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T14:48:15Z t+86s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T14:48:20Z t+91s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T14:48:25Z t+96s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T14:48:30Z t+101s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T14:48:35Z t+106s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T14:48:40Z t+111s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T14:48:45Z t+116s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/healthy /nyc-mobility-lab-worker2=running/healthy 
+all_healthy=1 elapsed=116s
+--- containers ---
+NAMES                      STATUS                        PORTS
+nyc-mobility-lab-worker2   Up 41 seconds (healthy)       8088/tcp, 9870/tcp, 127.0.0.1:18043->8042/tcp, 127.0.0.1:19865->9864/tcp
+nyc-mobility-lab-worker1   Up 41 seconds (healthy)       8088/tcp, 9870/tcp, 127.0.0.1:18042->8042/tcp, 127.0.0.1:19864->9864/tcp
+nyc-mobility-lab-master    Up About a minute (healthy)   8042/tcp, 9864/tcp, 127.0.0.1:18088->8088/tcp, 127.0.0.1:19870->9870/tcp
+nyc-mobility-hadoop        Exited (0) 15 hours ago       
+nyc-mobility-redis         Exited (0) 15 hours ago       
+nyc-mobility-mongodb       Exited (0) 15 hours ago       
+olist-postgres             Exited (0) 2 days ago         
+--- compose ps ---
+NAME                       IMAGE                           COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+nyc-mobility-lab-master    nyc-mobility-hadoop-lab:3.5.0   "/usr/local/bin/lab-…"   master    15 hours ago         Up About a minute (healthy)   8042/tcp, 9864/tcp, 127.0.0.1:18088->8088/tcp, 127.0.0.1:19870->9870/tcp
+nyc-mobility-lab-worker1   nyc-mobility-hadoop-lab:3.5.0   "/usr/local/bin/lab-…"   worker1   14 hours ago         Up 41 seconds (healthy)       8088/tcp, 9870/tcp, 127.0.0.1:18042->8042/tcp, 127.0.0.1:19864->9864/tcp
+nyc-mobility-lab-worker2   nyc-mobility-hadoop-lab:3.5.0   "/usr/local/bin/lab-…"   worker2   About a minute ago   Up 41 seconds (healthy)       8088/tcp, 9870/tcp, 127.0.0.1:18043->8042/tcp, 127.0.0.1:19865->9864/tcp
+
+--- vérification post-démarrage (limites, santé, JMX, HDFS/YARN initiaux) ---
+=== MISSION 008 PHASE B VERIFY 2026-12-29T14:48:57Z ===
+--- containers inspect limits/status ---
+/nyc-mobility-lab-master image=sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847 status=running health=healthy oom=false Memory=1610612736 MemorySwap=1610612736 NanoCpus=1000000000 started=2026-12-29T14:46:50.508367074Z
+/nyc-mobility-lab-worker1 image=sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847 status=running health=healthy oom=false Memory=2147483648 MemorySwap=2147483648 NanoCpus=1000000000 started=2026-12-29T14:48:04.713942532Z
+/nyc-mobility-lab-worker2 image=sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847 status=running health=healthy oom=false Memory=2147483648 MemorySwap=2147483648 NanoCpus=1000000000 started=2026-12-29T14:48:04.373480949Z
+--- docker stats snapshot ---
+NAME                       CPU %     MEM USAGE / LIMIT   MEM %     PIDS
+nyc-mobility-lab-worker2   2.53%     440.8MiB / 2GiB     21.52%    161
+nyc-mobility-lab-worker1   0.92%     445.5MiB / 2GiB     21.75%    166
+nyc-mobility-lab-master    4.75%     506.3MiB / 1.5GiB   32.97%    303
+--- NameNode JMX state / safemode ---
+{"State":"active","NameserviceId":null,"NameNodeId":null,"HostAndPort":"master:9000"}
+Safe mode is OFF
+--- dfsadmin report ---
+Configured Capacity: 507787608064 (472.91 GB)
+Present Capacity: 257617682432 (239.93 GB)
+DFS Remaining: 257614110720 (239.92 GB)
+DFS Used: 3571712 (3.41 MB)
+DFS Used%: 0.00%
+Replicated Blocks:
+	Under replicated blocks: 0
+	Blocks with corrupt replicas: 0
+	Missing blocks: 0
+	Missing blocks (with replication factor 1): 0
+	Badly Distributed Blocks: 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+Erasure Coded Block Groups: 
+	Low redundancy block groups: 0
+	Block groups with corrupt internal blocks: 0
+	Missing block groups: 0
+	Badly Distributed Blocks: 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+
+-------------------------------------------------
+Live datanodes (2):
+
+Name: 172.19.0.3:9866 (nyc-mobility-lab-worker2.nyc-mob-lab-net)
+Hostname: worker2
+Decommission Status : Normal
+Configured Capacity: 253893804032 (236.46 GB)
+DFS Used: 4096 (4 KB)
+Non DFS Used: 123862925312 (115.36 GB)
+DFS Remaining: 128807055360 (119.96 GB)
+DFS Used%: 0.00%
+DFS Remaining%: 50.73%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Tue Dec 29 14:49:19 UTC 2026
+Last Block Report: Tue Dec 29 14:48:32 UTC 2026
+Num of Blocks: 0
+
+
+Name: 172.19.0.4:9866 (nyc-mobility-lab-worker1.nyc-mob-lab-net)
+Hostname: worker1
+Decommission Status : Normal
+Configured Capacity: 253893804032 (236.46 GB)
+DFS Used: 3567616 (3.40 MB)
+Non DFS Used: 123859361792 (115.35 GB)
+DFS Remaining: 128807055360 (119.96 GB)
+DFS Used%: 0.00%
+DFS Remaining%: 50.73%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Tue Dec 29 14:49:17 UTC 2026
+Last Block Report: Tue Dec 29 14:48:32 UTC 2026
+Num of Blocks: 7
+
+
+--- RM REST cluster info ---
+{"state":"STARTED","haState":"ACTIVE","rmStartTime":null,"rmVersion":"3.5.0"}
+--- RM nodes list ---
+worker2:38459 worker2 RUNNING rack=/default-rack mem=0/null vcores=0/null
+worker1:40517 worker1 RUNNING rack=/default-rack mem=0/null vcores=0/null
+--- yarn node list ---
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+2026-12-29 14:49:24 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at master/172.19.0.2:8032
+Total Nodes:2
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+   worker2:38459	        RUNNING	     worker2:8042	                           0
+   worker1:40517	        RUNNING	     worker1:8042	                           0
+--- dfs.replication effective conf ---
+2
+1048576
+--- HDFS listing before changes ---
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:55 /lab
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /lab/a_lab
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:56 /lab/a_lab/input
+-rw-r--r--   1 ubuntu supergroup    3145728 2026-12-28 23:56 /lab/a_lab/input/synthetic_3mib.txt
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /lab/a_lab/output
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-29 00:01 /lab/a_lab/output/wordcount
+-rw-r--r--   1 ubuntu supergroup          0 2026-12-29 00:01 /lab/a_lab/output/wordcount/_SUCCESS
+-rw-r--r--   1 ubuntu supergroup        140 2026-12-29 00:01 /lab/a_lab/output/wordcount/part-r-00000
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /tmp
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /tmp/hadoop-yarn
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /tmp/hadoop-yarn/staging
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /tmp/hadoop-yarn/staging/history
+drwxrwxrwt   - ubuntu supergroup          0 2026-12-28 23:59 /tmp/hadoop-yarn/staging/history/done_intermediate
+drwxrwx---   - ubuntu supergroup          0 2026-12-29 00:01 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu
+-rwxrwx---   1 ubuntu supergroup      30778 2026-12-29 00:01 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001-1798502359042-ubuntu-nyc%2Dmobility+wordcount+pilot+%28T019a%29-1798502500264-3-1-SUCCEEDED-root.default-1798502393170.jhist
+-rwxrwx---   1 ubuntu supergroup        469 2026-12-29 00:01 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001.summary
+-rwxrwx---   1 ubuntu supergroup     315116 2026-12-29 00:01 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001_conf.xml
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /tmp/hadoop-yarn/staging/ubuntu
+drwx------   - ubuntu supergroup          0 2026-12-29 00:01 /tmp/hadoop-yarn/staging/ubuntu/.staging
+--- fsck / before ---
+Connecting to namenode via http://master:9870/fsck?ugi=ubuntu&files=1&blocks=1&locations=1&path=%2F
+FSCK started by ubuntu (auth:SIMPLE) from /172.19.0.2 for path / at Tue Dec 29 14:49:59 UTC 2026
+
+/ <dir>
+/lab <dir>
+/lab/a_lab <dir>
+/lab/a_lab/input <dir>
+/lab/a_lab/input/synthetic_3mib.txt 3145728 bytes, replicated: replication=1, 3 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741825_1001 len=1048576 Live_repl=1  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+1. BP-641149703-172.19.0.2-1798500169630:blk_1073741826_1002 len=1048576 Live_repl=1  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+2. BP-641149703-172.19.0.2-1798500169630:blk_1073741827_1003 len=1048576 Live_repl=1  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+
+/lab/a_lab/output <dir>
+/lab/a_lab/output/wordcount <dir>
+/lab/a_lab/output/wordcount/_SUCCESS 0 bytes, replicated: replication=1, 0 block(s):  OK
+
+/lab/a_lab/output/wordcount/part-r-00000 140 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741834_1010 len=140 Live_repl=1  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+
+/tmp <dir>
+/tmp/hadoop-yarn <dir>
+/tmp/hadoop-yarn/staging <dir>
+/tmp/hadoop-yarn/staging/history <dir>
+/tmp/hadoop-yarn/staging/history/done_intermediate <dir>
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu <dir>
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001-1798502359042-ubuntu-nyc%2Dmobility+wordcount+pilot+%28T019a%29-1798502500264-3-1-SUCCEEDED-root.default-1798502393170.jhist 30778 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741836_1012 len=30778 Live_repl=1  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001.summary 469 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741835_1011 len=469 Live_repl=1  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001_conf.xml 315116 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741837_1013 len=315116 Live_repl=1  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+
+/tmp/hadoop-yarn/staging/ubuntu <dir>
+/tmp/hadoop-yarn/staging/ubuntu/.staging <dir>
+
+Status: HEALTHY
+ Number of data-nodes:	2
+ Number of racks:		1
+ Total dirs:			14
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	3492231 B
+ Total files:	6
+ Total blocks (validated):	7 (avg. block size 498890 B)
+ Minimally replicated blocks:	7 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	2
+ Average block replication:	1.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Tue Dec 29 14:49:59 UTC 2026 in 115 milliseconds
+
+
+The filesystem under path '/' is HEALTHY
+--- NameNode VERSION inside running master (clusterID check) ---
+#Tue Dec 29 14:47:49 UTC 2026
+namespaceID=1497113036
+blockpoolID=BP-641149703-172.19.0.2-1798500169630
+storageType=NAME_NODE
+cTime=1798500169729
+clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+layoutVersion=-67
+--- worker2 volumes created ---
+lab_logs_worker2
+lab_worker2_datanode
+lab_worker2_yarn_local
+lab_worker2_yarn_log
+--- host MemAvailable during B ---
+MemAvailable:    7017548 kB
+SwapFree:       16233468 kB
+--- TLC unchanged ---
+nyc-mobility-hadoop | Exited (0) 15 hours ago
+nyc-mobility-redis | Exited (0) 15 hours ago
+nyc-mobility-mongodb | Exited (0) 15 hours ago
+
+================================================================================
+3. PHASE C — VALIDATIONS HDFS ET YARN/MAPREDUCE
+================================================================================
+--- 3.1 Conversion explicite RF=2 des 6 fichiers historiques / 7 blocs ---
+=== MISSION 008 PHASE C HDFS HISTORICAL RF=2 2026-12-29T14:50:10Z ===
+--- setrep -R -w 2 on historical paths ---
+Replication 2 set: /lab/a_lab/input/synthetic_3mib.txt
+Replication 2 set: /lab/a_lab/output/wordcount/_SUCCESS
+Replication 2 set: /lab/a_lab/output/wordcount/part-r-00000
+Replication 2 set: /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001-1798502359042-ubuntu-nyc%2Dmobility+wordcount+pilot+%28T019a%29-1798502500264-3-1-SUCCEEDED-root.default-1798502393170.jhist
+Replication 2 set: /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001.summary
+Replication 2 set: /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001_conf.xml
+Waiting for /lab/a_lab/input/synthetic_3mib.txt .... done
+Waiting for /lab/a_lab/output/wordcount/_SUCCESS ... done
+Waiting for /lab/a_lab/output/wordcount/part-r-00000 ... done
+Waiting for /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001-1798502359042-ubuntu-nyc%2Dmobility+wordcount+pilot+%28T019a%29-1798502500264-3-1-SUCCEEDED-root.default-1798502393170.jhist ... done
+Waiting for /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001.summary ... done
+Waiting for /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001_conf.xml .... done
+setrep_rc=0 elapsed=30s
+--- per-file replication check (%r) ---
+/lab/a_lab/input/synthetic_3mib.txt 3145728 bytes  %r=2
+/lab/a_lab/output/wordcount/_SUCCESS 0 bytes  %r=2
+/lab/a_lab/output/wordcount/part-r-00000 140 bytes  %r=2
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001-1798502359042-ubuntu-nyc%2Dmobility+wordcount+pilot+%28T019a%29-1798502500264-3-1-SUCCEEDED-root.default-1798502393170.jhist 30778 bytes  %r=2
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001.summary 469 bytes  %r=2
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001_conf.xml 315116 bytes  %r=2
+--- input SHA-256 via HDFS read ---
+90990413f95d3fce1ed681fb2da17a5ef5c2a46e9bb875212d984934324c6009  -
+--- fsck / after historical conversion ---
+Connecting to namenode via http://master:9870/fsck?ugi=ubuntu&files=1&blocks=1&locations=1&path=%2F
+FSCK started by ubuntu (auth:SIMPLE) from /172.19.0.2 for path / at Tue Dec 29 14:53:21 UTC 2026
+
+/ <dir>
+/lab <dir>
+/lab/a_lab <dir>
+/lab/a_lab/input <dir>
+/lab/a_lab/input/synthetic_3mib.txt 3145728 bytes, replicated: replication=2, 3 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741825_1001 len=1048576 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+1. BP-641149703-172.19.0.2-1798500169630:blk_1073741826_1002 len=1048576 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+2. BP-641149703-172.19.0.2-1798500169630:blk_1073741827_1003 len=1048576 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+
+/lab/a_lab/output <dir>
+/lab/a_lab/output/wordcount <dir>
+/lab/a_lab/output/wordcount/_SUCCESS 0 bytes, replicated: replication=2, 0 block(s):  OK
+
+/lab/a_lab/output/wordcount/part-r-00000 140 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741834_1010 len=140 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+
+/tmp <dir>
+/tmp/hadoop-yarn <dir>
+/tmp/hadoop-yarn/staging <dir>
+/tmp/hadoop-yarn/staging/history <dir>
+/tmp/hadoop-yarn/staging/history/done_intermediate <dir>
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu <dir>
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001-1798502359042-ubuntu-nyc%2Dmobility+wordcount+pilot+%28T019a%29-1798502500264-3-1-SUCCEEDED-root.default-1798502393170.jhist 30778 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741836_1012 len=30778 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001.summary 469 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741835_1011 len=469 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+
+/tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001_conf.xml 315116 bytes, replicated: replication=2, 1 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741837_1013 len=315116 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+
+/tmp/hadoop-yarn/staging/ubuntu <dir>
+/tmp/hadoop-yarn/staging/ubuntu/.staging <dir>
+
+Status: HEALTHY
+ Number of data-nodes:	2
+ Number of racks:		1
+ Total dirs:			14
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	3492231 B
+ Total files:	6
+ Total blocks (validated):	7 (avg. block size 498890 B)
+ Minimally replicated blocks:	7 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	2
+ Average block replication:	2.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Tue Dec 29 14:53:21 UTC 2026 in 10 milliseconds
+
+
+The filesystem under path '/' is HEALTHY
+--- dfsadmin report summary ---
+DFS Used: 7091284 (6.76 MB)
+	Under replicated blocks: 0
+	Missing blocks: 0
+	Missing blocks (with replication factor 1): 0
+Live datanodes (2):
+Name: 172.19.0.3:9866 (nyc-mobility-lab-worker2.nyc-mob-lab-net)
+Hostname: worker2
+DFS Used: 3523668 (3.36 MB)
+Non DFS Used: 123860388780 (115.35 GB)
+Num of Blocks: 7
+Name: 172.19.0.4:9866 (nyc-mobility-lab-worker1.nyc-mob-lab-net)
+Hostname: worker1
+DFS Used: 3567616 (3.40 MB)
+Non DFS Used: 123860344832 (115.35 GB)
+Num of Blocks: 7
+
+--- 3.2 Fichier synthétique 4 MiB (écriture, lecture, SHA-256, RF=2, fsck) ---
+--- Génération locale : 4 194 240 octets, 56 540 lignes, 11 mots x 61 680 = 678 480 tokens ;
+    SHA-256 local = a962ef94feb4bc7fc717407e3a69b8463b3f70d8f277978e6f75a384b5331bb1
+=== MISSION 008 PHASE C HDFS SYNTHETIC 2026-12-29T14:54:06Z ===
+--- stat %r %b ---
+synthetic_4mib.txt 4194240 bytes rep=2
+--- HDFS cat SHA-256 ---
+a962ef94feb4bc7fc717407e3a69b8463b3f70d8f277978e6f75a384b5331bb1  -
+--- fsck file ---
+Connecting to namenode via http://master:9870/fsck?ugi=ubuntu&files=1&blocks=1&locations=1&path=%2Flab%2Fb_validation%2Finput%2Fsynthetic_4mib.txt
+FSCK started by ubuntu (auth:SIMPLE) from /172.19.0.2 for path /lab/b_validation/input/synthetic_4mib.txt at Tue Dec 29 14:55:22 UTC 2026
+
+/lab/b_validation/input/synthetic_4mib.txt 4194240 bytes, replicated: replication=2, 4 block(s):  OK
+0. BP-641149703-172.19.0.2-1798500169630:blk_1073741838_1014 len=1048576 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK], DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+1. BP-641149703-172.19.0.2-1798500169630:blk_1073741839_1015 len=1048576 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+2. BP-641149703-172.19.0.2-1798500169630:blk_1073741840_1016 len=1048576 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK], DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK]]
+3. BP-641149703-172.19.0.2-1798500169630:blk_1073741841_1017 len=1048512 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.4:9866,DS-8be5a773-2e55-4486-a971-c74bf6d7e327,DISK], DatanodeInfoWithStorage[172.19.0.3:9866,DS-541550da-7881-42cf-a9aa-8a53f68abc72,DISK]]
+
+
+Status: HEALTHY
+ Number of data-nodes:	2
+ Number of racks:		1
+ Total dirs:			0
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	4194240 B
+ Total files:	1
+ Total blocks (validated):	4 (avg. block size 1048560 B)
+ Minimally replicated blocks:	4 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	2
+ Average block replication:	2.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Tue Dec 29 14:55:22 UTC 2026 in 4 milliseconds
+
+
+The filesystem under path '/lab/b_validation/input/synthetic_4mib.txt' is HEALTHY
+
+--- 3.3 Job WordCount synthétique (jar org.nycmobility.WordCount) ---
+--- jar local et conteneur : sha256 b1f402e1d55f9c472b4f8ee59c5309bf5af6955271b6b63de0a5dc4f4ba9e008
+=== MISSION 008 PHASE C WORDCOUNT 2026-12-29T14:55:31Z ===
+--- jar local ---
+b1f402e1d55f9c472b4f8ee59c5309bf5af6955271b6b63de0a5dc4f4ba9e008  poc/wordcount/target/nyc-mobility-wordcount.jar
+b1f402e1d55f9c472b4f8ee59c5309bf5af6955271b6b63de0a5dc4f4ba9e008  /tmp/nyc-mobility-wordcount.jar
+--- before job: HDFS output absent check ---
+Found 1 items
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-29 14:54 /lab/b_validation/input
+--- submit WordCount ---
+wordcount_rc=0 elapsed=156s end=2026-12-29T14:58:25Z
+2026-12-29 14:56:06 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at master/172.19.0.2:8032
+2026-12-29 14:56:10 WARN  JobResourceUploader:149 - Hadoop command-line option parsing not performed. Implement the Tool interface and execute your application with ToolRunner to remedy this.
+2026-12-29 14:56:10 INFO  JobResourceUploader:907 - Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/ubuntu/.staging/job_1798555679585_0001
+2026-12-29 14:56:14 INFO  FileInputFormat:303 - Total input files to process : 1
+2026-12-29 14:56:15 INFO  JobSubmitter:203 - number of splits:4
+2026-12-29 14:56:16 INFO  JobSubmitter:299 - Submitting tokens for job: job_1798555679585_0001
+2026-12-29 14:56:16 INFO  JobSubmitter:300 - Executing with tokens: []
+2026-12-29 14:56:18 INFO  Configuration:2885 - resource-types.xml not found
+2026-12-29 14:56:18 INFO  ResourceUtils:476 - Unable to find 'resource-types.xml'.
+2026-12-29 14:56:20 INFO  YarnClientImpl:356 - Submitted application application_1798555679585_0001
+2026-12-29 14:56:20 INFO  Job:1681 - The url to track the job: http://master:8088/proxy/application_1798555679585_0001/
+2026-12-29 14:56:21 INFO  Job:1726 - Running job: job_1798555679585_0001
+2026-12-29 14:57:12 INFO  Job:1747 - Job job_1798555679585_0001 running in uber mode : false
+2026-12-29 14:57:12 INFO  Job:1754 -  map 0% reduce 0%
+2026-12-29 14:57:53 INFO  Job:1754 -  map 25% reduce 0%
+2026-12-29 14:57:54 INFO  Job:1754 -  map 100% reduce 0%
+2026-12-29 14:58:23 INFO  Job:1754 -  map 100% reduce 100%
+2026-12-29 14:58:24 INFO  Job:1765 - Job job_1798555679585_0001 completed successfully
+2026-12-29 14:58:24 INFO  Job:1772 - Counters: 55
+	File System Counters
+		FILE: Number of bytes read=542
+		FILE: Number of bytes written=1592982
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=4587956
+		HDFS: Number of bytes written=134
+		HDFS: Number of read operations=17
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Killed map tasks=1
+		Launched map tasks=4
+		Launched reduce tasks=1
+		Data-local map tasks=4
+		Total time spent by all maps in occupied slots (ms)=452685
+		Total time spent by all reduces in occupied slots (ms)=83415
+		Total time spent by all map tasks (ms)=150895
+		Total time spent by all reduce tasks (ms)=27805
+		Total vcore-milliseconds taken by all map tasks=150895
+		Total vcore-milliseconds taken by all reduce tasks=27805
+		Total megabyte-milliseconds taken by all map tasks=57943680
+		Total megabyte-milliseconds taken by all reduce tasks=10677120
+	Map-Reduce Framework
+		Map input records=56540
+		Map output records=678480
+		Map output bytes=6908160
+		Map output materialized bytes=560
+		Input split bytes=500
+		Combine input records=678480
+		Combine output records=44
+		Reduce input groups=11
+		Reduce shuffle bytes=560
+		Reduce input records=44
+		Reduce output records=11
+		Spilled Records=88
+		Shuffled Maps =4
+		Failed Shuffles=0
+		Merged Map outputs=4
+		GC time elapsed (ms)=1939
+		CPU time spent (ms)=19610
+		Physical memory (bytes) snapshot=1422061568
+		Virtual memory (bytes) snapshot=10885107712
+		Total committed heap usage (bytes)=1033895936
+		Peak Map Physical memory (bytes)=308805632
+		Peak Map Virtual memory (bytes)=2189168640
+		Peak Reduce Physical memory (bytes)=200294400
+		Peak Reduce Virtual memory (bytes)=2176974848
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=4587456
+	File Output Format Counters 
+		Bytes Written=134
+
+--- 3.4 Vérification sortie WordCount, statut RM, sortie exacte ---
+=== MISSION 008 PHASE C WORDCOUNT VERIFY 2026-12-29T14:58:35Z ===
+--- HDFS output + stat %r ---
+-rw-r--r--   2 ubuntu supergroup          0 2026-12-29 14:58 /lab/b_validation/output/wordcount/_SUCCESS
+-rw-r--r--   2 ubuntu supergroup        134 2026-12-29 14:58 /lab/b_validation/output/wordcount/part-r-00000
+--- part-r-00000 content ---
+b	61680
+demand	61680
+hadoop	61680
+hdfs	61680
+mobility	61680
+nyc	61680
+performance	61680
+taxi	61680
+yarn	61680
+yellow	61680
+zone	61680
+--- stat %r ---
+_SUCCESS bytes=0 rep=2
+part-r-00000 bytes=134 rep=2
+--- expected local output ---
+b	61680
+demand	61680
+hadoop	61680
+hdfs	61680
+mobility	61680
+nyc	61680
+performance	61680
+taxi	61680
+yarn	61680
+yellow	61680
+zone	61680
+--- compare content ---
+output_match=true
+4bd91c46327289dccc67afd216f665b69660db327f03e59a18b4373d12c46352  /tmp/opencode/m008_expected_wordcount.txt
+4bd91c46327289dccc67afd216f665b69660db327f03e59a18b4373d12c46352  /tmp/opencode/m008_wordcount_actual.txt
+--- yarn application status ---
+WARNING: YARN_LOG_DIR has been replaced by HADOOP_LOG_DIR. Using value of YARN_LOG_DIR.
+WARNING: YARN_PID_DIR has been replaced by HADOOP_PID_DIR. Using value of YARN_PID_DIR.
+2026-12-29 15:00:14 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at master/172.19.0.2:8032
+2026-12-29 15:00:17 INFO  Configuration:2885 - resource-types.xml not found
+2026-12-29 15:00:17 INFO  ResourceUtils:476 - Unable to find 'resource-types.xml'.
+Application Report : 
+	Application-Id : application_1798555679585_0001
+	Application-Name : nyc-mobility wordcount pilot (T019a)
+	Application-Type : MAPREDUCE
+	User : ubuntu
+	Queue : root.default
+	Application Priority : 0
+	Start-Time : 1798556179179
+	Finish-Time : 1798556302702
+	Progress : 100%
+	State : FINISHED
+	Final-State : SUCCEEDED
+	Tracking-URL : http://worker1:19888/jobhistory/job/job_1798555679585_0001
+	RPC Port : 34809
+	AM Host : worker1
+	Aggregate Resource Allocation : 107645 MB-seconds, 319 vcore-seconds
+	Aggregate Resource Preempted : 0 MB-seconds, 0 vcore-seconds
+	Log Aggregation Status : DISABLED
+	Diagnostics : 
+	Unmanaged Application : false
+	Application Node Label Expression : <Not set>
+	AM container Node Label Expression : <DEFAULT_PARTITION>
+	TimeoutType : LIFETIME	ExpiryTime : UNLIMITED	RemainingTime : -1seconds
+
+--- RM app REST ---
+{"id":"application_1798555679585_0001","name":"nyc-mobility wordcount pilot (T019a)","state":"FINISHED","finalStatus":"SUCCEEDED","startedTime":1798556179179,"finishedTime":1798556302702,"elapsedTime":123523,"amContainerLogs":"http://worker1:8042/node/containerlogs/container_1798555679585_0001_01_000001/ubuntu","diagnostics":"","clusterUsageReport":null}
+--- job history attempts (mapred job -history) ---
+history_rc=1
+2:2026-12-29 15:00:37 INFO  ClientServiceDelegate:279 - Application state is completed. FinalApplicationStatus=SUCCEEDED. Redirecting to job history server
+13:2026-12-29 15:00:47 INFO  ClientServiceDelegate:279 - Application state is completed. FinalApplicationStatus=SUCCEEDED. Redirecting to job history server
+24:2026-12-29 15:00:57 INFO  ClientServiceDelegate:279 - Application state is completed. FinalApplicationStatus=SUCCEEDED. Redirecting to job history server
+37:	at org.apache.hadoop.mapred.ClientServiceDelegate.getJobStatus(ClientServiceDelegate.java:430)
+38:	at org.apache.hadoop.mapred.YARNRunner.getJobStatus(YARNRunner.java:879)
+39:	at org.apache.hadoop.mapreduce.Cluster.getJob(Cluster.java:214)
+40:	at org.apache.hadoop.mapreduce.tools.CLI.getJob(CLI.java:660)
+44:	at org.apache.hadoop.mapred.JobClient.main(JobClient.java:1276)
+61:	at jdk.proxy2/jdk.proxy2.$Proxy17.getJobReport(Unknown Source)
+62:	at org.apache.hadoop.mapreduce.v2.api.impl.pb.client.MRClientProtocolPBClientImpl.getJobReport(MRClientProtocolPBClientImpl.java:135)
+
+--- 3.5 Origine du compteur `Killed map tasks=1` (tentative spéculative, pas un échec) ---
+Extraits de l'AM syslog (worker1, container_1798555679585_0001_01_000001/syslog) :
+2026-12-29 14:57:08,807 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.speculate.DefaultSpeculator: JOB_CREATE job_1798555679585_0001
+2026-12-29 14:57:10,394 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-12-29 14:57:13,906 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_0 TaskAttempt Transitioned from UNASSIGNED to ASSIGNED
+2026-12-29 14:57:14,982 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_0 TaskAttempt Transitioned from ASSIGNED to RUNNING
+2026-12-29 14:57:52,114 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_1 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-12-29 14:57:08,807 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.speculate.DefaultSpeculator: JOB_CREATE job_1798555679585_0001
+2026-12-29 14:57:10,394 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-12-29 14:57:13,906 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_0 TaskAttempt Transitioned from UNASSIGNED to ASSIGNED
+2026-12-29 14:57:14,982 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_0 TaskAttempt Transitioned from ASSIGNED to RUNNING
+2026-12-29 14:57:52,108 INFO [DefaultSpeculator background processing] org.apache.hadoop.mapreduce.v2.app.speculate.DefaultSpeculator: We launched 1 speculations.  Sleeping 15000 milliseconds.
+2026-12-29 14:57:52,114 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_1 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-12-29 14:57:52,499 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_0 TaskAttempt Transitioned from RUNNING to SUCCESS_FINISHING_CONTAINER
+2026-12-29 14:57:52,521 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskImpl: task_1798555679585_0001_m_000002 Task Transitioned from RUNNING to SUCCEEDED
+2026-12-29 14:57:52,582 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_1 TaskAttempt Transitioned from UNASSIGNED to KILLED
+2026-12-29 14:57:54,171 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1798555679585_0001_m_000002_0 TaskAttempt Transitioned from SUCCESS_FINISHING_CONTAINER to SUCCEEDED
+2026-12-29 14:58:22,289 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.JobImpl: job_1798555679585_0001Job Transitioned from COMMITTING to SUCCEEDED
+
+Note : aucun conteneur en échec ; les 4 mappers + 1 reducer ont abouti (conteneurs YARN
+000002..000006 terminés avec succès) ; la tentative spéculative `m_000002_1` a été
+créée UNASSIGNED puis KILLED à 14:57:52, sans conteneur affecté, après succès de `m_000002_0`.
+`mapred job -history` a échoué (rc=1) faute de JobHistoryServer dans la topologie B ;
+les tentatives ont été vérifiées via le syslog AM et les fichiers jhist HDFS.
+
+--- 3.6 Instantané avant arrêt propre (états, %r, TLC) ---
+=== MISSION 008 BEFORE CLEAN STOP 2026-12-29T15:02:59Z ===
+--- WordCount job result summary from log ---
+5:2026-12-29 14:56:15 INFO  JobSubmitter:203 - number of splits:4
+13:2026-12-29 14:57:12 INFO  Job:1747 - Job job_1798555679585_0001 running in uber mode : false
+16:2026-12-29 14:57:54 INFO  Job:1754 -  map 100% reduce 0%
+17:2026-12-29 14:58:23 INFO  Job:1754 -  map 100% reduce 100%
+18:2026-12-29 14:58:24 INFO  Job:1765 - Job job_1798555679585_0001 completed successfully
+32:	Job Counters 
+33:		Killed map tasks=1
+34:		Launched map tasks=4
+35:		Launched reduce tasks=1
+36:		Data-local map tasks=4
+39:		Total time spent by all map tasks (ms)=150895
+40:		Total time spent by all reduce tasks (ms)=27805
+41:		Total vcore-milliseconds taken by all map tasks=150895
+42:		Total vcore-milliseconds taken by all reduce tasks=27805
+43:		Total megabyte-milliseconds taken by all map tasks=57943680
+44:		Total megabyte-milliseconds taken by all reduce tasks=10677120
+59:		Failed Shuffles=0
+--- NameNode / RM / containers snapshot ---
+MemAvailable=6.54 GiB
+some avg10=0.00 avg60=0.00 avg300=0.00 total=338272
+full avg10=0.00 avg60=0.00 avg300=0.00 total=272204
+nyc-mobility-lab-worker2 cpu=0.70% mem=507.5MiB / 2GiB pids=175
+nyc-mobility-lab-worker1 cpu=0.90% mem=522.9MiB / 2GiB pids=176
+nyc-mobility-lab-master cpu=4.35% mem=592.7MiB / 1.5GiB pids=304
+/nyc-mobility-lab-master status=running health=healthy oom=false restarts=0
+/nyc-mobility-lab-worker1 status=running health=healthy oom=false restarts=0
+/nyc-mobility-lab-worker2 status=running health=healthy oom=false restarts=0
+--- RM nodes ---
+worker2:38459 RUNNING
+worker1:40517 RUNNING
+--- HDFS files + %r before stop ---
+/lab/a_lab/input/synthetic_3mib.txt  %r=2
+/lab/a_lab/output/wordcount/_SUCCESS  %r=2
+/lab/a_lab/output/wordcount/part-r-00000  %r=2
+/lab/b_validation/input/synthetic_4mib.txt  %r=2
+/lab/b_validation/output/wordcount/_SUCCESS  %r=2
+/lab/b_validation/output/wordcount/part-r-00000  %r=2
+--- TLC containers still stopped ---
+NAMES                      STATUS
+nyc-mobility-lab-worker2   Up 16 minutes (healthy)
+nyc-mobility-lab-worker1   Up 16 minutes (healthy)
+nyc-mobility-lab-master    Up 18 minutes (healthy)
+nyc-mobility-hadoop        Exited (0) 16 hours ago
+nyc-mobility-redis         Exited (0) 16 hours ago
+nyc-mobility-mongodb       Exited (0) 16 hours ago
+olist-postgres             Exited (0) 2 days ago
+
+================================================================================
+4. PERSISTANCE — ARRÊT PROPRE, REDÉMARRAGE, VÉRIFICATIONS
+================================================================================
+--- 4.1 Arrêt propre (stop rc=0, 10 s) ---
+=== MISSION 008 CLEAN STOP 2026-12-29T15:05:10Z ===
+ Container nyc-mobility-lab-worker2 Stopping 
+ Container nyc-mobility-lab-worker1 Stopping 
+ Container nyc-mobility-lab-worker2 Stopped 
+ Container nyc-mobility-lab-worker1 Stopped 
+ Container nyc-mobility-lab-master Stopping 
+ Container nyc-mobility-lab-master Stopped 
+stop_rc=0 elapsed=10s end=2026-12-29T15:05:20Z
+--- containers after stop ---
+NAMES                      IMAGE                           STATUS
+nyc-mobility-lab-worker2   nyc-mobility-hadoop-lab:3.5.0   Exited (0) 2 seconds ago
+nyc-mobility-lab-worker1   nyc-mobility-hadoop-lab:3.5.0   Exited (0) 2 seconds ago
+nyc-mobility-lab-master    nyc-mobility-hadoop-lab:3.5.0   Exited (0) Less than a second ago
+nyc-mobility-hadoop        nyc-mobility-hadoop:3.5.0       Exited (0) 16 hours ago
+nyc-mobility-redis         redis:8.8                       Exited (0) 16 hours ago
+nyc-mobility-mongodb       nyc-mobility-mongodb:8.0        Exited (0) 16 hours ago
+olist-postgres             postgres:15                     Exited (0) 2 days ago
+--- inspect lab containers after stop ---
+/nyc-mobility-lab-master status=exited exit=0 oom=false finished=2026-12-29T15:05:20.204963546Z restarts=0
+/nyc-mobility-lab-worker1 status=exited exit=0 oom=false finished=2026-12-29T15:05:17.672497724Z restarts=0
+/nyc-mobility-lab-worker2 status=exited exit=0 oom=false finished=2026-12-29T15:05:17.664581538Z restarts=0
+--- volumes lab_* after stop ---
+lab_logs_master
+lab_logs_worker1
+lab_logs_worker2
+lab_namenode
+lab_worker1_datanode
+lab_worker1_yarn_local
+lab_worker1_yarn_log
+lab_worker2_datanode
+lab_worker2_yarn_local
+lab_worker2_yarn_log
+lab_volume_count=10
+--- TLC / other containers unchanged ---
+/nyc-mobility-hadoop status=exited exit=0 oom=false
+/nyc-mobility-redis status=exited exit=0 oom=false
+/nyc-mobility-mongodb status=exited exit=0 oom=false
+/olist-postgres status=exited exit=0 oom=false
+--- host after stop ---
+MemAvailable=8406044 kB = 8.02 GiB
+some avg10=0.00 avg60=0.00 avg300=0.00 total=338274
+full avg10=0.00 avg60=0.00 avg300=0.00 total=272205
+SwapTotal:      16233468 kB
+SwapFree:       16233468 kB
+
+--- 4.2 Redémarrage B (up -d --no-build, 3 healthy en 120 s) ---
+=== MISSION 008 RESTART B 2026-12-29T15:05:26Z ===
+ Container nyc-mobility-lab-master Starting 
+ Container nyc-mobility-lab-master Started 
+ Container nyc-mobility-lab-master Waiting 
+ Container nyc-mobility-lab-master Healthy 
+ Container nyc-mobility-lab-worker2 Starting 
+ Container nyc-mobility-lab-worker1 Starting 
+ Container nyc-mobility-lab-worker2 Started 
+ Container nyc-mobility-lab-worker1 Started 
+compose_up_rc=0
+2026-12-29T15:06:50Z t+84s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T15:06:55Z t+89s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T15:07:00Z t+94s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T15:07:05Z t+100s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T15:07:11Z t+105s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T15:07:16Z t+110s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T15:07:21Z t+115s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/starting /nyc-mobility-lab-worker2=running/starting 
+2026-12-29T15:07:26Z t+120s /nyc-mobility-lab-master=running/healthy /nyc-mobility-lab-worker1=running/healthy /nyc-mobility-lab-worker2=running/healthy 
+all_healthy=1 elapsed=120s end=2026-12-29T15:07:26Z
+--- containers ---
+NAMES                      STATUS                        PORTS
+nyc-mobility-lab-worker2   Up 36 seconds (healthy)       8088/tcp, 9870/tcp, 127.0.0.1:18043->8042/tcp, 127.0.0.1:19865->9864/tcp
+nyc-mobility-lab-worker1   Up 36 seconds (healthy)       8088/tcp, 9870/tcp, 127.0.0.1:18042->8042/tcp, 127.0.0.1:19864->9864/tcp
+nyc-mobility-lab-master    Up About a minute (healthy)   8042/tcp, 9864/tcp, 127.0.0.1:18088->8088/tcp, 127.0.0.1:19870->9870/tcp
+nyc-mobility-hadoop        Exited (0) 16 hours ago       
+nyc-mobility-redis         Exited (0) 16 hours ago       
+nyc-mobility-mongodb       Exited (0) 16 hours ago       
+olist-postgres             Exited (0) 2 days ago         
+--- inspect limits/health ---
+/nyc-mobility-lab-master status=running health=healthy oom=false restarts=0 started=2026-12-29T15:05:27.081397496Z Memory=1610612736 MemorySwap=1610612736 NanoCpus=1000000000 image=sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847
+/nyc-mobility-lab-worker1 status=running health=healthy oom=false restarts=0 started=2026-12-29T15:06:50.273725461Z Memory=2147483648 MemorySwap=2147483648 NanoCpus=1000000000 image=sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847
+/nyc-mobility-lab-worker2 status=running health=healthy oom=false restarts=0 started=2026-12-29T15:06:49.886006597Z Memory=2147483648 MemorySwap=2147483648 NanoCpus=1000000000 image=sha256:b8fa4d56c2f11270acda8d7cc419def0d5c010f66eda548a38d8234aa820d847
+--- logs errors if unhealthy ---
+
+--- 4.3 Vérification après redémarrage (identité, données, services, hôte) ---
+=== MISSION 008 POST-RESTART VERIFY 2026-12-29T15:07:40Z ===
+--- NameNode VERSION in restarted master & SHA-256 vs preflight ---
+#Tue Dec 29 14:47:49 UTC 2026
+namespaceID=1497113036
+blockpoolID=BP-641149703-172.19.0.2-1798500169630
+storageType=NAME_NODE
+cTime=1798500169729
+clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+layoutVersion=-67
+ef8d2897ebe2e05d96034b4926d668907e4568ed248f69f4711eeff2f47aea04  /tmp/opencode/m008_VERSION.txt
+710f7170a5e2f7fb5248f3145d902918a4f4fce5ffd2a0e17fe12769bb0e3016  /tmp/opencode/m008_VERSION_after.txt
+--- NameNode JMX / safemode ---
+{"State":"active","NameserviceId":null,"NameNodeId":null,"HostAndPort":"master:9000"}
+Safe mode is OFF
+--- DataNodes LIVE (dfsadmin report filtered, timeout 30) ---
+DFS Remaining: 257594531840 (239.90 GB)
+DFS Used: 16405027 (15.65 MB)
+	Under replicated blocks: 0
+	Missing blocks: 0
+	Missing blocks (with replication factor 1): 0
+Live datanodes (2):
+Name: 172.19.0.3:9866 (nyc-mobility-lab-worker2.nyc-mob-lab-net)
+Hostname: worker2
+Decommission Status : Normal
+DFS Used: 8217123 (7.84 MB)
+Non DFS Used: 123865091549 (115.36 GB)
+DFS Remaining: 128797265920 (119.95 GB)
+Num of Blocks: 15
+Name: 172.19.0.4:9866 (nyc-mobility-lab-worker1.nyc-mob-lab-net)
+Hostname: worker1
+Decommission Status : Normal
+DFS Used: 8187904 (7.81 MB)
+Non DFS Used: 123865120768 (115.36 GB)
+DFS Remaining: 128797265920 (119.95 GB)
+Num of Blocks: 15
+--- RM state & NodeManagers ---
+{"state":"STARTED","haState":"ACTIVE","startTime":null}
+worker1:33225 worker1 state=RUNNING mem=0/null vcores=0/null
+worker2:44951 worker2 state=RUNNING mem=0/null vcores=0/null
+Total Nodes:2
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+   worker1:33225	        RUNNING	     worker1:8042	                           0
+   worker2:44951	        RUNNING	     worker2:8042	                           0
+--- HDFS /lab listing after restart (replication column) ---
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /lab/a_lab
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:56 /lab/a_lab/input
+-rw-r--r--   2 ubuntu supergroup    3145728 2026-12-28 23:56 /lab/a_lab/input/synthetic_3mib.txt
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-28 23:59 /lab/a_lab/output
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-29 00:01 /lab/a_lab/output/wordcount
+-rw-r--r--   2 ubuntu supergroup          0 2026-12-29 00:01 /lab/a_lab/output/wordcount/_SUCCESS
+-rw-r--r--   2 ubuntu supergroup        140 2026-12-29 00:01 /lab/a_lab/output/wordcount/part-r-00000
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-29 14:57 /lab/b_validation
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-29 14:54 /lab/b_validation/input
+-rw-r--r--   2 ubuntu supergroup    4194240 2026-12-29 14:54 /lab/b_validation/input/synthetic_4mib.txt
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-29 14:57 /lab/b_validation/output
+drwxr-xr-x   - ubuntu supergroup          0 2026-12-29 14:58 /lab/b_validation/output/wordcount
+-rw-r--r--   2 ubuntu supergroup          0 2026-12-29 14:58 /lab/b_validation/output/wordcount/_SUCCESS
+-rw-r--r--   2 ubuntu supergroup        134 2026-12-29 14:58 /lab/b_validation/output/wordcount/part-r-00000
+--- HDFS historical YARN history files after restart ---
+-rwxrwx---   2 ubuntu supergroup      30778 2026-12-29 00:01 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001-1798502359042-ubuntu-nyc%2Dmobility+wordcount+pilot+%28T019a%29-1798502500264-3-1-SUCCEEDED-root.default-1798502393170.jhist
+-rwxrwx---   2 ubuntu supergroup        469 2026-12-29 00:01 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001.summary
+-rwxrwx---   2 ubuntu supergroup     315116 2026-12-29 00:01 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798501746338_0001_conf.xml
+-rwxrwx---   2 ubuntu supergroup      34626 2026-12-29 14:58 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798555679585_0001-1798556178601-ubuntu-nyc%2Dmobility+wordcount+pilot+%28T019a%29-1798556302286-4-1-SUCCEEDED-root.default-1798556229987.jhist
+-rwxrwx---   2 ubuntu supergroup        468 2026-12-29 14:58 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798555679585_0001.summary
+-rwxrwx---   2 ubuntu supergroup     315130 2026-12-29 14:58 /tmp/hadoop-yarn/staging/history/done_intermediate/ubuntu/job_1798555679585_0001_conf.xml
+--- %r key files & SHA-256 checks ---
+/lab/a_lab/input/synthetic_3mib.txt  %r=2
+%b=%r=2
+/lab/a_lab/output/wordcount/part-r-00000  %r=2
+%b=%r=2
+/lab/b_validation/input/synthetic_4mib.txt  %r=2
+%b=%r=2
+/lab/b_validation/output/wordcount/part-r-00000  %r=2
+%b=%r=2
+--- sha256 HDFS reads ---
+a_lab_input 90990413f95d3fce1ed681fb2da17a5ef5c2a46e9bb875212d984934324c6009  -
+b_validation_input a962ef94feb4bc7fc717407e3a69b8463b3f70d8f277978e6f75a384b5331bb1  -
+b_validation_wordcount_output 4bd91c46327289dccc67afd216f665b69660db327f03e59a18b4373d12c46352  -
+--- wordcount output content after restart ---
+b	61680
+demand	61680
+hadoop	61680
+hdfs	61680
+mobility	61680
+nyc	61680
+performance	61680
+taxi	61680
+yarn	61680
+yellow	61680
+zone	61680
+--- fsck / after restart ---
+ Total files:	12
+ Total blocks (validated):	15 (avg. block size 535788 B)
+ Minimally replicated blocks:	15 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	2
+ Average block replication:	2.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Tue Dec 29 15:11:19 UTC 2026 in 188 milliseconds
+
+
+The filesystem under path '/' is HEALTHY
+--- host / containers / volumes / ports / image / compose ---
+MemAvailable=8084928 kB = 7.71 GiB
+               total        used        free      shared  buff/cache   available
+Mem:     16623296512  8344330240  2949558272  1140023296  7591759872  8278966272
+Swap:    16623071232           0 16623071232
+Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	16233468	0		100
+some avg10=0.00 avg60=0.00 avg300=0.00 total=338282
+full avg10=0.00 avg60=0.00 avg300=0.00 total=272213
+some avg10=7.67 avg60=3.46 avg300=4.17 total=231474603
+full avg10=0.56 avg60=0.19 avg300=0.91 total=121093705
+7.37 5.28 4.24 2/1654 61615
+/dev/mapper/root  237G  116G  120G  50% /
+/dev/mapper/root  237G  116G  120G  50% /home
+nyc-mobility-lab-worker2 cpu=0.81% mem=480.9MiB / 2GiB pids=166
+nyc-mobility-lab-worker1 cpu=0.52% mem=482.1MiB / 2GiB pids=165
+nyc-mobility-lab-master cpu=3.09% mem=573.8MiB / 1.5GiB pids=303
+lab_volumes=10
+lab_logs_master
+lab_logs_worker1
+lab_logs_worker2
+lab_namenode
+lab_worker1_datanode
+lab_worker1_yarn_local
+lab_worker1_yarn_log
+lab_worker2_datanode
+lab_worker2_yarn_local
+lab_worker2_yarn_log
+--- ports lab ---
+LISTEN 19870
+LISTEN 18088
+LISTEN 19864
+LISTEN 18042
+LISTEN 19865
+LISTEN 18043
+free 19866
+free 18044
+--- TLC unchanged ---
+/nyc-mobility-hadoop status=exited exit=0 oom=false
+/nyc-mobility-redis status=exited exit=0 oom=false
+/nyc-mobility-mongodb status=exited exit=0 oom=false
+/olist-postgres status=exited exit=0 oom=false
+--- image / compose ---
+nyc-mobility-hadoop-lab:3.5.0 b8fa4d56c2f1 2.18GB
+1d6b20fe02eeaa168b22c18b23cfb8d4da87f5f1ad8131e79f23a6e5d41670d2  docker-compose.lab-multinode.yml
+--- git status ---
+
+================================================================================
+5. ÉTAT FINAL (ARRÊT PROPRE DE B, VOLUMES CONSERVÉS)
+================================================================================
+=== MISSION 008 FINAL CLEAN STOP 2026-12-29T15:11:46Z ===
+--- entrypoint VERSION handling (diagnostic header comment) ---
+9:format_namenode() {
+10:    if [ ! -f "$DATA/namenode/current/VERSION" ]; then
+12:            echo ">>> NameNode non formaté : formatage explicite autorisé (ALLOW_NAMENODE_FORMAT=1)"
+13:            hdfs namenode -format -nonInteractive
+15:            echo "ERREUR: NameNode non formaté ($DATA/namenode/current/VERSION absent)." >&2
+16:            echo "Refus de formater automatiquement. Utiliser uniquement l'initialisation explicite du labo (ALLOW_NAMENODE_FORMAT=1)." >&2
+23:if [ "${1:-}" = "--format-namenode" ]; then
+25:        echo "ERREUR: --format-namenode réservé au rôle master." >&2
+28:    if [ -f "$DATA/namenode/current/VERSION" ]; then
+29:        echo ">>> NameNode déjà formaté : aucun reformatage effectué."
+33:        echo "ERREUR: ALLOW_NAMENODE_FORMAT=1 requis pour formater le NameNode du labo." >&2
+36:    format_namenode
+42:        format_namenode
+ Container nyc-mobility-lab-worker2 Stopping 
+ Container nyc-mobility-lab-worker1 Stopping 
+ Container nyc-mobility-lab-worker2 Stopped 
+ Container nyc-mobility-lab-worker1 Stopped 
+ Container nyc-mobility-lab-master Stopping 
+ Container nyc-mobility-lab-master Stopped 
+stop_rc=0 elapsed=5s end=2026-12-29T15:11:51Z
+--- inspect lab containers final ---
+/nyc-mobility-lab-master status=exited exit=0 oom=false restarts=0 finished=2026-12-29T15:11:51.286394748Z
+/nyc-mobility-lab-worker1 status=exited exit=0 oom=false restarts=0 finished=2026-12-29T15:11:48.627112794Z
+/nyc-mobility-lab-worker2 status=exited exit=0 oom=false restarts=0 finished=2026-12-29T15:11:48.624468988Z
+--- all containers ---
+NAMES                      IMAGE                           STATUS
+nyc-mobility-lab-worker2   nyc-mobility-hadoop-lab:3.5.0   Exited (0) 2 seconds ago
+nyc-mobility-lab-worker1   nyc-mobility-hadoop-lab:3.5.0   Exited (0) 2 seconds ago
+nyc-mobility-lab-master    nyc-mobility-hadoop-lab:3.5.0   Exited (0) Less than a second ago
+nyc-mobility-hadoop        nyc-mobility-hadoop:3.5.0       Exited (0) 16 hours ago
+nyc-mobility-redis         redis:8.8                       Exited (0) 16 hours ago
+nyc-mobility-mongodb       nyc-mobility-mongodb:8.0        Exited (0) 16 hours ago
+olist-postgres             postgres:15                     Exited (0) 2 days ago
+--- running containers count ---
+0
+--- volumes lab_* final ---
+lab_logs_master
+lab_logs_worker1
+lab_logs_worker2
+lab_namenode
+lab_worker1_datanode
+lab_worker1_yarn_local
+lab_worker1_yarn_log
+lab_worker2_datanode
+lab_worker2_yarn_local
+lab_worker2_yarn_log
+lab_volume_count=10
+--- TLC / postgres volumes ---
+hadoop_datanode
+hadoop_logs
+hadoop_namenode
+hadoop_yarn_local
+hadoop_yarn_log
+mongo_data
+redis_data
+--- TLC / postgres containers unchanged ---
+/nyc-mobility-hadoop status=exited exit=0 oom=false
+/nyc-mobility-redis status=exited exit=0 oom=false
+/nyc-mobility-mongodb status=exited exit=0 oom=false
+/olist-postgres status=exited exit=0 oom=false
+--- ports lab final ---
+free 19870
+free 18088
+free 19864
+free 18042
+free 19865
+free 18043
+free 19866
+free 18044
+--- host final ---
+2026-12-29T15:11:51Z
+MemTotal:       16233688 kB
+MemFree:         4299296 kB
+MemAvailable:    9564024 kB
+SwapTotal:      16233468 kB
+SwapFree:       16233468 kB
+               total        used        free      shared  buff/cache   available
+Mem:     16623296512  6829735936  4402479104  1157169152  7669743616  9793560576
+Swap:    16623071232           0 16623071232
+Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	16233468	0		100
+some avg10=0.00 avg60=0.00 avg300=0.00 total=338283
+full avg10=0.00 avg60=0.00 avg300=0.00 total=272214
+some avg10=1.29 avg60=2.42 avg300=3.84 total=231918255
+full avg10=0.73 avg60=0.30 avg300=0.86 total=121405620
+4.46 4.79 4.11 2/963 62579
+/dev/mapper/root  237G  116G  120G  50% /
+/dev/mapper/root  237G  116G  120G  50% /home
+--- kernel OOM since boot ---
+--- NAME NODE VERSION via docker cp (stopped master) ---
+#Tue Dec 29 14:47:49 UTC 2026
+namespaceID=1497113036
+blockpoolID=BP-641149703-172.19.0.2-1798500169630
+storageType=NAME_NODE
+cTime=1798500169729
+clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+layoutVersion=-67
+ef8d2897ebe2e05d96034b4926d668907e4568ed248f69f4711eeff2f47aea04  /tmp/opencode/m008_VERSION.txt
+710f7170a5e2f7fb5248f3145d902918a4f4fce5ffd2a0e17fe12769bb0e3016  /tmp/opencode/m008_VERSION_after.txt
+710f7170a5e2f7fb5248f3145d902918a4f4fce5ffd2a0e17fe12769bb0e3016  /tmp/opencode/m008_VERSION_final.txt
+--- image / compose / git ---
+nyc-mobility-hadoop-lab:3.5.0 b8fa4d56c2f1 2.18GB
+nyc-mobility-hadoop:3.5.0 8622e2a78cbc 2.2GB
+1d6b20fe02eeaa168b22c18b23cfb8d4da87f5f1ad8131e79f23a6e5d41670d2  docker-compose.lab-multinode.yml
+
+================================================================================
+6. SYNTHÈSE DES MESURES HÔTE ET DES VALIDATIONS
+================================================================================
+Mesures hôte :
+  - Préflight 14:46:19Z : MemTotal 16 623 296 512 o (15,48 GiB) ; MemAvailable
+    8 483 932 kB = 8.09 GiB (GO >= 7.5 GiB) ; swap zram 0 utilisé ; PSI mem 0.00 ;
+    PSI io some 3.40 / full 1.81 ; load 2.18/2.42/2.18 ; CPU occupé 45.19 % ;
+    disque 120 GiB libres (50 %) ; 0 conteneur actif ; aucun port labo occupé ;
+    aucun OOM noyau.
+  - Pendant B (14:48:57Z) : MemAvailable 7 017 548 kB = 6.69 GiB ; swap 0 ;
+    stats : master 506.3 MiB / 1.5 GiB, worker1 445.5 MiB / 2 GiB,
+    worker2 440.8 MiB / 2 GiB (total ~1.36 GiB) ; aucun OOM.
+  - Avant arrêt (15:02:59Z, après job) : MemAvailable 6.54 GiB ; PSI mem 0.00 ;
+    master 592.7 MiB, worker1 522.9 MiB, worker2 507.5 MiB ; 3 healthy, restarts=0.
+  - Après redémarrage (15:07:40Z) : MemAvailable 7.71 GiB ; zram 0 utilisé ;
+    PSI mem 0.00 ; stats master 573.8 MiB, worker1 482.1 MiB, worker2 480.9 MiB.
+  - État final après arrêt (15:11:51Z) : MemAvailable 9 564 024 kB = 9.12 GiB ;
+    swap zram 0 utilisé ; PSI mem 0.00 ; load 4.46/4.79/4.11 ; disque 120 GiB
+    libres ; 0 conteneur en marche ; 10 volumes lab_* conservés.
+
+Conteneurs et limites effectives (vérifiées par docker inspect à chaque phase) :
+  - master  : Memory 1 610 612 736 o (1.5 GiB), MemorySwap = Memory, NanoCpus 1.0
+  - worker1 : Memory 2 147 483 648 o (2.0 GiB), MemorySwap = Memory, NanoCpus 1.0
+  - worker2 : Memory 2 147 483 648 o (2.0 GiB), MemorySwap = Memory, NanoCpus 1.0
+  - image identique b8fa4d56c2f1 ; healthchecks healthy ; OOM=false ; restarts=0.
+
+HDFS (après redémarrage) :
+  - 2 DataNodes LIVE : worker2 (172.19.0.3:9866), worker1 (172.19.0.4:9866),
+    chacun 15 blocs ; 2 NodeManagers RUNNING (worker1:33225, worker2:44951).
+  - fsck / : 12 fichiers, 15 blocs validés, 15/15 (100 %) minimalement répliqués,
+    0 sur-répliqué, 0 sous-répliqué, 0 mal répliqué, 0 manquant, 0 corrompu,
+    facteur par défaut 2, réplication moyenne 2.0, HEALTHY.
+  - Fichiers /lab : 6 fichiers, tous en réplication 2 (historiques A_lab + nouveaux
+    b_validation) ; fichiers d'historique YARN /tmp/... : 6 fichiers, tous en
+    réplication 2 (3 anciens + 3 nouveaux).
+  - SHA-256 via lecture HDFS après redémarrage :
+      /lab/a_lab/input/synthetic_3mib.txt            90990413f95d3fce1ed681fb2da17a5ef5c2a46e9bb875212d984934324c6009
+      /lab/b_validation/input/synthetic_4mib.txt     a962ef94feb4bc7fc717407e3a69b8463b3f70d8f277978e6f75a384b5331bb1
+      /lab/b_validation/output/wordcount/part-r-00000 4bd91c46327289dccc67afd216f665b69660db327f03e59a18b4373d12c46352
+  - Contenu WordCount après redémarrage : identique à la sortie attendue (11 groupes
+    x 61 680 occurrences, 134 octets), diff vide, SHA-256 identique.
+
+NameNode :
+  - Identité persistée inchangée : clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb,
+    namespaceID=1497113036, blockpoolID=BP-641149703-172.19.0.2-1798500169630,
+    cTime=1798500169729, layoutVersion=-67.
+  - Ligne de commentaire d'en-tête `VERSION` : `#Tue Dec 29 00:26:46 UTC 2026` avant
+    démarrage (volume arrêté, sha256 ef8d2897…) → `#Tue Dec 29 14:47:49 UTC 2026`
+    à partir du premier démarrage (sha256 710f7170…), inchangée ensuite (arrêt/redémarrage
+    et état final). Les champs d'identité sont identiques octet pour octet ; aucun
+    formatage n'a été effectué (garde entrypoint vérifiée, aucun `-format`).
+
+Incidents / corrections :
+  - Aucun échec de conteneur, aucune OOM, aucun redémarrage de conteneur, aucune
+    correction de configuration ou d'image, aucun changement de limites.
+  - `Killed map tasks=1` = unique tentative spéculative tuée avant affectation de
+    conteneur (diagnostic AM syslog) ; aucun conteneur MapReduce en échec.
+  - `mapred job -history` indisponible (pas de JobHistoryServer en topologie B) ;
+    tentatives vérifiées via syslog AM et jhist HDFS.
+  - Historique YARN de 006-A (6 fichiers) découvert en RF=1 au démarrage (attendu,
+    créé avant B) puis converti explicitement en RF=2 via `-setrep -R -w 2`.
+
+================================================================================
+7. AUDIT DE PRÉPARATION MISSION 009 (RÉFÉRENCES ET FAITS VÉRIFIÉS)
+================================================================================
+Documents/code audités (lecture seule, aucun fichier modifié) :
+  - poc/parquet-hadoop/pom.xml, src/main/java/org/nycmobility/poc/ParquetReadPoC.java,
+    README.md ; jar cible target/nyc-mobility-parquet-poc.jar présent.
+  - poc/wordcount/pom.xml, README.md, src/main/java/org/nycmobility/WordCount.java.
+  - docs/adr/ADR-004-mapreduce-job-design.md ; docs/adr/ADR-003-hdfs-layout-and-replication.md.
+  - docs/14-analytical-pipeline-architecture.md ; docs/13-processing-and-parquet-analysis.md.
+  - docs/04-data-plan-and-contracts.md (§6-7) ; docs/10-open-decisions-and-risks.md
+    (D-03, D-13, D-05/D-06/D-07/D-14) ; specs/001-core-analytics/contracts/mapper-reducer-contracts.md.
+  - docs/reviews/parquet-hadoop-ingestion-study.md (Mission 002) ; src/ingestion/contracts.py,
+    src/ingestion/hdfs_utils.py ; src/quality/hdfs_layout.py.
+Faits :
+  - Hadoop 3.5.0 / JDK 17 (image labo et image TLC nyc-mobility-hadoop:3.5.0) ;
+    parquet-hadoop 1.15.2 (compilé contre Hadoop 3.3.6 provided, exécuté sans
+    adaptation sur Hadoop 3.5.0/YARN) ; hadoop-client 3.5.0 provided ; slf4j-api
+    1.7.36 provided ; snappy-java et javax.annotation-api exclus du shaded jar
+    (fournis par Hadoop) ; zstd-jni 1.5.6-6 embarqué ; Maven absent de l'image
+    (build hôte, copie du jar par docker cp).
+  - PoC Option A validé sur fixture 120 lignes + échantillon réel 100 000 lignes
+    (types/NULL/timestamps microsecondes/doubles bit à bit ; projection 11/20
+    colonnes = -9,4 % d'octets lus ; pic map ~319 MiB ; 1 split) ; pas de test
+    multi-fichiers ni d'échelle 12 fichiers ; pas de ReadSupport typé.
+  - Option B mesurée localement sur 100 000 lignes (TSV 6,10x, CSV 6,03x,
+    JSONL 23,31x le Parquet) ; pas de benchmark de parsing Hadoop Streaming.
+  - D-03 (Streaming Python vs Java MapReduce), D-13 (format d'échange/lecture native),
+    ADR-004/ADR-003 restent ouverts/Proposed ; D-05/D-06/D-14 (règles qualité,
+    fuseau/DST, trip_id) restent ouvertes ; aucune règle de production ni écriture
+    HDFS staging/clean/quarantine/aggregates n'existe.
+  - Le cluster B (nyc-mobility-hadoop-lab:3.5.0, 3 conteneurs, RF=2, blocksize
+    1 MiB, YARN 1024 Mo/2 vCores par worker) est un laboratoire distinct de la stack
+    TLC mono-conteneur (nyc-mobility-hadoop:3.5.0, RF=1, blocksize 128 MiB, YARN
+    4096 Mo/2 vCores) ; les volumes et données HDFS ne sont pas partagés entre les deux.
+  - Données TLC 2025 dans la stack TLC : /data/nyc_mobility/raw (12 Parquet +
+    lookup, 48 722 602 lignes, 829 973 299 o) et reference/runs/validation ;
+    staging/clean/quarantine/features/exchange/aggregates existent mais sont vides.
+================================================================================
