@@ -1,0 +1,70 @@
+RUN_ID run_20261229T180352Z_8489d2
+STARTED_AT 2026-12-29T18:03:52.565794+00:00
+PREFLIGHT local des 12 fichiers 2025 et du lookup...
+PREFLIGHT_OK files=12 rows=48722602 bytes=829973299 row_groups=53 schema_fingerprint=ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d lookup_rows=265
+PREFLIGHT_FILE yellow_tripdata_2025-01.parquet size=59158238 rows=3475226 row_groups=4 sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a
+PREFLIGHT_FILE yellow_tripdata_2025-02.parquet size=60343086 rows=3577543 row_groups=4 sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3
+PREFLIGHT_FILE yellow_tripdata_2025-03.parquet size=69964745 rows=4145257 row_groups=4 sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186
+PREFLIGHT_FILE yellow_tripdata_2025-04.parquet size=67352824 rows=3970553 row_groups=4 sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28
+PREFLIGHT_FILE yellow_tripdata_2025-05.parquet size=77837865 rows=4591845 row_groups=5 sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c
+PREFLIGHT_FILE yellow_tripdata_2025-06.parquet size=73542954 rows=4322960 row_groups=5 sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6
+PREFLIGHT_FILE yellow_tripdata_2025-07.parquet size=66943728 rows=3898963 row_groups=4 sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef
+PREFLIGHT_FILE yellow_tripdata_2025-08.parquet size=62293743 rows=3574091 row_groups=4 sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89
+PREFLIGHT_FILE yellow_tripdata_2025-09.parquet size=72432945 rows=4251015 row_groups=5 sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7
+PREFLIGHT_FILE yellow_tripdata_2025-10.parquet size=75267589 rows=4428699 row_groups=5 sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3
+PREFLIGHT_FILE yellow_tripdata_2025-11.parquet size=71134255 rows=4181444 row_groups=4 sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab
+PREFLIGHT_FILE yellow_tripdata_2025-12.parquet size=73701327 rows=4305006 row_groups=5 sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1
+PREFLIGHT_LOOKUP taxi_zone_lookup.csv size=12331 rows=265 sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed
+TRANSFER yellow_tripdata_2025-01.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-01.parquet size_ok=True sha_ok=True meta_ok=True rows=3475226 row_groups=4
+RESULT yellow_tripdata_2025-01.parquet action=transferred status=OK sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a transfer_s=10.5121 throughput_Bps=5627632.52 total_s=28.814003
+TRANSFER yellow_tripdata_2025-02.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-02.parquet size_ok=True sha_ok=True meta_ok=True rows=3577543 row_groups=4
+RESULT yellow_tripdata_2025-02.parquet action=transferred status=OK sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3 transfer_s=10.800502 throughput_Bps=5587062.9 total_s=28.952443
+TRANSFER yellow_tripdata_2025-03.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-03.parquet size_ok=True sha_ok=True meta_ok=True rows=4145257 row_groups=4
+RESULT yellow_tripdata_2025-03.parquet action=transferred status=OK sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186 transfer_s=10.926544 throughput_Bps=6403190.75 total_s=32.633202
+TRANSFER yellow_tripdata_2025-04.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-04.parquet size_ok=True sha_ok=True meta_ok=True rows=3970553 row_groups=4
+RESULT yellow_tripdata_2025-04.parquet action=transferred status=OK sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28 transfer_s=21.412603 throughput_Bps=3145475.71 total_s=40.301085
+TRANSFER yellow_tripdata_2025-05.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-05.parquet size_ok=True sha_ok=True meta_ok=True rows=4591845 row_groups=5
+RESULT yellow_tripdata_2025-05.parquet action=transferred status=OK sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c transfer_s=11.073136 throughput_Bps=7029433.04 total_s=45.907825
+TRANSFER yellow_tripdata_2025-06.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-06.parquet size_ok=True sha_ok=True meta_ok=True rows=4322960 row_groups=5
+RESULT yellow_tripdata_2025-06.parquet action=transferred status=OK sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6 transfer_s=18.837519 throughput_Bps=3904068.02 total_s=58.210972
+TRANSFER yellow_tripdata_2025-07.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-07.parquet size_ok=True sha_ok=True meta_ok=True rows=3898963 row_groups=4
+RESULT yellow_tripdata_2025-07.parquet action=transferred status=OK sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef transfer_s=10.850581 throughput_Bps=6169598.27 total_s=33.23727
+TRANSFER yellow_tripdata_2025-08.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-08.parquet size_ok=True sha_ok=True meta_ok=True rows=3574091 row_groups=4
+RESULT yellow_tripdata_2025-08.parquet action=transferred status=OK sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89 transfer_s=12.629266 throughput_Bps=4932491.34 total_s=40.980616
+TRANSFER yellow_tripdata_2025-09.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-09.parquet size_ok=True sha_ok=True meta_ok=True rows=4251015 row_groups=5
+RESULT yellow_tripdata_2025-09.parquet action=transferred status=OK sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7 transfer_s=13.93559 throughput_Bps=5197694.87 total_s=37.148683
+TRANSFER yellow_tripdata_2025-10.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-10.parquet size_ok=True sha_ok=True meta_ok=True rows=4428699 row_groups=5
+RESULT yellow_tripdata_2025-10.parquet action=transferred status=OK sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3 transfer_s=20.808964 throughput_Bps=3617075.21 total_s=46.330686
+TRANSFER yellow_tripdata_2025-11.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-11.parquet size_ok=True sha_ok=True meta_ok=True rows=4181444 row_groups=4
+RESULT yellow_tripdata_2025-11.parquet action=transferred status=OK sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab transfer_s=10.209595 throughput_Bps=6967392.52 total_s=38.699269
+TRANSFER yellow_tripdata_2025-12.parquet ...
+VERIFY_TEMP yellow_tripdata_2025-12.parquet size_ok=True sha_ok=True meta_ok=True rows=4305006 row_groups=5
+RESULT yellow_tripdata_2025-12.parquet action=transferred status=OK sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1 transfer_s=19.120879 throughput_Bps=3854494.74 total_s=50.512866
+TRANSFER_LOOKUP taxi_zone_lookup.csv ...
+RESULT_LOOKUP taxi_zone_lookup.csv action=transferred status=OK sha256=1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed rows=265
+MANIFEST_HDFS /data/nyc_mobility/runs/run_20261229T180352Z_8489d2/ingestion_manifest.json size=57218 sha256=ce41430cc0fb1bcde20ba322b0c4dabd0480e02825e29a1d9586b5000ff21841 upload_put_s=8.043944946999545
+SUMMARY status=SUCCEEDED outcome=LOADED files_transferred=12 files_already_present=0 rows=48722602 bytes=829973299 duration_s=677.579886 peak_rss_self_mib=71.961 peak_rss_children_mib=71.961
+FINAL_FILE 2025-01 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet size=59158238 rows=3475226 sha256=9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a status=OK
+FINAL_FILE 2025-02 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.parquet size=60343086 rows=3577543 sha256=037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3 status=OK
+FINAL_FILE 2025-03 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.parquet size=69964745 rows=4145257 sha256=20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186 status=OK
+FINAL_FILE 2025-04 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.parquet size=67352824 rows=3970553 sha256=6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28 status=OK
+FINAL_FILE 2025-05 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.parquet size=77837865 rows=4591845 sha256=7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c status=OK
+FINAL_FILE 2025-06 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.parquet size=73542954 rows=4322960 sha256=1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6 status=OK
+FINAL_FILE 2025-07 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.parquet size=66943728 rows=3898963 sha256=1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef status=OK
+FINAL_FILE 2025-08 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.parquet size=62293743 rows=3574091 sha256=b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89 status=OK
+FINAL_FILE 2025-09 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.parquet size=72432945 rows=4251015 sha256=cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7 status=OK
+FINAL_FILE 2025-10 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.parquet size=75267589 rows=4428699 sha256=e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3 status=OK
+FINAL_FILE 2025-11 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.parquet size=71134255 rows=4181444 sha256=2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab status=OK
+FINAL_FILE 2025-12 path=/data/nyc_mobility/raw/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.parquet size=73701327 rows=4305006 sha256=eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1 status=OK
+RC=0

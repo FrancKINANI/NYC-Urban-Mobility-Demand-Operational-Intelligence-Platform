@@ -8,7 +8,7 @@
 - **Ville :** New York City
 - **Source primaire :** NYC Taxi & Limousine Commission (TLC), Yellow Taxi Trip Records
 - **Source officielle :** https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
-- **Statut :** cadrage et conception — infrastructure Docker, ingestion HDFS 2025, job pilote WordCount Java et socle B de préparation/qualité par lots réalisés (Missions 001/004/005, 2026-12-25 et 2026-12-28), cluster labo B validé puis arrêté (Mission 008, 2026-12-28) ; **décisions D-01 à D-16 closes le 2026-12-29 (Mission 008-A)** avec condition académique résiduelle D-03 à vérifier ; règles qualité de production, agrégats Java, API FastAPI, dashboard React/Recharts, cache Redis applicatif et prévision non implémentés (décision approuvée ≠ fonctionnalité implémentée)
+- **Statut :** cadrage, conception et pipeline analytique de production — infrastructure Docker (Mission 001), ingération HDFS 2025 et WordCount (Mission 004), socle B (Mission 005), Lab B permanent double profil HDFS (Mission 008-B), puis **préparation B de production, jobs Java MapReduce natifs Parquet Job A/Job B, validation/réconciliation et première publication MongoDB (Mission 009, 2026-12-29)** exécutés sur les 48 722 602 lignes 2025 (48 720 153 valides, 2 449 rejetés ; 1 430 167 clés heure×zone ; 4 349 888 clés OD ; base `nyc_mobility`) ; **décisions D-01 à D-16 closes (Mission 008-A)** avec condition académique résiduelle D-03 à vérifier ; API FastAPI, dashboard React/Recharts, cache Redis applicatif, prévision et `explain` sur requêtes API restent à implémenter (décision approuvée ≠ fonctionnalité implémentée)
 
 ## 2. Contexte
 
@@ -102,7 +102,7 @@ La plateforme ne déplace pas de véhicules et ne calcule pas l'allocation optim
 - Le calendrier exact et les livrables du professeur restent à confirmer ; **condition académique résiduelle D-03** : vérifier les exigences effectives du professeur sur les jobs/mappers/reducers sans inventer, escalader si une contrainte incompatible (Hadoop Streaming imposé) survient.
 - Le job pilote WordCount Java est implémenté, compilé et exécuté (Mission 004, `application_1798188482141_0008` `SUCCEEDED`) ; il ne remplace pas les jobs Java analytiques (Job A/B).
 - Le socle B de préparation/qualité par lots (`src/quality/`) est implémenté et testé sur fixtures et un échantillon HDFS borné de 100 000 lignes (Mission 005, 2026-12-28 : 18 tests unitaires, harmonisation variante C 25 colonnes, réconciliation mécanique, 5 répertoires HDFS dérivés créés et vides) ; il n'applique aucune règle qualité de production (D-05/D-06/D-14 décidées le 2026-12-29, règles à implémenter) et n'écrit pas dans `staging/`, `clean/` ou `quarantine/` HDFS.
-- **Décisions validées ≠ fonctionnalités livrées** : les couches dérivées, l'API, le dashboard, le cache applicatif, les jobs Java analytiques et la prévision restent à implémenter ; aucune démonstration d'outil non exécuté.
+- **Décisions validées ≠ fonctionnalités livrées** : la Mission 009 a livré les couches dérivées, les jobs Java analytiques, la publication MongoDB (réexécution idempotente vérifiée) et `explain("executionStats")` sur 8 requêtes représentatives (IXSCAN) ; l'API, le dashboard, le cache applicatif Redis, la prévision et la revalidation de `explain` sur requêtes API réelles restent à implémenter ; aucune démonstration d'outil non exécuté.
 
 ## 11. Parties prenantes et validation
 

@@ -8,6 +8,7 @@ complet en mémoire.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 import urllib.error
@@ -36,15 +37,22 @@ def run_cmd(cmd: list[str], timeout: int = 600) -> subprocess.CompletedProcess[s
 class HdfsClient:
     def __init__(
         self,
-        container: str = "nyc-mobility-hadoop",
+        container: str | None = None,
         user: str = "ubuntu",
-        webhdfs_url: str = "http://127.0.0.1:9870/webhdfs/v1",
+        webhdfs_url: str | None = None,
         docker_bin: str = "docker",
         timeout: int = 900,
     ) -> None:
-        self.container = container
+        # Défauts dev inchangés ; Lab B (permanent) se sélectionne par variables
+        # d'environnement sans dupliquer l'adaptateur :
+        # NYC_HDFS_CONTAINER=nyc-mobility-lab-master
+        # NYC_WEBHDFS_URL=http://127.0.0.1:19870/webhdfs/v1
+        self.container = container or os.environ.get("NYC_HDFS_CONTAINER", "nyc-mobility-hadoop")
         self.user = user
-        self.webhdfs_url = webhdfs_url.rstrip("/")
+        self.webhdfs_url = (
+            webhdfs_url
+            or os.environ.get("NYC_WEBHDFS_URL", "http://127.0.0.1:9870/webhdfs/v1")
+        ).rstrip("/")
         self.docker_bin = docker_bin
         self.timeout = timeout
 

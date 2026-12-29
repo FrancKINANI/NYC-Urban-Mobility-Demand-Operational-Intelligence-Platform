@@ -1,7 +1,7 @@
 # ADR-003 — Organisation HDFS, persistance Docker et réplication
 
-- **Status:** Accepted (2026-12-29, Mission 008-A — D-04 deux configurations explicites, D-13 lecture directe Parquet) ; conditions résiduelles : politique RF documentée et mesures des couches dérivées
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, convention de nommage projet ; révisé le 2026-12-25 : volumes en place et vérifiés, garde de non-formatage du NameNode, sauvegarde documentée ; révisé le 2026-12-29 : D-04/D-13 retenues, Mission 008-A)
+- **Status:** Accepted (2026-12-29, Mission 008-A — D-04 deux configurations explicites, D-13 lecture directe Parquet ; **complétée le 2026-12-29, Mission 008-B** : Lab B permanent validé, politique RF documentée — RF=1 stack dev mono-nœud, RF=2 Lab B à 2 DataNodes ; profil A métier 128 MiB/RF=2 par défaut, profil B expérimental 1 MiB par surcharge explicite par fichier/RF=2 ; 10 volumes `lab_*` et identité NameNode conservés, persistance vérifiée ; référence `docs/15-lab-b-reference-and-experimentation.md`, preuves `reports/evidence/mission008b-lab-b-validation.txt`) ; conditions résiduelles : mesures des couches dérivées complètes
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, convention de nommage projet ; révisé le 2026-12-25 : volumes en place et vérifiés, garde de non-formatage du NameNode, sauvegarde documentée ; révisé le 2026-12-29 : D-04/D-13 retenues, Mission 008-A ; révisé le 2026-12-29 : politique RF et double profil Lab B, Mission 008-B)
 - **Décisions liées :** D-01 (2025 uniquement, tranchée ; D-16), D-02 (Docker Compose retenu), D-04 (deux configurations explicites), D-13 (lecture directe Parquet, pas de conversion de production)
 
 ## Contexte

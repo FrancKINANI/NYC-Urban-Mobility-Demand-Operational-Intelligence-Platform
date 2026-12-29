@@ -1,0 +1,602 @@
+{
+  "manifest_type": "preparation_manifest",
+  "stage": "B_preparation",
+  "run_id": "run_20261229T181713Z_m009_b",
+  "dataset": "yellow_taxi",
+  "year": 2025,
+  "dataset_version": "yellow_2025_v001",
+  "schema_version": "canonical_v1",
+  "quality_policy_version": "quality_policy_d05_d06_d14_v1",
+  "status": "SUCCEEDED",
+  "started_at": "2026-12-29T18:17:13.739190+00:00",
+  "completed_at": "2026-12-29T18:30:46.806303+00:00",
+  "duration_seconds": 813.067,
+  "config": {
+    "stage": "B_preparation",
+    "run_id": "run_20261229T181713Z_m009_b",
+    "dataset": "yellow_taxi",
+    "dataset_version": "yellow_2025_v001",
+    "schema_version": "canonical_v1",
+    "quality_script_version": "1.0.0",
+    "policy": {
+      "policy_version": "quality_policy_d05_d06_d14_v1",
+      "target_year": 2025,
+      "max_duration_min": 360.0,
+      "max_distance_mi": 100.0,
+      "max_speed_mph": 100.0,
+      "location_min": 1,
+      "location_max": 265,
+      "null_flag_columns": [
+        "vendor_id",
+        "pickup_datetime",
+        "dropoff_datetime",
+        "passenger_count",
+        "trip_distance_mi",
+        "ratecode_id",
+        "store_and_fwd_flag",
+        "pickup_location_id",
+        "dropoff_location_id",
+        "payment_type",
+        "fare_amount",
+        "extra",
+        "mta_tax",
+        "tip_amount",
+        "tolls_amount",
+        "improvement_surcharge",
+        "total_amount",
+        "congestion_surcharge",
+        "airport_fee",
+        "cbd_congestion_fee"
+      ],
+      "duplicate_hash_version": "splitmix64_128_columns_v1",
+      "duplicate_hash_columns": [
+        "vendor_id",
+        "pickup_datetime",
+        "dropoff_datetime",
+        "passenger_count",
+        "trip_distance_mi",
+        "ratecode_id",
+        "store_and_fwd_flag",
+        "pickup_location_id",
+        "dropoff_location_id",
+        "payment_type",
+        "fare_amount",
+        "extra",
+        "mta_tax",
+        "tip_amount",
+        "tolls_amount",
+        "improvement_surcharge",
+        "total_amount",
+        "congestion_surcharge",
+        "airport_fee",
+        "cbd_congestion_fee"
+      ],
+      "duplicate_action": "flag_only_no_suppression",
+      "timezone": "America/New_York",
+      "dst_policy": "naive_local_wall_bucket_fallback_merged",
+      "duration_unit": "minutes",
+      "speed_unit": "mph",
+      "speed_rule": "defined_if_duration_minutes>0_and_distance_mi>0",
+      "pickup_dow_convention": "0=monday..6=sunday"
+    },
+    "batch_size": 65536,
+    "hash_buckets": 32,
+    "hdfs_root": "/data/nyc_mobility",
+    "local_test_mode": false,
+    "expected_total_rows": 48722602,
+    "code_files_sha256": {
+      "src/quality/policy.py": "bca5ae21d5437164f3b8ef4e6067266bde70c5f3585237be7e7f81f47ab2e855",
+      "src/quality/prepare_production.py": "9311b1fca1ea58aac7d5e24c8c2cd9e2e31aaa438562896b863b8e70ff058ab9",
+      "src/quality/partition.py": "405c5e7eda07fd2d28cd2d0bf1d1c898073f118ddc11d0ee0cba130ffc01f8ad",
+      "src/quality/canonical.py": "8d5bf9fead6b766d8375519b46fbe095735e3e73c7296d139f4f5b904efe4f85"
+    },
+    "timezone": "America/New_York"
+  },
+  "config_hash": "22c95be3ababa7bc8cc9699ece1851d3c071e90f37c2c02ff4c4ae42ad7fd90e",
+  "inputs": {
+    "mode": "hdfs_lab_b",
+    "hdfs_raw_root": "/data/nyc_mobility/raw/yellow_taxi/year=2025",
+    "files": 12,
+    "download_seconds": 167.155,
+    "bytes": 829973299,
+    "ingestion_manifest_run_id": "run_20261229T180352Z_8489d2",
+    "sha256_checked_against_ingestion_manifest": true
+  },
+  "outputs": {
+    "local_root": null,
+    "layers": {
+      "staging": {
+        "hdfs_path": "/data/nyc_mobility/staging/yellow_taxi/year=2025",
+        "files": 12,
+        "rows": 48722602,
+        "size_bytes": 1061908833
+      },
+      "clean": {
+        "hdfs_path": "/data/nyc_mobility/clean/yellow_taxi/year=2025",
+        "files": 12,
+        "rows": 48720153,
+        "size_bytes": 1509305639
+      },
+      "quarantine": {
+        "hdfs_path": "/data/nyc_mobility/quarantine/yellow_taxi/year=2025",
+        "files": 12,
+        "rows": 2449,
+        "size_bytes": 2166804
+      }
+    },
+    "files": [
+      {
+        "month": "2025-01",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet",
+        "size_bytes": 59158238,
+        "raw_rows": 3475226,
+        "valid_rows": 3475080,
+        "rejected_rows": 146,
+        "flagged_rows": 661898,
+        "batches": 54,
+        "outputs": {
+          "staging": {
+            "rows": 3475226,
+            "size_bytes": 75190334,
+            "path": "staging/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.staging.parquet"
+          },
+          "clean": {
+            "rows": 3475080,
+            "size_bytes": 105679704,
+            "path": "clean/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 146,
+            "size_bytes": 174714,
+            "path": "quarantine/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.quarantine.parquet"
+          }
+        },
+        "seconds": 26.991
+      },
+      {
+        "month": "2025-02",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.parquet",
+        "size_bytes": 60343086,
+        "raw_rows": 3577543,
+        "valid_rows": 3577419,
+        "rejected_rows": 124,
+        "flagged_rows": 922410,
+        "batches": 55,
+        "outputs": {
+          "staging": {
+            "rows": 3577543,
+            "size_bytes": 77357053,
+            "path": "staging/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.staging.parquet"
+          },
+          "clean": {
+            "rows": 3577419,
+            "size_bytes": 109035235,
+            "path": "clean/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 124,
+            "size_bytes": 194728,
+            "path": "quarantine/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.quarantine.parquet"
+          }
+        },
+        "seconds": 33.077
+      },
+      {
+        "month": "2025-03",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.parquet",
+        "size_bytes": 69964745,
+        "raw_rows": 4145257,
+        "valid_rows": 4145143,
+        "rejected_rows": 114,
+        "flagged_rows": 1069591,
+        "batches": 64,
+        "outputs": {
+          "staging": {
+            "rows": 4145257,
+            "size_bytes": 89449134,
+            "path": "staging/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.staging.parquet"
+          },
+          "clean": {
+            "rows": 4145143,
+            "size_bytes": 126750938,
+            "path": "clean/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 114,
+            "size_bytes": 230357,
+            "path": "quarantine/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.quarantine.parquet"
+          }
+        },
+        "seconds": 28.219
+      },
+      {
+        "month": "2025-04",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.parquet",
+        "size_bytes": 67352824,
+        "raw_rows": 3970553,
+        "valid_rows": 3970383,
+        "rejected_rows": 170,
+        "flagged_rows": 915708,
+        "batches": 61,
+        "outputs": {
+          "staging": {
+            "rows": 3970553,
+            "size_bytes": 85336347,
+            "path": "staging/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.staging.parquet"
+          },
+          "clean": {
+            "rows": 3970383,
+            "size_bytes": 121443542,
+            "path": "clean/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 170,
+            "size_bytes": 208196,
+            "path": "quarantine/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.quarantine.parquet"
+          }
+        },
+        "seconds": 23.287
+      },
+      {
+        "month": "2025-05",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.parquet",
+        "size_bytes": 77837865,
+        "raw_rows": 4591845,
+        "valid_rows": 4591720,
+        "rejected_rows": 125,
+        "flagged_rows": 1405944,
+        "batches": 71,
+        "outputs": {
+          "staging": {
+            "rows": 4591845,
+            "size_bytes": 99132664,
+            "path": "staging/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.staging.parquet"
+          },
+          "clean": {
+            "rows": 4591720,
+            "size_bytes": 141468006,
+            "path": "clean/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 125,
+            "size_bytes": 247991,
+            "path": "quarantine/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.quarantine.parquet"
+          }
+        },
+        "seconds": 36.739
+      },
+      {
+        "month": "2025-06",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.parquet",
+        "size_bytes": 73542954,
+        "raw_rows": 4322960,
+        "valid_rows": 4322709,
+        "rejected_rows": 251,
+        "flagged_rows": 1417359,
+        "batches": 66,
+        "outputs": {
+          "staging": {
+            "rows": 4322960,
+            "size_bytes": 94367182,
+            "path": "staging/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.staging.parquet"
+          },
+          "clean": {
+            "rows": 4322709,
+            "size_bytes": 134169503,
+            "path": "clean/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 251,
+            "size_bytes": 205093,
+            "path": "quarantine/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.quarantine.parquet"
+          }
+        },
+        "seconds": 36.464
+      },
+      {
+        "month": "2025-07",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.parquet",
+        "size_bytes": 66943728,
+        "raw_rows": 3898963,
+        "valid_rows": 3898955,
+        "rejected_rows": 8,
+        "flagged_rows": 1231508,
+        "batches": 60,
+        "outputs": {
+          "staging": {
+            "rows": 3898963,
+            "size_bytes": 86812830,
+            "path": "staging/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.staging.parquet"
+          },
+          "clean": {
+            "rows": 3898955,
+            "size_bytes": 122746433,
+            "path": "clean/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 8,
+            "size_bytes": 132857,
+            "path": "quarantine/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.quarantine.parquet"
+          }
+        },
+        "seconds": 44.311
+      },
+      {
+        "month": "2025-08",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.parquet",
+        "size_bytes": 62293743,
+        "raw_rows": 3574091,
+        "valid_rows": 3574072,
+        "rejected_rows": 19,
+        "flagged_rows": 1071958,
+        "batches": 55,
+        "outputs": {
+          "staging": {
+            "rows": 3574091,
+            "size_bytes": 81112167,
+            "path": "staging/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.staging.parquet"
+          },
+          "clean": {
+            "rows": 3574072,
+            "size_bytes": 114225563,
+            "path": "clean/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 19,
+            "size_bytes": 131151,
+            "path": "quarantine/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.quarantine.parquet"
+          }
+        },
+        "seconds": 26.862
+      },
+      {
+        "month": "2025-09",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.parquet",
+        "size_bytes": 72432945,
+        "raw_rows": 4251015,
+        "valid_rows": 4251008,
+        "rejected_rows": 7,
+        "flagged_rows": 1266439,
+        "batches": 65,
+        "outputs": {
+          "staging": {
+            "rows": 4251015,
+            "size_bytes": 92670435,
+            "path": "staging/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.staging.parquet"
+          },
+          "clean": {
+            "rows": 4251008,
+            "size_bytes": 132457523,
+            "path": "clean/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 7,
+            "size_bytes": 139036,
+            "path": "quarantine/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.quarantine.parquet"
+          }
+        },
+        "seconds": 25.016
+      },
+      {
+        "month": "2025-10",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.parquet",
+        "size_bytes": 75267589,
+        "raw_rows": 4428699,
+        "valid_rows": 4428684,
+        "rejected_rows": 15,
+        "flagged_rows": 1195365,
+        "batches": 68,
+        "outputs": {
+          "staging": {
+            "rows": 4428699,
+            "size_bytes": 95106885,
+            "path": "staging/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.staging.parquet"
+          },
+          "clean": {
+            "rows": 4428684,
+            "size_bytes": 136544884,
+            "path": "clean/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 15,
+            "size_bytes": 153228,
+            "path": "quarantine/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.quarantine.parquet"
+          }
+        },
+        "seconds": 24.859
+      },
+      {
+        "month": "2025-11",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.parquet",
+        "size_bytes": 71134255,
+        "raw_rows": 4181444,
+        "valid_rows": 4179985,
+        "rejected_rows": 1459,
+        "flagged_rows": 1185174,
+        "batches": 64,
+        "outputs": {
+          "staging": {
+            "rows": 4181444,
+            "size_bytes": 91208175,
+            "path": "staging/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.staging.parquet"
+          },
+          "clean": {
+            "rows": 4179985,
+            "size_bytes": 130459716,
+            "path": "clean/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 1459,
+            "size_bytes": 204926,
+            "path": "quarantine/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.quarantine.parquet"
+          }
+        },
+        "seconds": 23.477
+      },
+      {
+        "month": "2025-12",
+        "source_file": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.parquet",
+        "size_bytes": 73701327,
+        "raw_rows": 4305006,
+        "valid_rows": 4304995,
+        "rejected_rows": 11,
+        "flagged_rows": 1366941,
+        "batches": 66,
+        "outputs": {
+          "staging": {
+            "rows": 4305006,
+            "size_bytes": 94165627,
+            "path": "staging/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.staging.parquet"
+          },
+          "clean": {
+            "rows": 4304995,
+            "size_bytes": 134324592,
+            "path": "clean/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.clean.parquet"
+          },
+          "quarantine": {
+            "rows": 11,
+            "size_bytes": 144527,
+            "path": "quarantine/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.quarantine.parquet"
+          }
+        },
+        "seconds": 27.022
+      }
+    ]
+  },
+  "counts": {
+    "raw_rows": 48722602,
+    "staged_rows": 48722602,
+    "valid_rows": 48720153,
+    "rejected_rows": 2449,
+    "flagged_rows": 13710295,
+    "input_files": 12,
+    "reason_counts": {
+      "MISSING_PICKUP_TIMESTAMP": 0,
+      "MISSING_DROPOFF_TIMESTAMP": 0,
+      "DROPOFF_BEFORE_PICKUP": 2235,
+      "NEGATIVE_DURATION": 2235,
+      "NEGATIVE_DISTANCE": 0,
+      "MISSING_PICKUP_LOCATION": 0,
+      "MISSING_DROPOFF_LOCATION": 0,
+      "LOCATION_NOT_IN_LOOKUP": 0,
+      "PICKUP_OUTSIDE_TARGET_PERIOD": 214
+    },
+    "flag_counts": {
+      "ZERO_DURATION": 544069,
+      "ZERO_DISTANCE": 1402945,
+      "EXTREME_DURATION": 14915,
+      "EXTREME_DISTANCE": 2870,
+      "EXTREME_SPEED": 12241,
+      "UNKNOWN_ZONE_264": 148893,
+      "OUTSIDE_NYC_265": 223314,
+      "NEGATIVE_AMOUNT": 2853498,
+      "NULL_VALUE": 11610722,
+      "DUPLICATE_CANDIDATE": 2
+    }
+  },
+  "reconciliation": {
+    "raw_rows_eq_valid_plus_rejected": true,
+    "raw_rows_eq_staged_rows": true,
+    "clean_rows_eq_valid_rows": true,
+    "quarantine_rows_eq_rejected_rows": true,
+    "flagged_rows_le_valid_rows": true,
+    "expected_total_rows_match": true,
+    "duplicate_hash_groups": 1,
+    "duplicate_candidate_rows_all_sources": 2,
+    "duplicate_flag_count_valid_rows": 2
+  },
+  "duplicates": {
+    "hash_version": "splitmix64_128_columns_v1",
+    "columns": [
+      "vendor_id",
+      "pickup_datetime",
+      "dropoff_datetime",
+      "passenger_count",
+      "trip_distance_mi",
+      "ratecode_id",
+      "store_and_fwd_flag",
+      "pickup_location_id",
+      "dropoff_location_id",
+      "payment_type",
+      "fare_amount",
+      "extra",
+      "mta_tax",
+      "tip_amount",
+      "tolls_amount",
+      "improvement_surcharge",
+      "total_amount",
+      "congestion_surcharge",
+      "airport_fee",
+      "cbd_congestion_fee"
+    ],
+    "groups": 1,
+    "candidate_rows_all_sources": 2,
+    "extra_rows": 1,
+    "action": "flag_only_no_suppression",
+    "pass_seconds": 111.411,
+    "reduce_seconds": 35.021
+  },
+  "resources": {
+    "peak_rss_bytes": 259641344,
+    "peak_rss_mib": 247.61,
+    "duplicate_hash_pass_seconds": 111.41096283499974,
+    "duplicate_hash_reduce_seconds": 35.02109250000012,
+    "classification_seconds": 356.324,
+    "download_seconds": 167.155,
+    "publication": {
+      "status": "PUBLISHED",
+      "files_verified": 36,
+      "docker_cp_seconds": 15.586,
+      "hdfs_put_seconds": 60.428,
+      "hdfs_mv_seconds": 22.081,
+      "moved": [
+        {
+          "source": "/data/nyc_mobility/runs/run_20261229T181713Z_m009_b/tmp_prep/staging/yellow_taxi/year=2025",
+          "target": "/data/nyc_mobility/staging/yellow_taxi/year=2025"
+        },
+        {
+          "source": "/data/nyc_mobility/runs/run_20261229T181713Z_m009_b/tmp_prep/clean/yellow_taxi/year=2025",
+          "target": "/data/nyc_mobility/clean/yellow_taxi/year=2025"
+        },
+        {
+          "source": "/data/nyc_mobility/runs/run_20261229T181713Z_m009_b/tmp_prep/quarantine/yellow_taxi/year=2025",
+          "target": "/data/nyc_mobility/quarantine/yellow_taxi/year=2025"
+        }
+      ],
+      "tmp_hdfs_removed": true
+    },
+    "memory_note": "ru_maxrss processus Python hôte ; le hash par lots utilise des buckets disque bornés (32) ; aucun lot > batch_size lignes ; les JVM HDFS de transfert ne sont pas comptées dans ce RSS."
+  },
+  "publication": {
+    "status": "PUBLISHED",
+    "files_verified": 36,
+    "docker_cp_seconds": 15.586,
+    "hdfs_put_seconds": 60.428,
+    "hdfs_mv_seconds": 22.081,
+    "moved": [
+      {
+        "source": "/data/nyc_mobility/runs/run_20261229T181713Z_m009_b/tmp_prep/staging/yellow_taxi/year=2025",
+        "target": "/data/nyc_mobility/staging/yellow_taxi/year=2025"
+      },
+      {
+        "source": "/data/nyc_mobility/runs/run_20261229T181713Z_m009_b/tmp_prep/clean/yellow_taxi/year=2025",
+        "target": "/data/nyc_mobility/clean/yellow_taxi/year=2025"
+      },
+      {
+        "source": "/data/nyc_mobility/runs/run_20261229T181713Z_m009_b/tmp_prep/quarantine/yellow_taxi/year=2025",
+        "target": "/data/nyc_mobility/quarantine/yellow_taxi/year=2025"
+      }
+    ],
+    "tmp_hdfs_removed": true
+  },
+  "manifest_persisted": {
+    "hdfs_path": "/data/nyc_mobility/runs/run_20261229T181713Z_m009_b/preparation_manifest.json",
+    "size_bytes": 20281,
+    "local_sha256": "e59a8461c5213ae0f6692bef9cd3015b537eb88b0176718c7ecf27deb5cad9b2",
+    "upload": {
+      "docker_cp_seconds": 0.04788293199999316,
+      "hdfs_put_seconds": 7.859391033000065
+    }
+  },
+  "errors": []
+}

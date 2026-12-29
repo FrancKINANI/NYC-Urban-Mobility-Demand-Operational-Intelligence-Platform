@@ -8,8 +8,8 @@
 | ADR-002 | Demande observée vs demande non satisfaite | Proposed (cadrage conceptuel) | — |
 | ADR-003 | Organisation HDFS, persistance Docker et réplication | **Accepted** (2026-12-29 : D-04 deux configurations, D-13 lecture directe Parquet) | D-04, D-13 |
 | ADR-004 | Traitements Hadoop MapReduce Java natif Parquet (+ job pilote WordCount Java) | **Accepted** (2026-12-29 : Option A Java native, Job A/B, médiane nulle ; **condition académique D-03**) | D-03, D-07, D-13 |
-| ADR-005 | Schéma canonique, évolution et traçabilité | **Accepted** (2026-12-29 : D-05/D-06/D-14 ; règles à implémenter) | D-05, D-06, D-14 |
-| ADR-006 | MongoDB pour les agrégats analytiques | **Accepted** (2026-12-29 : 6 collections, index ciblés, `explain` à faire) | D-07, D-08, D-09, D-15 |
+| ADR-005 | Schéma canonique, évolution et traçabilité | **Accepted** (2026-12-29 : D-05/D-06/D-14 ; **règles implémentées/exécutées Mission 009**) | D-05, D-06, D-14 |
+| ADR-006 | MongoDB pour les agrégats analytiques | **Accepted** (2026-12-29 : 6 collections, index ciblés ; Mission 009 : 5 collections peuplées, index créés, `explain` représentatif IXSCAN, `forecast_hourly_zone` à créer) | D-07, D-08, D-09, D-15 |
 | ADR-007 | Redis comme cache de lecture obligatoire en démonstration | **Accepted** (2026-12-15 principe ; 2026-12-29 D-10 : cache-aside, TTL 300 s, clé `run_id` actif, fallback MongoDB, benchmark différé) | D-10 |
 | ADR-008 | Prévision de la demande observée | **Accepted** (2026-12-29 : horizon 24 h, baselines t-24 h/t-168 h, évaluation chronologique) | D-11 |
 | ADR-009 | Environnement d'exécution Docker et orchestration | **Accepted** (2026-12-15 Docker ; 2026-12-29 : Docker Compose, D-04, D-09 FastAPI/React, D-15 sécurité locale) | D-01, D-02, D-04, D-09, D-15 |

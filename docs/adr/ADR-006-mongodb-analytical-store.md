@@ -1,6 +1,6 @@
 # ADR-006 — MongoDB pour les agrégats analytiques
 
-- **Status:** Accepted (2026-12-29, Mission 008-A — D-07 grains et `median_duration_min=null`, D-08 six collections et index ciblés à valider par `explain("executionStats")`, D-09 API FastAPI/dashboard React-Recharts) ; conditions résiduelles : créer les index et exécuter `explain`
+- **Status:** Accepted (2026-12-29, Mission 008-A — D-07 grains et `median_duration_min=null`, D-08 six collections et index ciblés à valider par `explain("executionStats")`, D-09 API FastAPI/dashboard React-Recharts) ; Mission 009 (2026-12-29) : collections `pipeline_runs`/`zones`/`demand_hourly_zone`/`performance_hourly_zone`/`od_flows` peuplées, index créés, publication idempotente, `explain("executionStats")` exécuté sur 8 requêtes représentatives (toutes IXSCAN) ; conditions résiduelles : `forecast_hourly_zone` lors de la prévision et revalidation `explain` sur requêtes API réelles
 - **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, nommage projet ; révisé le 2026-12-25 : conteneur validé, persistance vérifiée ; révisé le 2026-12-29 : D-07/D-08/D-09 retenues, Mission 008-A)
 - **Décisions liées :** D-07 (grain/médiane), D-08 (index/requêtes), D-09 (API/UI), D-15 (sécurité locale)
 
@@ -63,4 +63,4 @@ Le nom canonique **`performance_hourly_zone`** est retenu (et non `performance_p
 
 ## Questions ouvertes
 
-**Aucune décision ouverte D-07/D-08/D-09/D-15** (closes le 2026-12-29). Conditions résiduelles : implémenter collection/index, exécuter `explain("executionStats")`, tests d'idempotence et de versionnement de publication.
+**Aucune décision ouverte D-07/D-08/D-09/D-15** (closes le 2026-12-29). Conditions résiduelles : collection/index `forecast_hourly_zone` (prévision non implémentée) et revalidation `explain("executionStats")` sur les requêtes réelles de l'API ; la publication idempotente/versionnée et `explain` sur requêtes représentatives sont validés (Mission 009).

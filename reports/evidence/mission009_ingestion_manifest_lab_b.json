@@ -1,0 +1,1991 @@
+{
+  "run_id": "run_20261229T180352Z_8489d2",
+  "dataset": "yellow_taxi",
+  "year": 2025,
+  "dataset_version": "yellow_2025_v001",
+  "schema_version": "canonical_v1",
+  "status": "SUCCEEDED",
+  "outcome": "LOADED",
+  "started_at": "2026-12-29T18:03:52.565794+00:00",
+  "completed_at": "2026-12-29T18:15:10.145671+00:00",
+  "duration_seconds": 677.579886,
+  "host": {
+    "platform": "linux",
+    "python": "3.12.14",
+    "cpu_count": 4
+  },
+  "ingestion_script": {
+    "path": "src/ingestion/ingest_hdfs.py",
+    "version": "1.0.0",
+    "sha256": "0e646fc2be38369a3812209a23d9f7486db2959657e2d25257c88e68db998b25"
+  },
+  "config": {
+    "data_dir": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi",
+    "lookup_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/reference/taxi_zone_lookup.csv",
+    "hdfs_root": "/data/nyc_mobility",
+    "container": "nyc-mobility-lab-master",
+    "dataset": "yellow_taxi",
+    "year": 2025,
+    "dataset_version": "yellow_2025_v001",
+    "schema_version": "canonical_v1",
+    "expected_file_count": 12,
+    "expected_total_rows": 48722602,
+    "expected_total_bytes": 829973299,
+    "expected_row_groups": 53,
+    "expected_columns": [
+      [
+        "VendorID",
+        "int32"
+      ],
+      [
+        "tpep_pickup_datetime",
+        "timestamp[us]"
+      ],
+      [
+        "tpep_dropoff_datetime",
+        "timestamp[us]"
+      ],
+      [
+        "passenger_count",
+        "int64"
+      ],
+      [
+        "trip_distance",
+        "double"
+      ],
+      [
+        "RatecodeID",
+        "int64"
+      ],
+      [
+        "store_and_fwd_flag",
+        "large_string"
+      ],
+      [
+        "PULocationID",
+        "int32"
+      ],
+      [
+        "DOLocationID",
+        "int32"
+      ],
+      [
+        "payment_type",
+        "int64"
+      ],
+      [
+        "fare_amount",
+        "double"
+      ],
+      [
+        "extra",
+        "double"
+      ],
+      [
+        "mta_tax",
+        "double"
+      ],
+      [
+        "tip_amount",
+        "double"
+      ],
+      [
+        "tolls_amount",
+        "double"
+      ],
+      [
+        "improvement_surcharge",
+        "double"
+      ],
+      [
+        "total_amount",
+        "double"
+      ],
+      [
+        "congestion_surcharge",
+        "double"
+      ],
+      [
+        "Airport_fee",
+        "double"
+      ],
+      [
+        "cbd_congestion_fee",
+        "double"
+      ]
+    ],
+    "transfer_method": "docker cp + hdfs dfs -put vers runs/{run_id}/tmp_ingestion puis hdfs dfs -mv vers raw/reference (sans -f)",
+    "hash_method": "SHA-256 streaming par blocs de 1 MiB sur les octets d'origine",
+    "manifest_path": "/data/nyc_mobility/runs/run_20261229T180352Z_8489d2/ingestion_manifest.json"
+  },
+  "config_hash": "83ff11c709d307267472d01d3400d34004df52e9a1b3bcfa7382d9bad23df3c7",
+  "manifest_hdfs_path": "/data/nyc_mobility/runs/run_20261229T180352Z_8489d2/ingestion_manifest.json",
+  "files": [
+    {
+      "month": "2025-01",
+      "source_name": "yellow_tripdata_2025-01.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-01.parquet",
+      "source_size_bytes": 59158238,
+      "source_mtime_ns": 1797362114438529914,
+      "source_mtime_iso": "2026-12-15T19:15:14.438530+00:00",
+      "sha256_source": "9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a",
+      "local_sha256_seconds": 0.234931,
+      "rows": 3475226,
+      "row_groups": 4,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.parquet",
+      "hdfs_size_bytes": 59158238,
+      "sha256_hdfs": "9af277e4c0d3f9deb30644da822981e1e7df6af58313170fd3aa8a474485488a",
+      "hdfs_rows": 3475226,
+      "hdfs_row_groups": 4,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.222842,
+        "hdfs_put_seconds": 10.289258,
+        "transfer_seconds": 10.5121,
+        "throughput_bytes_per_second": 5627632.52
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 9.210632372999498,
+        "docker_cp_seconds": 0.2867330219996802,
+        "local_sha256_seconds": 0.209455,
+        "measure_seconds": 10.027584
+      },
+      "publish": {
+        "hdfs_mv_seconds": 7.881873,
+        "published": true
+      },
+      "total_seconds": 28.814003,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-02",
+      "source_name": "yellow_tripdata_2025-02.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-02.parquet",
+      "source_size_bytes": 60343086,
+      "source_mtime_ns": 1797362140186001155,
+      "source_mtime_iso": "2026-12-15T19:15:40.186001+00:00",
+      "sha256_source": "037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3",
+      "local_sha256_seconds": 0.22664,
+      "rows": 3577543,
+      "row_groups": 4,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=02/yellow_tripdata_2025-02.parquet",
+      "hdfs_size_bytes": 60343086,
+      "sha256_hdfs": "037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3",
+      "hdfs_rows": 3577543,
+      "hdfs_row_groups": 4,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.23974,
+        "hdfs_put_seconds": 10.560763,
+        "transfer_seconds": 10.800502,
+        "throughput_bytes_per_second": 5587062.9
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 8.476831393999419,
+        "docker_cp_seconds": 0.3289642970003115,
+        "local_sha256_seconds": 0.215025,
+        "measure_seconds": 9.309593
+      },
+      "publish": {
+        "hdfs_mv_seconds": 8.507667,
+        "published": true
+      },
+      "total_seconds": 28.952443,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-03",
+      "source_name": "yellow_tripdata_2025-03.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-03.parquet",
+      "source_size_bytes": 69964745,
+      "source_mtime_ns": 1797362213900354190,
+      "source_mtime_iso": "2026-12-15T19:16:53.900354+00:00",
+      "sha256_source": "20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186",
+      "local_sha256_seconds": 0.259797,
+      "rows": 4145257,
+      "row_groups": 4,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=03/yellow_tripdata_2025-03.parquet",
+      "hdfs_size_bytes": 69964745,
+      "sha256_hdfs": "20c4b77cce457b7cfdae77c5069ca7dc91c167f876a41467f4502ab69487a186",
+      "hdfs_rows": 4145257,
+      "hdfs_row_groups": 4,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.225772,
+        "hdfs_put_seconds": 10.700772,
+        "transfer_seconds": 10.926544,
+        "throughput_bytes_per_second": 6403190.75
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 9.719067682000059,
+        "docker_cp_seconds": 0.2559332379996704,
+        "local_sha256_seconds": 0.227231,
+        "measure_seconds": 10.514876
+      },
+      "publish": {
+        "hdfs_mv_seconds": 10.740165,
+        "published": true
+      },
+      "total_seconds": 32.633202,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-04",
+      "source_name": "yellow_tripdata_2025-04.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-04.parquet",
+      "source_size_bytes": 67352824,
+      "source_mtime_ns": 1797362179708725913,
+      "source_mtime_iso": "2026-12-15T19:16:19.708726+00:00",
+      "sha256_source": "6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28",
+      "local_sha256_seconds": 0.271231,
+      "rows": 3970553,
+      "row_groups": 4,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=04/yellow_tripdata_2025-04.parquet",
+      "hdfs_size_bytes": 67352824,
+      "sha256_hdfs": "6f98938de9380a3f85600533816f0dc0e6d9b5b210e485d623952bac599bbe28",
+      "hdfs_rows": 3970553,
+      "hdfs_row_groups": 4,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.459435,
+        "hdfs_put_seconds": 20.953169,
+        "transfer_seconds": 21.412603,
+        "throughput_bytes_per_second": 3145475.71
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 9.046200495000448,
+        "docker_cp_seconds": 0.2519937489996664,
+        "local_sha256_seconds": 0.228997,
+        "measure_seconds": 10.135352
+      },
+      "publish": {
+        "hdfs_mv_seconds": 7.850981,
+        "published": true
+      },
+      "total_seconds": 40.301085,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-05",
+      "source_name": "yellow_tripdata_2025-05.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-05.parquet",
+      "source_size_bytes": 77837865,
+      "source_mtime_ns": 1797362234416731717,
+      "source_mtime_iso": "2026-12-15T19:17:14.416732+00:00",
+      "sha256_source": "7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c",
+      "local_sha256_seconds": 0.326054,
+      "rows": 4591845,
+      "row_groups": 5,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=05/yellow_tripdata_2025-05.parquet",
+      "hdfs_size_bytes": 77837865,
+      "sha256_hdfs": "7ef46bcd0fceee7f8c0bb38a532be05bceefabb512d4bb0b32a7727dd862b15c",
+      "hdfs_rows": 4591845,
+      "hdfs_row_groups": 5,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.410964,
+        "hdfs_put_seconds": 10.662172,
+        "transfer_seconds": 11.073136,
+        "throughput_bytes_per_second": 7029433.04
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 15.735653155000364,
+        "docker_cp_seconds": 0.42135727499953646,
+        "local_sha256_seconds": 0.349055,
+        "measure_seconds": 17.070864
+      },
+      "publish": {
+        "hdfs_mv_seconds": 17.290786,
+        "published": true
+      },
+      "total_seconds": 45.907825,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-06",
+      "source_name": "yellow_tripdata_2025-06.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-06.parquet",
+      "source_size_bytes": 73542954,
+      "source_mtime_ns": 1797362215268379351,
+      "source_mtime_iso": "2026-12-15T19:16:55.268379+00:00",
+      "sha256_source": "1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6",
+      "local_sha256_seconds": 0.341489,
+      "rows": 4322960,
+      "row_groups": 5,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=06/yellow_tripdata_2025-06.parquet",
+      "hdfs_size_bytes": 73542954,
+      "sha256_hdfs": "1bea7f5b09c744414451fa7fef09fbc5a393ffb1621c859be6ba0df23a14e1b6",
+      "hdfs_rows": 4322960,
+      "hdfs_row_groups": 5,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.601002,
+        "hdfs_put_seconds": 18.236517,
+        "transfer_seconds": 18.837519,
+        "throughput_bytes_per_second": 3904068.02
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 18.640721775999737,
+        "docker_cp_seconds": 0.8050696150003205,
+        "local_sha256_seconds": 0.256984,
+        "measure_seconds": 20.553636
+      },
+      "publish": {
+        "hdfs_mv_seconds": 17.730413,
+        "published": true
+      },
+      "total_seconds": 58.210972,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-07",
+      "source_name": "yellow_tripdata_2025-07.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-07.parquet",
+      "source_size_bytes": 66943728,
+      "source_mtime_ns": 1797362263894274806,
+      "source_mtime_iso": "2026-12-15T19:17:43.894275+00:00",
+      "sha256_source": "1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef",
+      "local_sha256_seconds": 0.31979,
+      "rows": 3898963,
+      "row_groups": 4,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=07/yellow_tripdata_2025-07.parquet",
+      "hdfs_size_bytes": 66943728,
+      "sha256_hdfs": "1efa6a0458dc60341f7f81dcbb5015af731f42d1a109f4e0d594dd46970fd4ef",
+      "hdfs_rows": 3898963,
+      "hdfs_row_groups": 4,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.324082,
+        "hdfs_put_seconds": 10.526499,
+        "transfer_seconds": 10.850581,
+        "throughput_bytes_per_second": 6169598.27
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 11.674272365999968,
+        "docker_cp_seconds": 0.5335653080001066,
+        "local_sha256_seconds": 0.294075,
+        "measure_seconds": 12.871727
+      },
+      "publish": {
+        "hdfs_mv_seconds": 9.07388,
+        "published": true
+      },
+      "total_seconds": 33.23727,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-08",
+      "source_name": "yellow_tripdata_2025-08.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-08.parquet",
+      "source_size_bytes": 62293743,
+      "source_mtime_ns": 1797362302387985124,
+      "source_mtime_iso": "2026-12-15T19:18:22.387985+00:00",
+      "sha256_source": "b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89",
+      "local_sha256_seconds": 0.405662,
+      "rows": 3574091,
+      "row_groups": 4,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=08/yellow_tripdata_2025-08.parquet",
+      "hdfs_size_bytes": 62293743,
+      "sha256_hdfs": "b982ace703e3564d92e94edae5ec93515f4f1fb07a5b95e7404c32464c1a6a89",
+      "hdfs_rows": 3574091,
+      "hdfs_row_groups": 4,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.309698,
+        "hdfs_put_seconds": 12.319568,
+        "transfer_seconds": 12.629266,
+        "throughput_bytes_per_second": 4932491.34
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 14.087897848000466,
+        "docker_cp_seconds": 1.0396165709998968,
+        "local_sha256_seconds": 0.395615,
+        "measure_seconds": 16.211127
+      },
+      "publish": {
+        "hdfs_mv_seconds": 11.591122,
+        "published": true
+      },
+      "total_seconds": 40.980616,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-09",
+      "source_name": "yellow_tripdata_2025-09.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-09.parquet",
+      "source_size_bytes": 72432945,
+      "source_mtime_ns": 1797362285196667744,
+      "source_mtime_iso": "2026-12-15T19:18:05.196668+00:00",
+      "sha256_source": "cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7",
+      "local_sha256_seconds": 0.293865,
+      "rows": 4251015,
+      "row_groups": 5,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=09/yellow_tripdata_2025-09.parquet",
+      "hdfs_size_bytes": 72432945,
+      "sha256_hdfs": "cd39b9901f01d1fd752d45cbaec91ee5f68c4dddf9e261e938c1dbab404644c7",
+      "hdfs_rows": 4251015,
+      "hdfs_row_groups": 5,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.707888,
+        "hdfs_put_seconds": 13.227702,
+        "transfer_seconds": 13.93559,
+        "throughput_bytes_per_second": 5197694.87
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 10.952389060999849,
+        "docker_cp_seconds": 0.5830856450002102,
+        "local_sha256_seconds": 0.555117,
+        "measure_seconds": 12.783528
+      },
+      "publish": {
+        "hdfs_mv_seconds": 9.609676,
+        "published": true
+      },
+      "total_seconds": 37.148683,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-10",
+      "source_name": "yellow_tripdata_2025-10.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-10.parquet",
+      "source_size_bytes": 75267589,
+      "source_mtime_ns": 1797362310866141731,
+      "source_mtime_iso": "2026-12-15T19:18:30.866142+00:00",
+      "sha256_source": "e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3",
+      "local_sha256_seconds": 0.376619,
+      "rows": 4428699,
+      "row_groups": 5,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=10/yellow_tripdata_2025-10.parquet",
+      "hdfs_size_bytes": 75267589,
+      "sha256_hdfs": "e1f63caf331bc6230d9c6f757cb88e55fdc2bddde185fb414d2c947abdc773c3",
+      "hdfs_rows": 4428699,
+      "hdfs_row_groups": 5,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.231583,
+        "hdfs_put_seconds": 20.577381,
+        "transfer_seconds": 20.808964,
+        "throughput_bytes_per_second": 3617075.21
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 15.234346979999827,
+        "docker_cp_seconds": 0.35150546900058544,
+        "local_sha256_seconds": 0.289599,
+        "measure_seconds": 16.493071
+      },
+      "publish": {
+        "hdfs_mv_seconds": 8.138801,
+        "published": true
+      },
+      "total_seconds": 46.330686,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-11",
+      "source_name": "yellow_tripdata_2025-11.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-11.parquet",
+      "source_size_bytes": 71134255,
+      "source_mtime_ns": 1797362340032680916,
+      "source_mtime_iso": "2026-12-15T19:19:00.032681+00:00",
+      "sha256_source": "2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab",
+      "local_sha256_seconds": 0.298005,
+      "rows": 4181444,
+      "row_groups": 4,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=11/yellow_tripdata_2025-11.parquet",
+      "hdfs_size_bytes": 71134255,
+      "sha256_hdfs": "2cf2f3127f96d4d5dea30f8afe05119cf8e4ba57bd9e60b789d3f296fc8459ab",
+      "hdfs_rows": 4181444,
+      "hdfs_row_groups": 4,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.251074,
+        "hdfs_put_seconds": 9.958521,
+        "transfer_seconds": 10.209595,
+        "throughput_bytes_per_second": 6967392.52
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 10.790255002999402,
+        "docker_cp_seconds": 0.575656058000277,
+        "local_sha256_seconds": 0.351042,
+        "measure_seconds": 12.544928
+      },
+      "publish": {
+        "hdfs_mv_seconds": 15.542375,
+        "published": true
+      },
+      "total_seconds": 38.699269,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    },
+    {
+      "month": "2025-12",
+      "source_name": "yellow_tripdata_2025-12.parquet",
+      "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/raw/yellow_taxi/yellow_tripdata_2025-12.parquet",
+      "source_size_bytes": 73701327,
+      "source_mtime_ns": 1797362333255555574,
+      "source_mtime_iso": "2026-12-15T19:18:53.255556+00:00",
+      "sha256_source": "eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1",
+      "local_sha256_seconds": 0.344692,
+      "rows": 4305006,
+      "row_groups": 5,
+      "columns_count": 20,
+      "parquet_created_by": "parquet-cpp-arrow version 16.1.0",
+      "schema_columns": [
+        {
+          "name": "VendorID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "type": "timestamp[us]",
+          "nullable": true
+        },
+        {
+          "name": "passenger_count",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "trip_distance",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "RatecodeID",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "type": "large_string",
+          "nullable": true
+        },
+        {
+          "name": "PULocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "DOLocationID",
+          "type": "int32",
+          "nullable": true
+        },
+        {
+          "name": "payment_type",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "fare_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "extra",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "mta_tax",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tip_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "tolls_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "improvement_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "total_amount",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "congestion_surcharge",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "Airport_fee",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "type": "double",
+          "nullable": true
+        }
+      ],
+      "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "hdfs_path": "/data/nyc_mobility/raw/yellow_taxi/year=2025/month=12/yellow_tripdata_2025-12.parquet",
+      "hdfs_size_bytes": 73701327,
+      "sha256_hdfs": "eaba7ff61ebb6453fc6f673fda43d621380307f869b768b124992e8486c785e1",
+      "hdfs_rows": 4305006,
+      "hdfs_row_groups": 5,
+      "hdfs_schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+      "transfer": {
+        "action": "transferred",
+        "docker_cp_seconds": 0.325006,
+        "hdfs_put_seconds": 18.795873,
+        "transfer_seconds": 19.120879,
+        "throughput_bytes_per_second": 3854494.74
+      },
+      "verify": {
+        "hdfs_matches_source": true,
+        "size_matches_source": true,
+        "sha256_matches_source": true,
+        "metadata_matches_source": true,
+        "hdfs_get_seconds": 16.203659810000318,
+        "docker_cp_seconds": 0.2512529920004454,
+        "local_sha256_seconds": 0.255254,
+        "measure_seconds": 17.676619
+      },
+      "publish": {
+        "hdfs_mv_seconds": 13.167495,
+        "published": true
+      },
+      "total_seconds": 50.512866,
+      "verification": "OK",
+      "source_unchanged_after_transfer": true
+    }
+  ],
+  "reference": {
+    "dataset": "tlc_taxi_zone_lookup",
+    "source_name": "taxi_zone_lookup.csv",
+    "source_path": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/data/reference/taxi_zone_lookup.csv",
+    "source_size_bytes": 12331,
+    "source_mtime_ns": 1797361459202090759,
+    "sha256_source": "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed",
+    "local_sha256_seconds": 0.000539,
+    "rows": 265,
+    "columns": [
+      "LocationID",
+      "Borough",
+      "Zone",
+      "service_zone"
+    ],
+    "location_id_min": 1,
+    "location_id_max": 265,
+    "hdfs_path": "/data/nyc_mobility/reference/taxi_zone_lookup/taxi_zone_lookup.csv",
+    "hdfs_size_bytes": 12331,
+    "sha256_hdfs": "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed",
+    "hdfs_rows": 265,
+    "transfer": {
+      "action": "transferred",
+      "docker_cp_seconds": 0.085969,
+      "hdfs_put_seconds": 8.876847,
+      "transfer_seconds": 8.962816,
+      "throughput_bytes_per_second": 1375.8
+    },
+    "verify": {
+      "hdfs_matches_source": true,
+      "hdfs_get_seconds": 14.361524395000743,
+      "docker_cp_seconds": 0.036954830000468064,
+      "measure_seconds": 40.882221
+    },
+    "publish": {
+      "hdfs_mv_seconds": 16.321918,
+      "published": true
+    },
+    "total_seconds": 40.882223,
+    "verification": "OK",
+    "source_unchanged_after_transfer": true
+  },
+  "totals": {
+    "files_expected": 12,
+    "files_verified": 12,
+    "files_transferred": 12,
+    "files_already_present": 0,
+    "rows": 48722602,
+    "bytes_source": 829973299,
+    "bytes_hdfs": 829973299,
+    "row_groups": 53,
+    "schema_fingerprint": "ec2b70e23697bdfb4ccde8cb171491044ea39acb6be49f97673331f45fd92d7d",
+    "lookup_rows": 265
+  },
+  "checks": {
+    "files_count_12": true,
+    "total_rows_48722602": true,
+    "total_bytes_829973299": true,
+    "all_schemas_identical": true,
+    "all_sha256_match": true,
+    "all_hdfs_metadata_match": true,
+    "lookup_265_rows": true,
+    "lookup_sha256_match": true,
+    "all_published": true,
+    "all_sources_unchanged": true,
+    "tmp_hdfs_clean": true,
+    "all_verified": true
+  },
+  "resources": {
+    "host_disk_before": {
+      "total_bytes": 253893804032,
+      "used_bytes": 123365974016,
+      "free_bytes": 129308745728
+    },
+    "hdfs_disk_before": {
+      "size_bytes": 507787608064,
+      "used_bytes": 301809664,
+      "available_bytes": 258617491456
+    },
+    "memory_before": {
+      "self_ru_maxrss_kib": 65496,
+      "children_ru_maxrss_kib": 65496
+    },
+    "memory_note": "ru_maxrss en KiB côté processus Python hôte ; les JVM HDFS/YARN s'exécutent dans le conteneur Hadoop et ne sont pas comptées ici.",
+    "host_disk_after": {
+      "total_bytes": 253893804032,
+      "used_bytes": 125064290304,
+      "free_bytes": 127614918656
+    },
+    "hdfs_disk_after": {
+      "size_bytes": 507787608064,
+      "used_bytes": 1974821130,
+      "available_bytes": 255229837312
+    },
+    "memory_after": {
+      "self_ru_maxrss_kib": 73688,
+      "children_ru_maxrss_kib": 73688
+    },
+    "peak_memory_self_mib": 71.961,
+    "peak_memory_children_mib": 71.961
+  },
+  "errors": []
+}

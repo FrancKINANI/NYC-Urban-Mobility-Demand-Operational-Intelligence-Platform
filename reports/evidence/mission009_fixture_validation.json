@@ -1,0 +1,105 @@
+{
+  "manifest_type": "analytics_validation_report",
+  "validator_version": "analytics_validation_v1",
+  "run_id": "run_fix",
+  "dataset_version": "yellow_2025_v001",
+  "status": "SUCCEEDED",
+  "started_at": "2026-12-29T18:25:24.709658+00:00",
+  "completed_at": "2026-12-29T18:25:24.714897+00:00",
+  "duration_seconds": 0.005,
+  "errors": [],
+  "collections": {
+    "job_a": {
+      "hdfs_output_dir": "/tmp/opencode/m009_fix_agg/job_a",
+      "success_marker": true,
+      "demand_files": [
+        {
+          "path": "/tmp/opencode/m009_fix_agg/job_a/demand_hourly_zone/part-r-00000",
+          "size_bytes": 1483
+        }
+      ],
+      "performance_files": [
+        {
+          "path": "/tmp/opencode/m009_fix_agg/job_a/performance_hourly_zone/part-r-00000",
+          "size_bytes": 3557
+        }
+      ],
+      "demand_keys": 9,
+      "performance_keys": 9,
+      "sum_pickup_count": 10,
+      "sum_trip_count": 10,
+      "sum_flagged_count": 4,
+      "sum_speed_valid_count": 9
+    },
+    "job_b": {
+      "hdfs_output_dir": "/tmp/opencode/m009_fix_agg/job_b",
+      "success_marker": true,
+      "od_files": [
+        {
+          "path": "/tmp/opencode/m009_fix_agg/job_b/od_flows/part-r-00000",
+          "size_bytes": 2116
+        }
+      ],
+      "od_keys": 10,
+      "sum_trip_count": 10
+    }
+  },
+  "reconciliation": {
+    "valid_rows_expected": 10,
+    "sum_demand_pickup_count_eq_valid_rows": true,
+    "sum_performance_trip_count_eq_valid_rows": true,
+    "sum_od_trip_count_eq_valid_rows": true,
+    "demand_keys_eq_performance_keys": true,
+    "demand_pickup_eq_performance_trip_all_keys": true,
+    "projection": {
+      "sum_demand_pickup_count": 10,
+      "sum_performance_trip_count": 10,
+      "sum_od_trip_count": 10,
+      "demand_keys": 9,
+      "od_keys": 10
+    },
+    "flagged_rows_expected": 4,
+    "sum_flagged_count_eq_flagged_valid_rows": true
+  },
+  "independent_sample": {
+    "sample_months": [
+      "2025-03"
+    ],
+    "sample_od_days": [
+      "2025-03-09"
+    ],
+    "status": "SUCCEEDED",
+    "checks": {
+      "job_a_sample": {
+        "status": "SUCCEEDED",
+        "keys_compared": 1,
+        "rows_recomputed": 1,
+        "max_abs_sum_diff": {
+          "duration": 0.0,
+          "distance": 0.0,
+          "speed": 0.0
+        },
+        "max_abs_mean_diff": {
+          "duration": 0.0,
+          "distance": 0.0,
+          "speed": 0.0
+        }
+      },
+      "job_b_sample": {
+        "status": "SUCCEEDED",
+        "keys_compared": 1,
+        "rows_recomputed": 1
+      }
+    },
+    "seconds": 0.011,
+    "errors": []
+  },
+  "tolerances": {
+    "sum_abs": 1e-06,
+    "sum_rel": 1e-09,
+    "mean_abs": 2e-06,
+    "mean_rel": 1e-09,
+    "format": "flottants Java sérialisés à 6 décimales fixes (%.6f)"
+  },
+  "total_validation_seconds": 0.226
+}

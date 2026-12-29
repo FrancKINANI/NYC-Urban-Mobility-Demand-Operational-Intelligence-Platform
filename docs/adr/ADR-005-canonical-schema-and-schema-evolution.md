@@ -1,6 +1,6 @@
 # ADR-005 — Schéma canonique, évolution des schémas et traçabilité
 
-- **Status:** Accepted (2026-12-29, Mission 008-A — D-05 rejet minimal/flags/sous-ensembles valides, D-06 `America/New_York` et fall-back fusionné, D-14 provenance `source_file + source_row_number` et hash candidat doublon) ; règles à implémenter
+- **Status:** Accepted (2026-12-29, Mission 008-A — D-05 rejet minimal/flags/sous-ensembles valides, D-06 `America/New_York` et fall-back fusionné, D-14 provenance `source_file + source_row_number` et hash candidat doublon) ; **règles implémentées et exécutées en Mission 009 (2026-12-29)** (`src/quality/policy.py`, `prepare_production.py`)
 - **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, variante C active ; révisé le 2026-12-29 : D-05/D-06/D-14 retenues, Mission 008-A)
 - **Décisions liées :** D-05 (qualité), D-06 (fuseau/DST), D-13 (lecture directe Parquet), D-14 (provenance/hash)
 
@@ -31,7 +31,7 @@ Définir un **schéma canonique versionné** unique (détail dans `docs/04-data-
 7. **Lecture Hadoop (D-13)** : les jobs Java MapReduce lisent **directement les Parquet valides** de `clean/` (`ParquetInputFormat`/`parquet-hadoop 1.15.2`, validé par le PoC Mission 002 sur YARN/Hadoop 3.5.0) ; aucune conversion texte de production. Un éventuel flux `features/exchange/` TSV ne serait produit qu'en repli historique si Hadoop Streaming était imposé (escalade D-03).
 8. **Évolution** : toute nouvelle variante TLC doit être détectée et provoquer un échec explicite ou un mapping documenté avec incrément de `schema_version`.
 
-**Règles décidées le 2026-12-29 (à implémenter) :**
+**Règles décidées le 2026-12-29 et implémentées en Mission 009 (2026-12-29) :**
 - **D-05 — rejet minimal** : timestamps obligatoires invalides, `dropoff < pickup`, durée/distance négative, zones invalides, pickup hors période. **Flags** (conservés, non rejetés) : durées très longues, distances/vitesses extrêmes, montants négatifs, valeurs nulles, zones inconnues. Chaque métrique utilise son propre sous-ensemble valide ; seuils configurables et justifiés par le profilage (aucun seuil inventé).
 - **D-06 — fuseau métier `America/New_York`** : timestamps naïfs conservés tels quels ; buckets horaires en heure locale ; les deux occurrences de l'heure répétée d'hiver (fall-back) sont fusionnées dans le même bucket mural ; limite documentée, aucune reconstruction d'instant UTC exact.
 - **D-14** : provenance `source_file + source_row_number` ; hash = détection de candidats doublons seulement, pas de suppression automatique sans règle métier ; ingestion et publication idempotentes.

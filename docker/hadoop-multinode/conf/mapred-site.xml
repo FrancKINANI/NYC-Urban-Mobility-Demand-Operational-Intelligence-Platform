@@ -57,12 +57,14 @@
     <name>mapreduce.reduce.java.opts</name>
     <value>-Xmx288m</value>
   </property>
+  <!-- Splits alignés sur la taille de bloc HDFS (plafond 128 MiB) : un fichier
+       créé avec des blocs de 1 MiB (profil B) produit des splits de 1 MiB. -->
   <property>
     <name>mapreduce.input.fileinputformat.split.minsize</name>
     <value>1048576</value>
   </property>
   <property>
     <name>mapreduce.input.fileinputformat.split.maxsize</name>
-    <value>1048576</value>
+    <value>134217728</value>
   </property>
 </configuration>

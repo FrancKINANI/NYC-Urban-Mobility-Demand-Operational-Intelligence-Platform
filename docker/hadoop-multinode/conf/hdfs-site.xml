@@ -5,9 +5,12 @@
     <name>dfs.replication</name>
     <value>2</value>
   </property>
+  <!-- Profil A (métier) : 128 MiB par défaut. Profil B (expérimental) : surcharge
+       par fichier à la création avec `hdfs dfs -D dfs.blocksize=1048576 -put ...`
+       (cf. docs/15-lab-b-reference-and-experimentation.md). -->
   <property>
     <name>dfs.blocksize</name>
-    <value>1048576</value>
+    <value>134217728</value>
   </property>
   <property>
     <name>dfs.namenode.name.dir</name>

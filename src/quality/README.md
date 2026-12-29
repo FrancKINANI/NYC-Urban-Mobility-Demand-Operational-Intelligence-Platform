@@ -1,9 +1,11 @@
 # `src/quality/` — socle de préparation/qualité par lots (Mission 005, étape B)
 
 **Statut :** socle technique implémenté et testé sur fixtures + échantillon HDFS borné (Mission 005,
-2026-12-28). **Aucun traitement B de production** n'a été lancé : les règles D-05 (seuils/flags),
-D-06 (fuseau/DST) et D-14 (déduplication/`trip_id`) restent ouvertes. Aucune règle métier n'est
-codée en dur dans ce paquet.
+2026-12-28) puis **règles de production D-05/D-06/D-14 implémentées et exécutées sur les 48 722 602
+lignes 2025 (Mission 009, 2026-12-29)** : `policy.py` (rejet minimal, flags, features temporelles
+naïves NYC, speed, hash 128 bits candidat doublon) et `prepare_production.py` (lecture HDFS par
+fichier, lots bornés, hash en 2 passes/buckets disque, publication temporaire puis renommage
+HDFS staging/clean/quarantine, manifeste et réconciliation complète).
 
 ## Contenu
 
@@ -15,6 +17,8 @@ codée en dur dans ce paquet.
 | `partition.py` | Mécanique de séparation valide/rejeté pilotée par des masques booléens fournis par l'appelant, réconciliation `raw_rows = valid_rows + rejected_rows`, motifs de rejet et flags. **Aucune règle par défaut** : la politique D-05/D-06/D-14 validée devra fournir les masques. |
 | `prepare_batches.py` | CLI d'échantillon borné : lecture → harmonisation → profilage → écriture locale optionnelle → mesures (temps, RSS, tailles) et JSON. En mode HDFS, `--max-rows` est obligatoire (garde contre un run de production). |
 | `hdfs_layout.py` | Création idempotente (`hdfs dfs -mkdir -p`) et vérification des répertoires HDFS dérivés ADR-003 (`staging/`, `clean/`, `quarantine/`, `features/exchange/`, `aggregates/`). |
+| `policy.py` | Politique de qualité de production D-05/D-06/D-14 : masques de rejet/flags explicites, seuils configurables (360 min, 100 mi, 100 mph, zones 1..265), features de trajet et temporelles, hash doublon déterministe, schémas clean/quarantine de production. |
+| `prepare_production.py` | CLI de production par lots : téléchargement HDFS fichier par fichier, harmonisation, hash doublon borné (32 buckets disque), écriture staging/clean/quarantine, réconciliation et manifeste HDFS/local. |
 
 ## Garanties
 
@@ -53,14 +57,23 @@ uv pip install --python .venv/bin/python -e ".[dev]"
   --batch-size 50000 --max-rows 100000
 ```
 
+## Production exécutée (Mission 009)
+
+`.venv/bin/python -m src.quality.prepare_production` lit les 12 Parquet HDFS et publie
+staging/clean/quarantine ; le run réel `run_20261229T181713Z_m009_b` (Lab B, 2026-12-29) a donné
+48 722 602 lus, 48 720 153 valides, 2 449 rejetés (2 235 dropoff<pickup + negative duration,
+214 hors période), 13 710 295 valides flaggés, 1 groupe doublon (2 lignes flaggées sans
+suppression), réconciliation complète, 813,1 s, pic RSS 247,6 MiB.
+
 ## Limites et suite
 
-- Aucun writer HDFS pour `staging/`, `clean/` ou `quarantine/` n'est encore implémenté : l'écriture
-  locale sert uniquement à valider le mécanisme et mesurer les tailles/temps sur échantillon.
-- Le profilage par lots ne calcule ni quantiles ni doublons exacts (voir profilage DuckDB existant).
-- La classification de production (`clean/`/`quarantine/` HDFS), les features (D-06) et `trip_id`
-  (D-14) attendent la validation des décisions D-05/D-06/D-14 et l'exécution de production B.
-- Aucun job analytique (C) tant que D-03/D-13 ne sont pas tranchées.
+- Le profil est calibré sur Yellow Taxi 2025 (variante C) uniquement ; les variantes A/B restent
+  hors périmètre (D-16).
+- Le profilage par lots ne calcule ni quantiles ni distributions détaillées (voir profilage DuckDB).
+- `trip_id` n'est pas ajouté (D-14 : provenance `source_file + source_row_number`, hash = flag).
+- Le contrôle indépendant Python/PyArrow porte sur un échantillon borné ; les jobs analytiques C
+  sont dans `jobs/analytics-mapreduce/` et la validation/publication dans `src/analytics/`.
 
-Preuves : `reports/evidence/mission005_batch_quality_2026-12-28.txt` (+ 3 JSON de mesures), rapport :
-`docs/reviews/mission005-batch-quality-report.md`.
+Preuves : `reports/evidence/mission005_batch_quality_2026-12-28.txt` (+ 3 JSON de mesures) et
+`reports/evidence/mission009_preparation_manifest.json` ; rapports :
+`docs/reviews/mission005-batch-quality-report.md` et `docs/reviews/mission009-production-pipeline-report.md`.

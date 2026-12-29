@@ -61,11 +61,11 @@ flowchart LR
 
 | Composant | Rôle | Statut |
 |---|---|---|
-| HDFS / YARN | Stockage distribué et exécution Hadoop | Stack Docker opérationnelle ; **12 fichiers 2025 + lookup ingérés et vérifiés dans HDFS (Mission 004)** |
-| Hadoop MapReduce Java natif | Agrégats Demande+Performance et OD, réconciliation | Ingestion HDFS réalisée ; PoC lecture Parquet Java et job pilote WordCount validés sur YARN ; **D-03/D-13 décidées (Option A Java native Parquet, Job A/B, nombre de tâches non figé)** ; jobs analytiques non implémentés ; condition académique D-03 à vérifier |
-| MongoDB | Source analytique documentaire des agrégats | Conteneur validé |
+| HDFS / YARN | Stockage distribué et exécution Hadoop | Stack Docker opérationnelle ; **12 fichiers 2025 + lookup ingérés et vérifiés dans HDFS (Mission 004)** ; **Lab B permanent** ; couches staging/clean/quarantine et agrégats 2025 produits (Mission 009) |
+| Hadoop MapReduce Java natif | Agrégats Demande+Performance et OD, réconciliation | **Jobs A/B implémentés, compilés et exécutés sur les 48 720 153 lignes valides (Mission 009)** : 1 430 167 clés heure×zone, 4 349 888 clés OD, `sum=48 720 153` réconcilié ; lecture Parquet native (D-13) ; condition académique D-03 à vérifier |
+| MongoDB | Source analytique documentaire des agrégats | Conteneur validé ; **première publication versionnée/idempotente (Mission 009)** : base `nyc_mobility` (1 430 167 demand, 1 430 167 performance, 4 349 888 od_flows, 265 zones) ; index D-08 créés ; `explain` sur requêtes API restant |
 | Redis | Cache-aside obligatoire de démonstration | Conteneur validé, cache volatile |
-| Python / DuckDB | Profilage, qualité, conversion et préparation | Profilage DuckDB reproductible ; **socle B par lots (`src/quality/`) implémenté et testé (Mission 005, sans règles de production)** : harmonisation variante C 25 colonnes, profilage, réconciliation mécanique, 18 tests unitaires, échantillon HDFS borné |
+| Python / DuckDB | Profilage, qualité, conversion et préparation | Profilage DuckDB reproductible ; **préparation B de production implémentée et exécutée (Mission 009)** : règles D-05/D-06/D-14 par lots (`src/quality/policy.py`, `prepare_production.py`), staging/clean/quarantine HDFS, 48 722 602 lus / 48 720 153 valides / 2 449 rejetés / 13 710 295 flaggés, manifeste et réconciliation |
 | API | Lecture des agrégats et filtres métier | **D-09 : FastAPI** ; à implémenter |
 | Dashboard | Visualisation des indicateurs | **D-09 : React/TypeScript + Recharts** (Streamlit exclu) ; à implémenter |
 | Prévision | Prévision horaire des pickups par zone à 24 h | **D-11 : baselines naïve (t-24 h) et saisonnière (t-168 h), évaluation chronologique** ; à implémenter |
@@ -103,8 +103,9 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 - **Ingestion HDFS 2025 validée (Mission 004)** : 12 fichiers Parquet + Taxi Zone Lookup, 48 722 602 lignes, 829 973 299 octets, SHA-256 source = HDFS, manifeste d'ingestion, idempotence et refus d'écrasement vérifiés ;
 - **Job pilote WordCount Java (T019a)** compilé et exécuté sur YARN/HDFS (`SUCCEEDED`, sortie conforme) ;
 - **Socle de préparation/qualité par lots B (Mission 005)** : harmonisation variante C → `canonical_v1` (20 champs + 5 de provenance = 25 colonnes), profilage par lots, lecture/écriture bornée, mécanique de partition/réconciliation, CLI d'échantillon borné, 5 répertoires HDFS dérivés créés et vides, fixtures et **18 tests unitaires** (`18 passed`), échantillon HDFS borné 100 000 lignes (2 lots, `raw == staged`, pic RSS 144,07 MiB) — **aucune règle qualité de production, aucune écriture HDFS dérivée** ;
-- **Cluster labo B Hadoop (Mission 008)** : cluster multi-conteneurs validé puis arrêté (blocksize 1 MiB, RF=2 sur 2 DataNodes, petit corpus synthétique), distinct de la configuration métier/dev (D-04) ;
-- **Décisions D-01 à D-16 closes (Mission 008-A, 2026-12-29)** : registre documentaire `docs/10-open-decisions-and-risks.md`, ADR et contrats alignés ; **aucun code applicatif, conteneur, benchmark ou commit/push** ; les fonctionnalités restent à implémenter ;
+- **Lab B permanent double profil HDFS (Mission 008-B, 2026-12-29)** : cluster multi-conteneurs 1 master + 2 workers (10 volumes `lab_*`, volumes et identité NameNode conservés), **profil A métier par défaut 128 MiB + RF=2** et **profil B expérimental 1 MiB par surcharge explicite par fichier + RF=2** ; validations réelles HDFS/YARN (2 DataNodes LIVE, 2 NodeManagers RUNNING, `fsck` HEALTHY), WordCount Java réussi sur les deux profils, redémarrage contrôlé sans suppression de volumes (SHA-256 et `VERSION` identiques, 27 fichiers/32 blocs, aucun OOM). Référence `docs/15-lab-b-reference-and-experimentation.md`, rapport `docs/reviews/mission008b-lab-b-permanent-dual-profile-report.md`, preuves `reports/evidence/mission008b-lab-b-validation.txt` ; limites : hôte physique unique, RF=2 logique, pas de HA ni de tolérance aux pannes physique ; 12 fichiers/15 blocs historiques 1 MiB conservés tels quels ;
+- **Pipeline de production Yellow Taxi 2025 (Mission 009, 2026-12-29)** : préparation B de production par lots (staging 48 722 602 lignes, clean 48 720 153 valides, quarantine 2 449 rejetés, 13 710 295 lignes valides flaggées ; 813,1 s ; pic RSS 247,6 MiB) ; Job A Demande+Performance (`application_1798566101940_0001`, 496,0 s, 1 430 167 clés) et Job B OD (`application_1798566101940_0002`, 342,4 s, 4 349 888 clés) Java MapReduce natif Parquet réconciliés (`sum=48 720 153`), validation en flux + contrôle indépendant Python/PyArrow sur 2025-01 ; première publication MongoDB validée/idempotente dans `nyc_mobility` ; rapport `docs/reviews/mission009-production-pipeline-report.md`, preuves `reports/evidence/mission009_*` ; 34 tests unitaires ;
+- **Décisions D-01 à D-16 closes (Mission 008-A, 2026-12-29)** : registre documentaire `docs/10-open-decisions-and-risks.md`, ADR et contrats alignés ;
 - Étude comparative et PoC de lecture Parquet sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel limité 100 000 lignes ; conversion Option B mesurée localement) ;
 - HDFS, YARN, MongoDB et Redis fonctionnels ;
 - Healthchecks et persistance HDFS/MongoDB vérifiés ;
@@ -121,12 +122,12 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 | Stack Docker | Implémenté |
 | Chargement HDFS des données 2025 | **Implémenté et vérifié (Mission 004, 2026-12-25)** : 12 fichiers + lookup, 48 722 602 lignes, 829 973 299 octets, manifeste `SUCCEEDED`, vérification indépendante 31/31 ; code `src/ingestion/`, rapport `docs/reviews/mission004-hdfs-ingestion-report.md` |
 | PoC lecture Parquet Java (Mission 002) | Validé sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel 100 000 lignes ; non analytique) |
-| Architecture pipeline analytique (Mission 003) | Conçue et documentée (`docs/14`) ; **étape A ingestion réalisée (Mission 004)** ; **socle B par lots réalisé (Mission 005, sans règles de production)** ; **décisions D-01 à D-16 closes (Mission 008-A, 2026-12-29)** ; B de production à F non implémentées |
+| Architecture pipeline analytique (Mission 003) | Conçue et documentée (`docs/14`) ; **étapes A (Mission 004), B de production et C (Mission 009), E publication MongoDB (Mission 009)** réalisées ; F (API/cache/dashboard) et prévision restantes ; **décisions D-01 à D-16 closes (Mission 008-A, 2026-12-29)** |
 | Job pilote WordCount Java | **Implémenté, compilé et exécuté sur YARN/HDFS (T019a, 2026-12-25)** : `application_1798188482141_0008` `SUCCEEDED`, sortie conforme, code `poc/wordcount/` |
 | Socle B préparation/qualité par lots | **Implémenté et testé (Mission 005, 2026-12-28)** : `src/quality/` (harmonisation variante C 25 colonnes, profilage par lots, lecture/écriture bornée, partition/réconciliation sur masques explicites, CLI borné, layout HDFS dérivé), 18 tests unitaires, échantillon HDFS borné 100 000 lignes ; **aucune règle D-05/D-06/D-14, aucune écriture HDFS dérivée** ; rapport `docs/reviews/mission005-batch-quality-report.md` |
-| Règles qualité de production, features, agrégation C Java native Parquet | **Décidées (D-03/D-05/D-06/D-07/D-13/D-14, 2026-12-29) ; à implémenter** ; condition académique D-03 à vérifier ; pas de conversion texte de production (D-13) |
-| Cluster labo B Hadoop (Mission 008) | Validé puis arrêté (blocksize 1 MiB, RF=2 sur 2 DataNodes, petit corpus synthétique) ; ne remplace pas la configuration métier/dev (D-04) |
-| MongoDB | Infrastructure disponible ; **D-08 : six collections, index ciblés à créer puis valider par `explain("executionStats")`** ; publication des agrégats à implémenter |
+| Règles qualité de production, features, agrégation C Java native Parquet | **Implémentées et exécutées (Mission 009, 2026-12-29)** : `src/quality/policy.py`, `src/quality/prepare_production.py`, `jobs/analytics-mapreduce/` (Job A + Job B), réconciliation complète `sum=48 720 153`, validation indépendante ; condition académique D-03 à vérifier ; pas de conversion texte de production (D-13) |
+| Lab B permanent Hadoop (Mission 008-B) | **Validé et laissé healthy (2026-12-29)** : 1 master + 2 workers, 2 DataNodes LIVE, 2 NodeManagers RUNNING, 10 volumes `lab_*` ; **profil A métier 128 MiB + RF=2 par défaut**, **profil B expérimental 1 MiB par surcharge explicite + RF=2** ; WordCount Java réussi, redémarrage/persistance vérifiés ; hôte physique unique (pas de tolérance aux pannes physique ni HA) ; référence `docs/15`, rapport `docs/reviews/mission008b-lab-b-permanent-dual-profile-report.md` |
+| MongoDB | **Publication implémentée et exécutée (Mission 009)** : `src/analytics/publish_mongodb.py`, base `nyc_mobility`, collections demand/performance/od/zones/pipeline_runs, upserts idempotents, index D-08 créés, comptages vérifiés ; reste `explain("executionStats")` sur requêtes API réelles et collection `forecast_hourly_zone` |
 | Redis | Infrastructure disponible (cache volatile) ; **D-10 : cache-aside, TTL initial 300 s, clé avec `run_id` actif, fallback MongoDB** ; implémentation et benchmark réel avec l'API à faire |
 | API | **D-09 : FastAPI** ; à implémenter |
 | Dashboard | **D-09 : React/TypeScript + Recharts** (Streamlit exclu) ; à implémenter |
@@ -170,6 +171,17 @@ Les services sont actuellement configurés sur les interfaces locales :
 | Redis | `127.0.0.1:6379` |
 
 La stack est mono-nœud : elle convient au développement et à une démonstration locale, pas à une production distribuée tolérante aux pannes.
+
+**Lab B permanent (double profil HDFS)** — environnement Hadoop multi-conteneurs de travail et de comparaison (distinct de la stack dev, volumes `lab_*` à ne jamais supprimer) :
+
+```bash
+docker compose --profile b -f docker-compose.lab-multinode.yml up -d --no-build
+docker compose --profile b -f docker-compose.lab-multinode.yml ps
+# NN UI 127.0.0.1:19870 · RM UI 127.0.0.1:18088 · DN UI 19864/19865 · NM UI 18042/18043
+docker compose --profile b -f docker-compose.lab-multinode.yml stop   # jamais de down -v
+```
+
+Profil A (défaut) : 128 MiB/RF=2 ; profil B (expérience ciblée) : `hdfs dfs -D dfs.blocksize=1048576 -put ...`. Détails, préflight mémoire et méthodologie : [docs/15-lab-b-reference-and-experimentation.md](docs/15-lab-b-reference-and-experimentation.md).
 
 ### 3. Vérifier les services
 
@@ -332,6 +344,9 @@ Le point d'entrée documentaire est [docs/README.md](docs/README.md).
 - [Environnement Docker](docs/12-docker-environment.md)
 - [Analyse Hadoop / Parquet](docs/13-processing-and-parquet-analysis.md)
 - [Architecture complète du pipeline analytique (Mission 003)](docs/14-analytical-pipeline-architecture.md)
+- [Lab B — référence d'environnement permanent et cadre d'expérimentation](docs/15-lab-b-reference-and-experimentation.md)
+- [Rapport pipeline de production et analytics Hadoop (Mission 009)](docs/reviews/mission009-production-pipeline-report.md)
+- [Rapport Lab B permanent et double profil (Mission 008-B)](docs/reviews/mission008b-lab-b-permanent-dual-profile-report.md)
 - [Rapport d'ingestion HDFS 2025 (Mission 004)](docs/reviews/mission004-hdfs-ingestion-report.md)
 - [Rapport du socle B par lots (Mission 005)](docs/reviews/mission005-batch-quality-report.md)
 - [Étude et PoC de lecture Parquet avec Hadoop (Mission 002)](docs/reviews/parquet-hadoop-ingestion-study.md)
@@ -354,23 +369,23 @@ Les ADR permettent de distinguer les décisions retenues de leurs conditions ré
 | [ADR-003](docs/adr/ADR-003-hdfs-layout-and-replication.md) | Organisation HDFS et persistance | Acceptée (D-04/D-13, conditions résiduelles) |
 | [ADR-004](docs/adr/ADR-004-mapreduce-job-design.md) | Conception des traitements Hadoop | Acceptée (D-03/D-07/D-13 ; condition académique D-03) |
 | [ADR-005](docs/adr/ADR-005-canonical-schema-and-schema-evolution.md) | Schéma canonique | Acceptée (D-05/D-06/D-14 ; règles à implémenter) |
-| [ADR-006](docs/adr/ADR-006-mongodb-analytical-store.md) | MongoDB comme magasin analytique | Acceptée (D-07/D-08 ; `explain` à faire) |
+| [ADR-006](docs/adr/ADR-006-mongodb-analytical-store.md) | MongoDB comme magasin analytique | Acceptée (D-07/D-08 ; publication et index faits, `explain` représentatif validé) |
 | [ADR-007](docs/adr/ADR-007-redis-cache.md) | Redis obligatoire en démonstration | Acceptée (D-10 ; benchmark à faire) |
 | [ADR-008](docs/adr/ADR-008-forecasting-scope.md) | Périmètre de la prévision | Acceptée (D-11 ; évaluation à faire) |
 | [ADR-009](docs/adr/ADR-009-execution-environment-and-orchestration.md) | Docker comme environnement de développement | Acceptée (D-02/D-04/D-09/D-15) |
 
-Les décisions D-01 à D-16 sont closes (2026-12-29, Mission 008-A) ; les conditions résiduelles portent sur l'implémentation et les mesures (vérification académique D-03, dimensions/RF D-04, règles D-05/D-06/D-14, `explain` D-08, benchmark Redis D-10, évaluation des baselines D-11, application de D-12/D-15).
+Les décisions D-01 à D-16 sont closes (2026-12-29, Mission 008-A) ; la Mission 009 a implémenté et exécuté B de production, C, D et E, avec réexécution idempotente vérifiée et `explain("executionStats")` sur 8 requêtes représentatives (toutes IXSCAN). Les conditions résiduelles portent désormais sur la vérification académique D-03, la revalidation de `explain` D-08 sur requêtes API réelles, le benchmark Redis D-10, l'évaluation des baselines D-11, l'application de D-12/D-15 dans API/dashboard et la prévision. La politique RF de D-04 est documentée en Mission 008-B (`docs/15` : RF=1 stack dev mono-nœud ; RF=2 Lab B ; profil A 128 MiB par défaut, profil B 1 MiB ciblé).
 
 ---
 
 ## Limites connues
 
 - Le périmètre actif est limité à 2025 ;
-- les données 2025 et le lookup sont chargés et vérifiés dans HDFS (Mission 004, 2026-12-25) et les 5 répertoires HDFS dérivés existent vides (Mission 005, 2026-12-28) ; le socle B par lots est testé sur fixtures et un échantillon HDFS borné de 100 000 lignes, sans règles qualité de production ni écriture HDFS dérivée ; aucune analyse métier ni agrégation n'a encore été exécutée ;
+- les données 2025 et le lookup sont chargés et vérifiés dans HDFS (Mission 004) et le pipeline B/C/E a été exécuté sur les 48 722 602 lignes (Mission 009, 2026-12-29) : staging/clean/quarantine, agrégats Job A/B et publication MongoDB ; le contrôle indépendant Python/PyArrow porte sur un échantillon borné (mois 2025-01 et 3 jours OD), la validation complète portant sur la forme et la réconciliation des sorties ; pas encore d'API, dashboard, cache applicatif ni prévision ;
 - **D-03/D-13 décidées (2026-12-29)** : Option A Java MapReduce natif lisant directement Parquet (validée par PoC Mission 002), Job A Demande+Performance et Job B OD, nombre de mappers/reducers non figé ; aucune conversion texte de production ; **condition académique résiduelle : vérifier les exigences effectives du professeur** ;
 - les 12 fichiers 2025 n'ont pas été lus intégralement : le PoC de lecture Parquet porte sur une fixture synthétique (120 lignes) et un échantillon réel limité (100 000 lignes, 0,205 %) ;
 - aucun modèle de prévision ni API n'est encore disponible ;
-- l'environnement Docker est mono-nœud ;
+- la stack Docker de développement est mono-nœud ; le **Lab B permanent** (1 master + 2 workers conteneurisés, RF=2) reste sur **un seul hôte physique** (4 vCPU, 15,5 GiB, un disque) : la répartition des blocs/tâches est logique, sans tolérance aux pannes physique ni HA ; le profil B 1 MiB est réservé aux corpus synthétiques ciblés et les 48,7 M de lignes TLC n'ont pas encore été traités sur le Lab B ;
 - Redis est un cache volatile : ses données sont perdues au redémarrage ;
 - les indicateurs décrivent des trajets enregistrés, pas une demande totale ;
 - les décisions D-01 à D-16 sont closes, mais leurs conditions résiduelles d'implémentation/mesure doivent être traitées avant de présenter les fonctionnalités comme opérationnelles.

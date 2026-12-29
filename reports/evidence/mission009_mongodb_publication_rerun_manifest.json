@@ -1,0 +1,175 @@
+{
+  "manifest_type": "mongodb_publication_manifest",
+  "publisher_version": "mongo_publisher_v1",
+  "run_id": "run_20261229T1842Z_m009_c",
+  "dataset_version": "yellow_2025_v001",
+  "status": "SUCCEEDED",
+  "started_at": "2026-12-29T19:12:08.070067+00:00",
+  "completed_at": "2026-12-29T19:21:08.476915+00:00",
+  "duration_seconds": 540.407,
+  "mongo_uri": "mongodb://127.0.0.1:27017",
+  "mongo_db": "nyc_mobility",
+  "hdfs_root": "/data/nyc_mobility",
+  "batch_size": 2000,
+  "counts_expected": {
+    "demand_hourly_zone": 1430167,
+    "performance_hourly_zone": 1430167,
+    "od_flows": 4349888
+  },
+  "counts_written": {
+    "demand_hourly_zone": 1430167,
+    "performance_hourly_zone": 1430167,
+    "od_flows": 4349888
+  },
+  "counts_verified": {
+    "demand_hourly_zone": {
+      "expected": 1430167,
+      "run_rows": 1430167,
+      "version_rows": 1430167,
+      "unique_id_ok": true
+    },
+    "performance_hourly_zone": {
+      "expected": 1430167,
+      "run_rows": 1430167,
+      "version_rows": 1430167,
+      "unique_id_ok": true
+    },
+    "od_flows": {
+      "expected": 4349888,
+      "run_rows": 4349888,
+      "version_rows": 4349888,
+      "unique_id_ok": true
+    }
+  },
+  "indexes": [
+    {
+      "collection": "demand_hourly_zone",
+      "name": "dataset_version_1_pickup_location_id_1_hour_start_1",
+      "unique": true,
+      "keys": [
+        [
+          "dataset_version",
+          1
+        ],
+        [
+          "pickup_location_id",
+          1
+        ],
+        [
+          "hour_start",
+          1
+        ]
+      ]
+    },
+    {
+      "collection": "demand_hourly_zone",
+      "name": "dataset_version_1_hour_start_1",
+      "unique": false,
+      "keys": [
+        [
+          "dataset_version",
+          1
+        ],
+        [
+          "hour_start",
+          1
+        ]
+      ]
+    },
+    {
+      "collection": "performance_hourly_zone",
+      "name": "dataset_version_1_pickup_location_id_1_hour_start_1",
+      "unique": true,
+      "keys": [
+        [
+          "dataset_version",
+          1
+        ],
+        [
+          "pickup_location_id",
+          1
+        ],
+        [
+          "hour_start",
+          1
+        ]
+      ]
+    },
+    {
+      "collection": "performance_hourly_zone",
+      "name": "dataset_version_1_hour_start_1",
+      "unique": false,
+      "keys": [
+        [
+          "dataset_version",
+          1
+        ],
+        [
+          "hour_start",
+          1
+        ]
+      ]
+    },
+    {
+      "collection": "od_flows",
+      "name": "dataset_version_1_period_grain_1_period_start_1_pickup_location_id_1_dropoff_location_id_1",
+      "unique": true,
+      "keys": [
+        [
+          "dataset_version",
+          1
+        ],
+        [
+          "period_grain",
+          1
+        ],
+        [
+          "period_start",
+          1
+        ],
+        [
+          "pickup_location_id",
+          1
+        ],
+        [
+          "dropoff_location_id",
+          1
+        ]
+      ]
+    },
+    {
+      "collection": "pipeline_runs",
+      "name": "status_1_started_at_-1",
+      "unique": false,
+      "keys": [
+        [
+          "status",
+          1
+        ],
+        [
+          "started_at",
+          -1
+        ]
+      ]
+    },
+    {
+      "collection": "zones",
+      "name": "borough_1",
+      "unique": false,
+      "keys": [
+        [
+          "borough",
+          1
+        ]
+      ]
+    }
+  ],
+  "zones": {
+    "expected": 265,
+    "loaded": 265,
+    "verified": 265
+  },
+  "idempotent_rerun_same_run": null,
+  "errors": [],
+  "existing_active_run": null
+}

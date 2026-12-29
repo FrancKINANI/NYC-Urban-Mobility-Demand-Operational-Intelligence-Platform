@@ -1,0 +1,134 @@
+{
+  "explain": [
+    {
+      "label": "demand_zone_period",
+      "query": "dataset_version + pickup_location_id=161 + hour_start [2025-01] tri hour_start",
+      "nReturned": 744,
+      "totalKeysExamined": 744,
+      "totalDocsExamined": 744,
+      "executionTimeMillis": 16,
+      "indexes": [
+        "dataset_version_1_pickup_location_id_1_hour_start_1"
+      ],
+      "stages": [
+        "FETCH",
+        "IXSCAN"
+      ]
+    },
+    {
+      "label": "demand_all_zones_hour",
+      "query": "dataset_version + hour_start [2025-06-01]",
+      "nReturned": 4439,
+      "totalKeysExamined": 4439,
+      "totalDocsExamined": 4439,
+      "executionTimeMillis": 8,
+      "indexes": [
+        "dataset_version_1_hour_start_1"
+      ],
+      "stages": [
+        "FETCH",
+        "IXSCAN"
+      ]
+    },
+    {
+      "label": "performance_zone_period",
+      "query": "dataset_version + pickup_location_id=161 + hour_start [2025-01] tri hour_start",
+      "nReturned": 744,
+      "totalKeysExamined": 744,
+      "totalDocsExamined": 744,
+      "executionTimeMillis": 33,
+      "indexes": [
+        "dataset_version_1_pickup_location_id_1_hour_start_1"
+      ],
+      "stages": [
+        "FETCH",
+        "IXSCAN"
+      ]
+    },
+    {
+      "label": "performance_all_zones_hour",
+      "query": "dataset_version + hour_start [2025-06-01]",
+      "nReturned": 4439,
+      "totalKeysExamined": 4439,
+      "totalDocsExamined": 4439,
+      "executionTimeMillis": 13,
+      "indexes": [
+        "dataset_version_1_hour_start_1"
+      ],
+      "stages": [
+        "FETCH",
+        "IXSCAN"
+      ]
+    },
+    {
+      "label": "od_day",
+      "query": "dataset_version + period_grain=day + period_start=2025-01-01",
+      "nReturned": 10172,
+      "totalKeysExamined": 10172,
+      "totalDocsExamined": 10172,
+      "executionTimeMillis": 19,
+      "indexes": [
+        "dataset_version_1_period_grain_1_period_start_1_pickup_location_id_1_dropoff_location_id_1"
+      ],
+      "stages": [
+        "FETCH",
+        "IXSCAN"
+      ]
+    },
+    {
+      "label": "od_pair",
+      "query": "dataset_version + day + 2025-01-01 + origin 161 + dest 236",
+      "nReturned": 1,
+      "totalKeysExamined": 1,
+      "totalDocsExamined": 1,
+      "executionTimeMillis": 0,
+      "indexes": [
+        "dataset_version_1_period_grain_1_period_start_1_pickup_location_id_1_dropoff_location_id_1"
+      ],
+      "stages": [
+        "FETCH",
+        "IXSCAN"
+      ]
+    },
+    {
+      "label": "last_succeeded_run",
+      "query": "status=SUCCEEDED tri started_at desc limit 1",
+      "nReturned": 1,
+      "totalKeysExamined": 1,
+      "totalDocsExamined": 1,
+      "executionTimeMillis": 2,
+      "indexes": [
+        "status_1_started_at_-1"
+      ],
+      "stages": [
+        "LIMIT",
+        "FETCH",
+        "IXSCAN"
+      ]
+    },
+    {
+      "label": "zones_borough",
+      "query": "borough=Manhattan",
+      "nReturned": 69,
+      "totalKeysExamined": 69,
+      "totalDocsExamined": 69,
+      "executionTimeMillis": 0,
+      "indexes": [
+        "borough_1"
+      ],
+      "stages": [
+        "FETCH",
+        "IXSCAN"
+      ]
+    },
+    {
+      "counts": {
+        "demand_hourly_zone": 1430167,
+        "performance_hourly_zone": 1430167,
+        "od_flows": 4349888,
+        "zones": 265,
+        "pipeline_runs": 1
+      }
+    }
+  ]
+}

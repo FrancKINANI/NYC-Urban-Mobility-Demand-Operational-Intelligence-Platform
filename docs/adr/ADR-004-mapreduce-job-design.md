@@ -52,9 +52,9 @@ Le porteur a acté le 2026-12-22 deux éléments : le périmètre de travail est
 - Le mode d'orchestration réellement exécuté devra être décrit sans ambiguïté dans le rapport final.
 - **Aucune conversion de production** : les jobs Java lisent directement `clean/` Parquet ; la conversion `exchange/` n'est pas produite dans le MVP (D-13).
 - La réconciliation doit distinguer les agrégats dont la portée diffère (ex. OD excluant certaines lignes valides).
-- L'Option A (InputFormat Parquet Java) a été validée techniquement par le PoC Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) et retenue par D-03/D-13 le 2026-12-29 ; les jobs analytiques restent à implémenter.
+- L'Option A (InputFormat Parquet Java) a été validée techniquement par le PoC Mission 002 (`docs/reviews/parquet-hadoop-ingestion-study.md`) et retenue par D-03/D-13 le 2026-12-29 ; **jobs analytiques implémentés et exécutés en Mission 009 (2026-12-29)** : `jobs/analytics-mapreduce/` (`JobA`, `JobB`), 48 720 153 lignes valides traitées, réconciliation complète (`docs/reviews/mission009-production-pipeline-report.md`).
 - Le job pilote WordCount Java est tracé séparément (exécution, sortie observée) et ne doit pas être présenté comme un traitement analytique.
-- La décision est approuvée mais **non implémentée** ; la condition académique D-03 peut encore imposer une escalade.
+- La décision est **implémentée et exécutée (Mission 009)** ; la condition académique D-03 peut encore imposer une escalade.
 
 ## Alternatives
 
