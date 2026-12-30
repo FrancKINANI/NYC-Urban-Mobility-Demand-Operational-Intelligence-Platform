@@ -54,7 +54,8 @@ Téléchargement et inspection du CSV :
 - URL : `https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv`
 - HTTP 200, `Content-Length` 12 331 octets, `Last-Modified` 2024-02-22.
 - Colonnes : `LocationID`, `Borough`, `Zone`, `service_zone`.
-- **265 lignes**, `LocationID` de 1 à 265 **contigus**.
+- **265 lignes**, `LocationID` de 1 à 265 **contigus** ; snapshot local suivi par Git : 12 331 octets, SHA-256 `1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed`.
+- **Licence** : aucune licence explicite (SPDX/CC) n'est déclarée dans le CSV ni sur la page TLC ; attribution à la NYC TLC et vérification avant redistribution (détail et décision de versionnement dans [`../data/README.md`](../data/README.md)).
 - Répartition Borough : Queens 69, Manhattan 69, Brooklyn 61, Bronx 43, Staten Island 20, EWR 1, Unknown 1, N/A 1.
 - Cas particuliers à traiter explicitement :
   - `1` : Newark Airport, Borough `EWR`, service_zone `EWR` ;
@@ -188,7 +189,7 @@ Notes :
 **Faisable sous conditions** pour le périmètre Demand-Performance **2025 uniquement** :
 1. Les **12 fichiers 2025** sont disponibles et représentent **48,72 M de lignes** et **0,83 GB compressés** (1,29 GB non compressés), ce qui reste compatible avec un projet pédagogique Hadoop. 2022–2024 sont différés (hors périmètre actuel).
 2. Une seule variante de schéma est présente sur 2025 (variante C, 20 colonnes) ; le schéma canonique et l'harmonisation sont conservés pour la robustesse et une éventuelle extension aux années différées.
-3. Les anomalies de qualité sont réelles (2 235 incohérences dures, 544 069 durées nulles, 1 402 958 distances nulles, 371 657 lignes en zones 264/265, 29 pickups hors 2025, 11 687 heures DST ambiguës) et doivent être traitées par flags/quarantaine, pas ignorées.
+3. Les anomalies de qualité sont réelles et distinctes : **2 235** incohérences dures (`dropoff < pickup`, avec durée négative), **544 069** durées **égales à 0**, **1 402 958** distances **égales à 0** (2,8795 %) — et **0** distance `NULL`, **0** distance négative —, valeurs extrêmes (14 916 durées > 6 h, 2 870 distances > 100 mi, 12 242 vitesses > 100 mph ; 27 846 lignes concernées par au moins un seuil extrême), 371 657 lignes en zones 264/265, 29 pickups hors 2025, 11 687 heures DST ambiguës ; elles doivent être traitées par flags/quarantaine, pas ignorées. Un zéro n'est pas un `NULL` (cf. D-05 et `src/quality/policy.py`).
 4. La stack Docker de développement (Hadoop/HDFS/YARN, MongoDB et Redis) a été déployée et vérifiée le 2026-12-23, puis auditée, stabilisée et validée par 10 tests réels le 2026-12-25 (`reports/evidence/mission001_docker_2026-12-25.txt`, rapport `docs/reviews/audit-infrastructure-docker-2026-12-25.md`) ; les données 2025 (12 fichiers + lookup) sont chargées dans HDFS et le job pilote WordCount Java est exécuté sur YARN/HDFS depuis le 2026-12-25 (Mission 004, `reports/evidence/mission004_hdfs_ingestion_2025.txt`, rapport `docs/reviews/mission004-hdfs-ingestion-report.md`) ; le socle B par lots (harmonisation, profilage, réconciliation mécanique, 18 tests unitaires) est réalisé et testé sur échantillon borné le 2026-12-28 (Mission 005, `reports/evidence/mission005_batch_quality_2026-12-28.txt`, rapport `docs/reviews/mission005-batch-quality-report.md`) sans règles de production. La configuration Hadoop est mono-nœud (RF=1) ; ses limites doivent être explicites.
 5. La donnée ne permet **pas** de mesurer la demande non satisfaite ni la disponibilité des taxis ; le périmètre doit rester celui de la demande observée.
 

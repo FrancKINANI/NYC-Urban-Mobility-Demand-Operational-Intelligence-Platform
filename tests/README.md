@@ -71,7 +71,7 @@ Dernier résultat observé : **5 passed** (dont une première exécution ayant r
 
 ## 5. CI (`.github/workflows/ci.yml`)
 
-`compileall`, `pip check`, `pytest -q` (unitaires ; intégration ignorée), `bash -n` des entrypoints, liens locaux du README, `docker compose config` dev + Lab B, et cycle Maven `verify` des trois modules Java (les 37 tests JUnit Java s'exécutent donc en CI). Le dernier run observé sur `main` (commit `0a9b122`, avant les compléments post-audit non commités) est **success**. Les compléments courants n'ont pas encore été exécutés sur GitHub Actions tant qu'ils ne sont pas commités/poussés ; ils sont validés localement.
+`compileall`, `pip check`, `pytest -q` (87 tests unitaires ; intégration ignorée), `bash -n` des entrypoints, liens locaux du README, `docker compose config` dev + Lab B, et cycle Maven `verify` des trois modules Java (les 37 tests JUnit Java s'exécutent donc en CI). Le workflow **ne lance pas** les 5 tests d'intégration HDFS opt-in (pas de cluster en CI) et **ne lance aucun scan CVE** (`pip-audit`/Trivy absents de la CI). Dernier run observé sur `main` : **`success`** sur `539687acd3032c4b0d58450d24d65a47ea8b9ede`, run `52776410451` (event `push`) : job `Repository checks` (`87 passed, 5 skipped`) et job `Build Java jobs and PoCs` (`mvn verify` OK).
 
 ## 6. Structure cible
 

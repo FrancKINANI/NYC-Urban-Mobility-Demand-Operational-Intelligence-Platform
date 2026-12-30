@@ -25,7 +25,9 @@ Les profilages ont été réalisés hors pipeline (DuckDB local). Depuis la Miss
 
 ## Mission 010 (2026-12-30)
 
-- Rapport d'audit global et de clôture : `docs/reviews/mission010-global-audit-report.md` (sections A–G + addendum post-audit H : limites code corrigées, tests, scans CVE, diagrammes/PDF).
+- Rapport d'audit global consolidé : `docs/reviews/mission010-global-audit-report.md` (état final unique A–G + annexe historique : limites code corrigées, tests, scans CVE, diagrammes/PDF).
+- Rapport de clôture documentaire finale : `docs/reviews/mission010c-final-closure-report.md` (sections A–I : réconciliation NULL/zéro, statuts CI `539687a` / run `52776410451`, risque runtime Hadoop, décision Taxi Zone Lookup, vérifications).
+- CI : run `52776410451` sur `539687acd3032c4b0d58450d24d65a47ea8b9ede` (`completed/success`) ; les 5 tests d'intégration HDFS opt-in et les scans CVE ne sont pas exécutés par la CI.
 - Aucune nouvelle preuve HDFS/MongoDB n'a été générée (audit non destructif) ; les validations sont les sorties `pytest` (**87 tests unitaires Python**, 5 tests d'intégration HDFS opt-in), **37 tests JUnit Java** via Maven `verify`, compilation Java, `docker compose config`, `bash -n`, `compileall`, `check_readme_links.py` et scans CVE (pip-audit, Trivy) consignées dans le rapport.
 - Les sorties brutes des scans CVE et des essais locaux ne sont pas versionnées ; le rapport en synthétise les résultats (aucun fichier `reports/evidence/mission010_*`).
 - Index complet : `docs/reviews/README.md` et `docs/README.md`.
