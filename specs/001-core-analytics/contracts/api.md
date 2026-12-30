@@ -1,6 +1,6 @@
 # Contrat API
 
-**Statut :** **aligné sur les décisions D-09/D-10/D-12/D-15 (2026-12-29, Mission 008-A)** : API **FastAPI**, dashboard **React/TypeScript + Recharts** (Streamlit exclu), cache Redis D-10 (TTL initial 300 s, clé avec `run_id` actif, fallback MongoDB), variation D-12, MVP local sans authentification sur `127.0.0.1` avec CORS limité et aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin. Détails et exemples dans `docs/06-data-schemas-and-api.md`. Les fonctionnalités restent à implémenter.
+**Statut :** **aligné sur les décisions D-09/D-10/D-11/D-12/D-15** : API **FastAPI** implémentée en lecture seule en **Mission 011 (2026-12-30)** pour les 7 endpoints hors prévision (`/health`, `meta/runs`, `zones`, `overview`, `demand`, `performance`, `od-flows`) ; `forecast` reste non implémenté (route absente → 404 `NOT_FOUND`). Dashboard **React/TypeScript + Recharts** (Streamlit exclu), cache Redis D-10 (TTL initial 300 s, clé avec `run_id` actif, fallback MongoDB) et prévision D-11 restent à implémenter (missions ultérieures). Variation D-12, validation, pagination et erreurs structurées implémentées/testées ; MVP local sans authentification sur `127.0.0.1` avec CORS limité et aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin. Détails, valeurs `TBD` résolues et exemples : `docs/06-data-schemas-and-api.md` §3 et `src/api/README.md`.
 
 ## Endpoints
 
@@ -37,19 +37,19 @@
 
 ## Validation
 
-- `from`, `to` : dates ISO valides, `from <= to`, plage maximale bornée (valeur `TBD`, à fixer à l'implémentation sans l'inventer ici).
-- `zone_id`, `origin_zone_id`, `dest_zone_id` : entier dans 1..265 ; format invalide ou hors plage → 400 ; identifiant au format valide absent du référentiel → 404.
-- `granularity` : liste blanche (`hour`, `day`) ; sinon 400.
-- `limit` : entier borné (valeurs par défaut et bornes exactes **`TBD`**, à fixer avant implémentation ; l'exemple 1..1000 n'est pas une décision) ; `page` entier >= 1 ; sinon 400.
-- `borough` : valeur normalisée issue du référentiel ; sinon 400.
-- Erreurs : JSON `{ "error": { "code": "...", "message": "...", "details": {} } }` avec HTTP 400 (validation), 404 (ressource/zone inexistante), 503 (backend MongoDB indisponible). Une indisponibilité de Redis seule déclenche le fallback MongoDB ou une réponse `cached=false` sans 503.
+- `from`, `to` : dates ISO strictes `YYYY-MM-DD`, `from <= to`, période inclusive de **31 jours maximum** (valeur `TBD` résolue en Mission 011 : 31 jours inclus ; au-delà → 400).
+- `zone_id`, `origin_zone_id`, `dest_zone_id` : entier dans 1..265 ; format invalide ou hors plage → 400 ; identifiant au format valide absent du référentiel → 404 `ZONE_NOT_FOUND`.
+- `granularity` : liste blanche (`hour`, `day`), défaut `hour` ; sinon 400. `day` agrège les heures par date locale avec sommes/counts.
+- `limit` (bornes résolues en Mission 011) : `/api/v1/meta/runs` **1..100** (défaut 20) ; `/api/v1/analytics/od-flows` **1..500** (défaut 100) ; `page` **1..100** (défaut 1) ; sinon 400. Tri déterministe OD `(period_start, pickup_location_id, dropoff_location_id)` ; `meta.pagination` exposé.
+- `borough` : valeur normalisée issue du référentiel (minuscules, insensible à la casse/espaces) ; sinon 400 ; résolue en `location_id` via `zones`.
+- Erreurs : JSON `{ "error": { "code": "...", "message": "...", "details": {} } }` avec HTTP 400 `INVALID_PARAMETER` (validation), 404 `ZONE_NOT_FOUND`/`NO_ACTIVE_RUN`/`NOT_FOUND` (ressource, run ou route inexistante, dont `forecast`), 405 `METHOD_NOT_ALLOWED` (écriture HTTP), 503 `MONGODB_UNAVAILABLE` (backend MongoDB indisponible), 500 générique sans trace/credentials. Une indisponibilité de Redis seule déclenche le fallback MongoDB ou une réponse `cached=false` sans 503 (périmètre cache ultérieur ; en Mission 011 `cached=false` toujours et Redis non utilisé).
 
 ## Règles
 
 - Ne jamais exposer une réponse sans avertissement « demande observée ».
 - **D-07** : les agrégations de moyennes sur plusieurs heures utilisent sommes/counts, pas moyenne de moyennes ; `median_duration_min = null` dans le MVP.
 - **D-10** : `meta.cached` reflète réellement l'origine de la réponse (Redis ou MongoDB) ; en cas d'échec ou d'indisponibilité de Redis, la réponse provient de MongoDB avec `cached=false` (Redis est obligatoire en démonstration, mais pas pour la disponibilité des données).
-- **D-12** : les variations comparent la période à la période précédente de même durée ; référence nulle → variation `null` ; volume de référence < 20 pickups → pourcentage masqué, valeurs absolues conservées (seuil 20 = règle initiale d'affichage, à appliquer dans l'API/dashboard).
+- **D-12** : les variations comparent la période à la période précédente de même durée ; référence nulle → variation `null` ; volume de référence < 20 pickups → pourcentage masqué, valeurs absolues conservées (seuil 20 = règle initiale d'affichage). **Implémenté/testé côté API en Mission 011** (comparaison pickups dans `overview`, convention de bornes documentée dans `docs/06` §3.4) ; reste l'affichage dashboard.
 - `meta` porte aussi la provenance : `dataset_version`, `run_id`, `timezone`, `data_period`, `warnings`.
 - Les réponses doivent être déterministes pour les mêmes filtres et la même version de données.
 - La pagination est bornée ; les erreurs sont structurées (400/404/503).

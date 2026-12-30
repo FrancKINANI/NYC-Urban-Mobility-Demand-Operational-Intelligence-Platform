@@ -4,14 +4,18 @@ version = "0.2.0"
 description = "Pipeline analytique NYC Yellow Taxi 2025 — ingestion HDFS, préparation par lots, agrégats Hadoop, MongoDB/Redis."
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi==0.170.7",
     "numpy==2.5.5",
+    "pydantic==2.14.4",
     "pyarrow==23.0.1",
     "pymongo==4.18.3",
     "redis==5.2.1",
+    "uvicorn==0.58.0",
 ]
 
 [project.optional-dependencies]
 dev = [
+    "httpx==0.29.0",
     "pytest==9.0.3",
 ]
 profile = [
@@ -23,5 +27,5 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
 markers = [
-    "integration: tests d'intégration nécessitant le Lab B (HDFS/MongoDB) et NYC_RUN_INTEGRATION=1",
+    "integration: tests d'intégration opt-in (Lab B HDFS via NYC_RUN_INTEGRATION=1, MongoDB/API local via NYC_RUN_MONGO_INTEGRATION=1)",
 ]

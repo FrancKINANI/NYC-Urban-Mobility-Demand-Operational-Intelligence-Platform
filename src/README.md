@@ -9,7 +9,9 @@
 | `jobs/analytics-mapreduce/` | Étape C — Job A Demande+Performance et Job B OD en Java 17 MapReduce natif Parquet (`ParquetInputFormat`, `parquet-hadoop 1.15.2`) | Implémenté, compilé, exécuté sur YARN (Mission 009 : 12 maps / 2 reduces par job) |
 | `src/analytics/` | Étape C/D/E — orchestration YARN (`run_analytics.py`), validation/réconciliation (`validate_outputs.py`), publication MongoDB idempotente (`publish_mongodb.py`) | Implémenté, testé, exécuté (Mission 009) ; `explain('executionStats')` sur 8 requêtes représentatives (IXSCAN) |
 | `src/features/` | — | Non créé : les features D-06 sont produites dans `src/quality/policy.py` avec `clean/` (choix documenté Mission 009, T027) |
-| `src/api/`, `src/cache/`, `src/forecasting/`, `src/dashboard/` | Étape F — API FastAPI, cache-aside Redis, prévision D-11, dashboard React/TypeScript | **Non implémentés** (D-09/D-10/D-11 décidées ; Mission 011+) |
+| `src/api/` | Étape F — API **FastAPI** lecture seule : routes GET, cycle de vie MongoDB, CORS restreint, erreurs structurées, gestionnaires | **Implémenté et testé (Mission 011)** : 7 endpoints (`/health`, `meta/runs`, `zones`, `overview`, `demand`, `performance`, `od-flows`) ; `forecast` non implémenté → 404 ; guide `src/api/README.md` |
+| `src/core/`, `src/repositories/`, `src/services/`, `src/schemas/` | Configuration env, connexion MongoDB/503, dépôts lecture seule filtrés `dataset_version`+`run_id`, validation/D-12, services catalogue/analytique, schémas Pydantic | **Implémentés et testés (Mission 011)** |
+| `src/cache/`, `src/forecasting/`, `src/dashboard/` | Étape F — cache-aside Redis (D-10), prévision D-11, dashboard React/TypeScript | **Non implémentés** (missions ultérieures ; Redis non requis par l'API Mission 011) |
 | `scripts/profile_data.py` | Profilage complet DuckDB (hors pipeline) | Exécuté 2026-12-20/22 ; dépendance optionnelle `profile` (`duckdb==2.0.1`) |
 | `poc/parquet-hadoop/`, `poc/wordcount/` | PoC Java de lecture Parquet et job pilote WordCount | Conservés (validation/expérimentation, catégorie C) |
 
@@ -17,4 +19,4 @@ Les constantes réellement partagées entre modules (`DATASET_VERSION`, `DEFAULT
 
 Le code Java analytique n'est pas dans `src/` mais dans `jobs/analytics-mapreduce/` ; la publication MongoDB n'a pas de paquet `src/mongodb/` dédié (elle vit dans `src/analytics/publish_mongodb.py`). Les décisions D-01 à D-16 sont closes et justifiées dans `docs/10-open-decisions-and-risks.md` et `docs/adr/`.
 
-Voir les README de chaque dossier (`ingestion/README.md`, `quality/README.md`, `analytics/README.md`), `specs/001-core-analytics/tasks.md` et `docs/README.md` (index documentaire).
+Voir les README de chaque dossier (`ingestion/README.md`, `quality/README.md`, `analytics/README.md`, `api/README.md`), `specs/001-core-analytics/tasks.md` et `docs/README.md` (index documentaire).

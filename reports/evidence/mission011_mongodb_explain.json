@@ -1,0 +1,151 @@
+{
+  "captured_at": "2026-12-30T18:21:24Z",
+  "mongodb_uri_redacted": "mongodb://127.0.0.1:27017",
+  "database": "nyc_mobility",
+  "dataset_version": "yellow_2025_v001",
+  "run_id": "run_20261229T1842Z_m009_c",
+  "read_only": true,
+  "queries": [
+    {
+      "name": "active_run_latest_succeeded",
+      "winning_stages": [
+        "FETCH",
+        "IXSCAN",
+        "LIMIT",
+        "PROJECTION_SIMPLE"
+      ],
+      "index_names": [
+        "status_1_started_at_-1"
+      ],
+      "nReturned": 1,
+      "totalKeysExamined": 1,
+      "totalDocsExamined": 1,
+      "executionTimeMillis": 0
+    },
+    {
+      "name": "demand_hourly_zone_one_zone_one_day",
+      "winning_stages": [
+        "FETCH",
+        "IXSCAN",
+        "PROJECTION_SIMPLE"
+      ],
+      "index_names": [
+        "dataset_version_1_pickup_location_id_1_hour_start_1"
+      ],
+      "nReturned": 24,
+      "totalKeysExamined": 24,
+      "totalDocsExamined": 24,
+      "executionTimeMillis": 1
+    },
+    {
+      "name": "demand_hourly_zone_all_zones_one_day",
+      "winning_stages": [
+        "FETCH",
+        "IXSCAN",
+        "PROJECTION_SIMPLE",
+        "SORT"
+      ],
+      "index_names": [
+        "dataset_version_1_hour_start_1"
+      ],
+      "nReturned": 2768,
+      "totalKeysExamined": 2768,
+      "totalDocsExamined": 2768,
+      "executionTimeMillis": 24
+    },
+    {
+      "name": "performance_hourly_zone_one_zone_one_day",
+      "winning_stages": [
+        "FETCH",
+        "IXSCAN",
+        "PROJECTION_SIMPLE"
+      ],
+      "index_names": [
+        "dataset_version_1_pickup_location_id_1_hour_start_1"
+      ],
+      "nReturned": 24,
+      "totalKeysExamined": 24,
+      "totalDocsExamined": 24,
+      "executionTimeMillis": 0
+    },
+    {
+      "name": "performance_hourly_zone_all_zones_one_day",
+      "winning_stages": [
+        "FETCH",
+        "IXSCAN",
+        "PROJECTION_SIMPLE",
+        "SORT"
+      ],
+      "index_names": [
+        "dataset_version_1_hour_start_1"
+      ],
+      "nReturned": 2768,
+      "totalKeysExamined": 2768,
+      "totalDocsExamined": 2768,
+      "executionTimeMillis": 25
+    },
+    {
+      "name": "od_flows_one_day_page_limit_100",
+      "winning_stages": [
+        "FETCH",
+        "IXSCAN",
+        "LIMIT",
+        "PROJECTION_SIMPLE"
+      ],
+      "index_names": [
+        "dataset_version_1_period_grain_1_period_start_1_pickup_location_id_1_dropoff_location_id_1"
+      ],
+      "nReturned": 100,
+      "totalKeysExamined": 100,
+      "totalDocsExamined": 100,
+      "executionTimeMillis": 0
+    },
+    {
+      "name": "od_flows_origin_dest_one_day",
+      "winning_stages": [
+        "FETCH",
+        "IXSCAN",
+        "LIMIT",
+        "PROJECTION_SIMPLE"
+      ],
+      "index_names": [
+        "dataset_version_1_period_grain_1_period_start_1_pickup_location_id_1_dropoff_location_id_1"
+      ],
+      "nReturned": 1,
+      "totalKeysExamined": 4,
+      "totalDocsExamined": 1,
+      "executionTimeMillis": 0,
+      "origin_zone_id": 1,
+      "dest_zone_id": 1
+    },
+    {
+      "name": "zones_reference_full",
+      "winning_stages": [
+        "COLLSCAN",
+        "PROJECTION_SIMPLE",
+        "SORT"
+      ],
+      "index_names": [],
+      "nReturned": 265,
+      "totalKeysExamined": 0,
+      "totalDocsExamined": 265,
+      "executionTimeMillis": 0
+    },
+    {
+      "name": "demand_daily_aggregation_one_day_all_zones",
+      "winning_stages": [
+        "FETCH",
+        "IXSCAN",
+        "PROJECTION_SIMPLE"
+      ],
+      "index_names": [
+        "dataset_version_1_hour_start_1"
+      ],
+      "nReturned": 2768,
+      "totalKeysExamined": 2768,
+      "totalDocsExamined": 2768,
+      "executionTimeMillis": 9,
+      "note": "nReturned = documents horaires entrés dans $group (230 sorties journalières après $group)."
+    }
+  ]
+}

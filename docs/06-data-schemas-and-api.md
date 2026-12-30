@@ -1,6 +1,6 @@
 # Schémas de données, clés Redis et contrat API
 
-Ce document définit les schémas et contrats **décidés** par D-06, D-07, D-08, D-09, D-10, D-11, D-12 (Mission 008-A, 2026-12-29). **État au 2026-12-29 (Mission 009) : collections `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows` créées/peuplées et index D-08 créés, publication validée et idempotente, `explain("executionStats")` exécuté sur 8 requêtes représentatives (IXSCAN) ; restent API, dashboard, cache applicatif Redis, prévision/collection `forecast_hourly_zone`, revalidation `explain` sur requêtes API réelles et benchmark Redis réel D-10.** Les schémas de documents et clés logiques sont alignés sur les contrats existants sans champ inventé. Le rôle de MongoDB comme source de vérité analytique, la publication idempotente/versionnée depuis HDFS et le comportement Redis/API (cache-aside, fallback si Redis indisponible) sont détaillés dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) §4.E–4.F et §9. **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache volatile sans persistance (`redis:8.8`, `nyc-mobility-redis`) ; il n'est pas la source de vérité et le fonctionnement des requêtes ne doit pas en dépendre (fallback MongoDB à implémenter avec l'API). **Frameworks décidés (D-09)** : API **FastAPI**, dashboard **React/TypeScript + Recharts**, **Streamlit exclu**. **Sécurité locale décidée (D-15)** : MVP sans auth, API/frontend sur `127.0.0.1`, MongoDB/Redis non exposés, CORS limité, aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin.
+Ce document définit les schémas et contrats **décidés** par D-06, D-07, D-08, D-09, D-10, D-11, D-12 (Mission 008-A, 2026-12-29). **État au 2026-12-30 (Mission 011) : collections `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows` créées/peuplées et index D-08 créés (Mission 009), publication validée et idempotente ; API FastAPI en lecture seule implémentée et testée (`src/api/`, 7 endpoints GET, erreurs structurées, D-12, pagination bornée), `explain("executionStats")` revalidé sur les requêtes réelles de l'API (`reports/evidence/mission011_mongodb_explain.json`) ; restent dashboard React/TypeScript/Recharts, cache applicatif Redis avec fallback et benchmark réel (D-10), prévision/collection `forecast_hourly_zone` (D-11).** Les schémas de documents et clés logiques sont alignés sur les contrats existants sans champ inventé. Le rôle de MongoDB comme source de vérité analytique, la publication idempotente/versionnée depuis HDFS et le comportement Redis/API (cache-aside, fallback si Redis indisponible) sont détaillés dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) §4.E–4.F et §9. **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache volatile sans persistance (`redis:8.8`, `nyc-mobility-redis`) ; il n'est pas la source de vérité et le fonctionnement des requêtes ne doit pas en dépendre (fallback MongoDB à implémenter avec l'API). **Frameworks décidés (D-09)** : API **FastAPI**, dashboard **React/TypeScript + Recharts**, **Streamlit exclu**. **Sécurité locale décidée (D-15)** : MVP sans auth, API/frontend sur `127.0.0.1`, MongoDB/Redis non exposés, CORS limité, aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin.
 
 Schémas Archify associés :
 - Modèle documentaire MongoDB : [SVG](../diagrams/mongodb-collections.svg) · source JSON versionnée [`diagrams/sources/mongodb-collections.candidate.json`](../diagrams/sources/mongodb-collections.candidate.json) · HTML interactif local dans `.archify/` (ignoré par Git)
@@ -129,7 +129,7 @@ Schémas Archify associés :
 
 ### 1.3 Index décidés (D-08 — créés en Mission 009 ; `explain` représentatif validé, à rejouer sur requêtes API réelles)
 
-**D-08 (2026-12-29)** : collections et clés logiques alignées sur les contrats existants, sans inventer de champ ; index ciblés ci-dessous créés par `publish_mongodb.py` (Mission 009) et validés par `explain("executionStats")` sur 8 requêtes représentatives (toutes `IXSCAN`) ; la revalidation sur les requêtes réelles de l'API reste une condition résiduelle, ainsi que l'index de `forecast_hourly_zone` lors de la prévision.
+**D-08 (2026-12-29)** : collections et clés logiques alignées sur les contrats existants, sans inventer de champ ; index ciblés ci-dessous créés par `publish_mongodb.py` (Mission 009) et validés par `explain("executionStats")` sur 8 requêtes représentatives (toutes `IXSCAN`) ; **revalidation effectuée en Mission 011 (2026-12-30)** sur les requêtes réelles de l'API (`reports/evidence/mission011_mongodb_explain.json`, 9 requêtes : `IXSCAN`, `nReturned == totalKeysExamined == totalDocsExamined` sauf référence `zones` de 265 documents en `COLLSCAN` assumée) ; reste l'index de `forecast_hourly_zone` lors de la prévision.
 
 | Collection | Index ciblé | Usage |
 |---|---|---|
@@ -212,33 +212,36 @@ Valeur JSON contenant la réponse API et des métadonnées :
 
 ### 3.2 Endpoints
 
-| Méthode | Endpoint | Rôle | Cache |
+| Méthode | Endpoint | Rôle | Cache / état Mission 011 |
 |---|---|---|---|
-| GET | `/health` | état API, MongoDB, Redis | Non |
-| GET | `/api/v1/meta/runs?limit=` | métadonnées des runs | Non |
-| GET | `/api/v1/zones` | référentiel des zones | Oui possible |
-| GET | `/api/v1/analytics/overview?from=&to=&borough=` | synthèse KPI période | Oui |
-| GET | `/api/v1/analytics/demand?from=&to=&zone_id=&borough=&granularity=hour\|day` | série de pickups observés | Oui |
-| GET | `/api/v1/analytics/performance?from=&to=&zone_id=&borough=&granularity=hour\|day` | durée/distance/vitesse | Oui |
-| GET | `/api/v1/analytics/od-flows?from=&to=&origin_zone_id=&dest_zone_id=&limit=&page=` | flux OD | Oui |
-| GET | `/api/v1/analytics/forecast?from=&to=&zone_id=&model_version=` | prévisions de pickups | Oui |
+| GET | `/health` | état API, MongoDB, Redis | Non ; implémenté (`redis: "not_implemented"`) |
+| GET | `/api/v1/meta/runs?limit=` | métadonnées des runs | Non ; implémenté |
+| GET | `/api/v1/zones` | référentiel des zones | Oui possible ; implémenté (lecture directe MongoDB) |
+| GET | `/api/v1/analytics/overview?from=&to=&borough=` | synthèse KPI période | Oui ; implémenté (sans cache, `meta.cached=false`) |
+| GET | `/api/v1/analytics/demand?from=&to=&zone_id=&borough=&granularity=hour\|day` | série de pickups observés | Oui ; implémenté (sans cache, `meta.cached=false`) |
+| GET | `/api/v1/analytics/performance?from=&to=&zone_id=&borough=&granularity=hour\|day` | durée/distance/vitesse | Oui ; implémenté (sans cache, `meta.cached=false`) |
+| GET | `/api/v1/analytics/od-flows?from=&to=&origin_zone_id=&dest_zone_id=&limit=&page=` | flux OD | Oui ; implémenté paginé (sans cache) |
+| GET | `/api/v1/analytics/forecast?from=&to=&zone_id=&model_version=` | prévisions de pickups | Oui ; **non implémenté** (Mission ultérieure, D-11) — route absente, `404 NOT_FOUND` |
 
-### 3.3 Validation des paramètres
+Guide de démarrage, exemples et architecture backend : [`../src/api/README.md`](../src/api/README.md).
 
-- `from`, `to` : dates ISO valides, `from <= to`, plage maximale bornée (valeur `TBD` à fixer avant implémentation).
-- `zone_id`, `origin_zone_id`, `dest_zone_id` : entier dans 1..265 ; format invalide ou hors plage → 400 ; identifiant au format valide absent du référentiel → 404.
-- `granularity` : liste blanche `hour`, `day` (selon implémentation) ; sinon 400.
-- `limit` : entier borné (valeurs par défaut et bornes exactes à fixer avant implémentation ; ex. 1..1000) ; `page` entier >= 1 ; sinon 400.
-- `borough` : liste blanche issue du référentiel, normalisée (`manhattan` etc.).
-- Réponses d'erreur : JSON structuré `{error: {code, message, details}}` ; codes 400 (validation), 404 (ressource/zone inexistante), 503 (backend MongoDB indisponible). Une indisponibilité de Redis seule ne produit pas 503 (fallback MongoDB, `cached=false`).
+### 3.3 Validation des paramètres (valeurs `TBD` résolues en Mission 011)
+
+- `from`, `to` : dates ISO strictes `YYYY-MM-DD`, `from <= to`, période **inclusive** de **31 jours maximum** (valeur `TBD` résolue : 31 jours inclus, par ex. `2025-01-01`..`2025-01-31` ; au-delà → 400 `range_exceeds_max_days`). Bornes MongoDB : `[from T00:00:00, (to+1) T00:00:00)` en timestamp naïf `America/New_York` (D-06).
+- `zone_id`, `origin_zone_id`, `dest_zone_id` : entier dans 1..265 ; format invalide ou hors plage → 400 ; identifiant au format valide absent du référentiel → 404 `ZONE_NOT_FOUND`.
+- `granularity` : liste blanche `hour`, `day`, défaut `hour` ; sinon 400. `day` agrège les documents horaires par préfixe de date locale (`day_start = YYYY-MM-DD`) avec sommes/counts.
+- `limit` (résolu) : `meta/runs` **1..100** (défaut 20) ; `od-flows` **1..500** (défaut 100) ; `page` **1..100** (défaut 1) ; hors bornes → 400. Tri OD déterministe `(period_start, pickup_location_id, dropoff_location_id)`.
+- `borough` : liste blanche issue du référentiel, normalisée en minuscules (`manhattan`, `staten island`, `ewr`, `unknown`, `n/a`, etc.) ; comparaison insensible à la casse et aux espaces ; hors référentiel → 400 ; filtre résolu en `location_id` via `zones`.
+- Réponses d'erreur : JSON structuré `{error: {code, message, details}}` ; codes 400 `INVALID_PARAMETER` (validation), 404 `ZONE_NOT_FOUND` / `NO_ACTIVE_RUN` / `NOT_FOUND` (ressource ou route inexistante, dont `forecast`), 405 `METHOD_NOT_ALLOWED` (écriture HTTP), 503 `MONGODB_UNAVAILABLE` (backend MongoDB indisponible), 500 `INTERNAL_ERROR` générique sans trace ni credentials. Une indisponibilité de Redis seule ne produit pas 503 (fallback MongoDB, `cached=false`) — futur périmètre cache.
 - Aucun paramètre n'est interpolé directement dans une requête sans validation/typage.
+- Run actif : dernier `pipeline_runs` `status="SUCCEEDED"` pour `NYC_DATASET_VERSION` (tri `started_at` décroissant) ; toutes les lectures analytiques filtrent `dataset_version` **et** `run_id` ; absence de run → 404 `NO_ACTIVE_RUN` documenté dans `details.dataset_version`.
 
 ### 3.4 Règle de variation périodique (D-12)
 
 - **D-12 (2026-12-29)** : la période de référence est la **période précédente de même durée**.
 - Si la référence est nulle, la variation vaut `null` (aucune division par zéro, aucun pourcentage inventé).
 - Si le volume de référence est **< 20 pickups**, masquer le pourcentage de variation et **conserver les valeurs absolues** ; le seuil 20 est la règle initiale d'affichage (configurable).
-- La règle s'applique dans l'API et le dashboard ; elle reste à implémenter/tester.
+- La règle s'applique dans l'API et le dashboard ; **implémentée et testée côté API (Mission 011)** : période de référence = `duration = to - from + 1` jours, `reference_to = from - 1 jour`, `reference_from = reference_to - (duration - 1) jours` ; comparaison exposée dans `data[0].comparison` de `overview` avec `current_pickups`, `previous_pickups`, `variation_pct`, `variation_pct_masked`, `mask_reason` (`REFERENCE_ZERO` ou `REFERENCE_BELOW_THRESHOLD_20`). La comparaison porte sur les pickups (seul KPI périodique existant) ; les autres KPI portent sur la période courante. Reste à afficher dans le dashboard (mission ultérieure).
 
 ### 3.5 Exemple de réponse demand
 
