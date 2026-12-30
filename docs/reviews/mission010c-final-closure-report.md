@@ -1,8 +1,8 @@
 # Mission 010-C — Final Documentation Reconciliation & Closure
 
 **Date :** 2026-12-30
-**Statut :** **terminée localement** — corrections documentaires appliquées, rapport Mission 010 consolidé, risque runtime Hadoop tracé, décision Taxi Zone Lookup documentée, PDF v1.8 régénéré, vérifications finales exécutées. **Modifications non commitées** (aucun commit ni push sans autorisation explicite).
-**Dépôt :** `FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform`, branche `main`, HEAD `539687acd3032c4b0d58450d24d65a47ea8b9ede` (aligné `origin/main`), CI de référence run `52776410451` (`completed/success`).
+**Statut :** **terminée, commitée et poussée** — corrections documentaires appliquées, rapport Mission 010 consolidé, risque runtime Hadoop tracé, décision Taxi Zone Lookup documentée, PDF v1.8 régénéré, vérifications finales exécutées. Livrée dans le commit `e941284748b01fbd5d2ab70cada3c7f6b376f664` (`Complete Mission 010-C: documentation reconciliation, CI status, Hadoop runtime risk and lookup decision`, 15 fichiers), poussé sur `origin/main` ; CI `completed/success` (run `52778791193`).
+**Dépôt :** `FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform`, branche `main`, livraison Mission 010-C dans le commit `e941284748b01fbd5d2ab70cada3c7f6b376f664` (poussé sur `origin/main`), CI de référence run `52778791193` (`completed/success`, jobs `Repository checks` et `Build Java jobs and PoCs`) ; run précédent `52776410451` sur `539687a` également `success`. Une correction d'en-tête de ce rapport a été poussée dans le commit immédiatement suivant.
 **Périmètre :** documentation uniquement (plus le PDF régénéré) ; aucun changement de code Python/Java, de POM, de contrat, de règles qualité, de données HDFS/MongoDB ou de conteneurs. Mission 011 **non commencée**.
 **Rapport consolidé associé :** [`mission010-global-audit-report.md`](mission010-global-audit-report.md).
 
@@ -19,7 +19,7 @@ La Mission 010-C réconcilie la documentation avec l'état réel vérifié du d�
 5. **Taxi Zone Lookup (Mission E)** : le fichier `data/reference/taxi_zone_lookup.csv` est **déjà suivi par Git** (ajouté dans `0a9b122`). Décision : conserver ce snapshot versionné, sans téléchargement automatique, avec provenance TLC, `Last-Modified 2024-02-22`, taille, 265 zones, SHA-256 et **absence de licence explicite** documentés ; le pipeline échoue proprement s'il est absent.
 6. **Cohérence finale (Mission F)** : `README.md`, `tests/README.md`, `docs/README.md`, `reports/README.md`, `docs/10`, `docs/12`, `docs/03`, `docs/04`, `docs/14`, `docs/cahier-des-charges.md` + PDF v1.8 (28 pages) sont alignés ; liens et références vérifiés ; aucun futur (API, dashboard, cache applicatif, prévision) n'est présenté comme opérationnel.
 
-**Vérification finale :** `87 passed, 5 skipped` (`.venv/bin/python -m pytest -q`, 0,92 s), `check_readme_links.py` OK, `compileall` OK, `git diff --check` OK, PDF régénéré vérifié (`pdfinfo`/`pdftotext`, 28 pages A4). **Aucun commit ni push effectué.**
+**Vérification finale :** `87 passed, 5 skipped` (`.venv/bin/python -m pytest -q`, 0,92 s), `check_readme_links.py` OK, `compileall` OK, `git diff --check` OK, PDF régénéré vérifié (`pdfinfo`/`pdftotext`, 28 pages A4). **Commit `e941284` poussé ; CI `success` (run `52778791193`).**
 
 ---
 
@@ -97,7 +97,7 @@ Aucun fichier de code (`src/`, `jobs/`, `poc/`, `scripts/`), de test, de configu
 
 ### D.5 Git
 
-- Aucun commit ni push effectué pendant la Mission 010-C. Les modifications restent dans l'arbre de travail (voir § G) pour revue puis autorisation explicite.
+- Mission 010-C commitée et poussée dans `e941284748b01fbd5d2ab70cada3c7f6b376f664` sur `origin/main` (15 fichiers, +397/−216), CI `completed/success` (run `52778791193`).
 
 ---
 
@@ -146,9 +146,9 @@ Aucun code Python/Java, POM ou règle qualité n'a été modifié : les tests pr
 
 ### G.1 Dépôt et CI
 
-- **HEAD :** `539687acd3032c4b0d58450d24d65a47ea8b9ede` sur `main`, aligné `origin/main`.
-- **CI du HEAD :** run `52776410451` `completed/success` — job `Repository checks` (`87 passed, 5 skipped`, `pip check`, `compileall`, `bash -n`, liens README, compose dev/Lab B), job `Build Java jobs and PoCs` (`mvn -B -q verify`, 37 tests JUnit).
-- **Modifications Mission 010-C non commitées :** `data/README.md`, `docs/03-data-feasibility-report.md`, `docs/04-data-plan-and-contracts.md`, `docs/10-open-decisions-and-risks.md`, `docs/12-docker-environment.md`, `docs/14-analytical-pipeline-architecture.md`, `docs/cahier-des-charges.md`, `docs/cahier-des-charges.pdf`, `README.md`, `tests/README.md`, `docs/README.md`, `docs/reviews/README.md`, `reports/README.md`, `docs/reviews/mission010-global-audit-report.md` ; **nouveau non suivi** : `docs/reviews/mission010c-final-closure-report.md`.
+- **Commit de livraison Mission 010-C :** `e941284748b01fbd5d2ab70cada3c7f6b376f664` sur `main`, poussé sur `origin/main` (`539687a..e941284`) ; correction d'en-tête de ce rapport dans le commit suivant.
+- **CI du HEAD :** run `52778791193` `completed/success` — job `Repository checks` (`87 passed, 5 skipped`, `pip check`, `compileall`, `bash -n`, liens README, compose dev/Lab B), job `Build Java jobs and PoCs` (`mvn -B -q verify`, 37 tests JUnit) ; run précédent `52776410451` sur `539687a` `success`.
+- **Fichiers Mission 010-C commités dans `e941284` (15) :** `data/README.md`, `docs/03-data-feasibility-report.md`, `docs/04-data-plan-and-contracts.md`, `docs/10-open-decisions-and-risks.md`, `docs/12-docker-environment.md`, `docs/14-analytical-pipeline-architecture.md`, `docs/cahier-des-charges.md`, `docs/cahier-des-charges.pdf`, `README.md`, `tests/README.md`, `docs/README.md`, `docs/reviews/README.md`, `reports/README.md`, `docs/reviews/mission010-global-audit-report.md`, `docs/reviews/mission010c-final-closure-report.md` ; arbre propre après push.
 
 ### G.2 Documentation
 
@@ -171,7 +171,7 @@ Aucun code Python/Java, POM ou règle qualité n'a été modifié : les tests pr
 3. **Tests encore absents** : intégration MongoDB/Redis/API automatisée, orchestration `run_analytics.py` avec faux YARN/WebHDFS, `tests/contract/` complets, `tests/e2e/`, test de charge.
 4. **Étapes E/F non commencées** : API FastAPI, dashboard, cache Redis applicatif, prévision 24 h (`forecast_hourly_zone`), règle de variation D-12, benchmark Redis réel, revalidation `explain("executionStats")` sur requêtes API réelles.
 5. **Lab B mono-hôte** : performances non extrapolables à un cluster multi-machines ; RF=2 logique.
-6. **Hygiène Git** : S-08 (tags mutables/digests) ouvert localement ; les modifications 010-C ne sont pas commitées et le présent rapport est non suivi tant que l'autorisation n'est pas donnée.
+6. **Hygiène Git** : S-08 (tags mutables/digests) ouvert localement ; Mission 010-C commitée et poussée (`e941284`), arbre propre hors corrections ultérieures (voir rapport de correction runtime).
 7. **Documentation** : revue visuelle humaine des SVG non effectuée ; le PDF est un export daté à régénérer après toute modification du Markdown ; les sorties brutes de scans CVE ne sont pas archivées dans Git.
 
 ---
