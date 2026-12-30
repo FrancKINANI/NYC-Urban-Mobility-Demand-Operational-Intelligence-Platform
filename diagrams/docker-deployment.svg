@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 800" role="img" lang="fr" aria-labelledby="dk-title dk-desc" width="1140" height="800">
-  <title id="dk-title">Déploiement Docker — stack de développement validée le 2026-12-25</title>
-  <desc id="dk-desc">Schéma du déploiement Docker de développement validé le 2026-12-25 (Mission 001, 10 tests réels) : réseau nyc-mob-net ; service nyc-mobility-hadoop:3.5.0 avec ports loopback, volumes persistants HDFS/YARN, healthcheck JMX HDFS + REST YARN et job pilote WordCount Java (non exécuté) ; service nyc-mobility-mongodb:8.0 avec volume mongo_data ; outillage Python pour ingestion/conversion 2025 ; service nyc-mobility-redis:8.8 obligatoire en démonstration, cache volatile sans persistance ; API et dashboard prévus. Persistance HDFS/MongoDB vérifiée, NameNode non reformaté ; données 2025 pas encore chargées dans HDFS.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 910" role="img" lang="fr" aria-labelledby="dk-title dk-desc" width="1180" height="910">
+  <title id="dk-title">Déploiement Docker — stack de développement et Lab B permanent (état 2026-12-30)</title>
+  <desc id="dk-desc">Schéma du déploiement Docker : stack de développement docker-compose.dev.yml (nyc-mobility-hadoop:3.5.0 mono-nœud, nyc-mobility-mongodb:8.0, nyc-mobility-redis redis:8.8 volatile, ports loopback, volumes persistants) et cluster Lab B permanent docker-compose.lab-multinode.yml (master + worker1 + worker2, 2 DataNodes LIVE, 2 NodeManagers RUNNING, RF=2 logique sur un hôte physique unique) utilisé pour le pipeline Mission 009 (48 722 602 lignes lues, MongoDB nyc_mobility publié). API FastAPI, dashboard React/TypeScript/Recharts, cache applicatif Redis TTL 300 s et prévision restent à implémenter. Aucune exposition publique ; secrets hors Git.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
@@ -24,96 +24,96 @@
     </style>
   </defs>
 
-  <rect class="bg" width="1140" height="800"/>
-  <text x="28" y="42" class="title">Déploiement Docker — stack de développement validée (2026-12-25)</text>
-  <text x="28" y="64" class="subtitle">docker-compose.dev.yml · 3 services sains · persistance HDFS/MongoDB vérifiée · Redis volatile · dev mono-nœud</text>
+  <rect class="bg" width="1180" height="910"/>
+  <text x="28" y="42" class="title">Déploiement Docker — stack de développement et Lab B permanent</text>
+  <text x="28" y="64" class="subtitle">État 2026-12-30 · ports sur 127.0.0.1 uniquement · Lab B (1 master + 2 workers) healthy et utilisé par le pipeline Mission 009 · API/dashboard/prévision à implémenter</text>
 
   <!-- Legend -->
-  <rect x="28" y="82" width="640" height="64" fill="#ffffff" stroke="#cbd5e1" rx="8"/>
-  <rect x="42" y="96" width="16" height="16" class="box"/>
-  <text x="66" y="109" class="legend-text">Composant projet nyc-mobility-* : image/conteneur en place et validé (2026-12-25)</text>
-  <rect x="42" y="118" width="16" height="16" class="box-planned"/>
-  <text x="66" y="131" class="legend-text">Prévu / non implémenté (API, dashboard) ou configuration de démonstration à créer</text>
+  <rect x="28" y="82" width="860" height="58" fill="#ffffff" stroke="#cbd5e1" rx="8"/>
+  <rect x="42" y="94" width="16" height="16" class="box"/>
+  <text x="66" y="106" class="legend-text">Composant validé et en place (images/volumes/conteneurs) — pipeline A–D exécuté en Mission 009</text>
+  <rect x="42" y="114" width="16" height="16" class="box-planned"/>
+  <text x="66" y="126" class="legend-text">Prévu / non implémenté (API FastAPI, dashboard, cache applicatif, prévision) ou à durcir en production</text>
 
-  <!-- Network zone -->
-  <rect class="zone" x="28" y="166" width="1084" height="500"/>
-  <text x="46" y="192" class="zone-title">Réseau Docker bridge dédié — nyc-mob-net (en place, DNS Docker vérifié)</text>
+  <!-- Dev stack zone -->
+  <rect class="zone" x="28" y="158" width="1124" height="276"/>
+  <text x="46" y="184" class="zone-title">Profil développement — docker-compose.dev.yml (mono-nœud, validé le 2026-12-25 par 10 tests réels ; arrêté si non utilisé)</text>
 
-  <!-- Hadoop service -->
-  <rect class="box" x="56" y="216" width="340" height="212"/>
-  <text x="72" y="242" class="box-title">Service nyc-mobility-hadoop — image nyc-mobility-hadoop:3.5.0</text>
-  <text x="72" y="262" class="box-text">Hadoop 3.5.0 · JDK 17 · jar Streaming 3.5.0 présent</text>
-  <text x="72" y="282" class="box-text">HDFS NameNode + DataNode · YARN RM/NodeManager</text>
-  <text x="72" y="302" class="box-text">fs.defaultFS = hdfs://localhost:9000</text>
-  <text x="72" y="322" class="box-text">dfs.replication = 1 · dfs.blocksize = 128 MiB</text>
-  <text x="72" y="342" class="box-small">Pseudo-distribué mono-conteneur (1 DataNode, 1 NodeManager)</text>
-  <text x="72" y="358" class="box-small">Entrypoint : sshd, garde NameNode (ALLOW_NAMENODE_FORMAT=1), HDFS/YARN, trap SIGTERM</text>
-  <text x="72" y="374" class="box-small">Ports UI : 9870, 9864, 8088, 8042 publiés sur 127.0.0.1</text>
-  <text x="72" y="392" class="box-text">Job pilote : WordCount Java (nyc-mobility-wordcount.jar)</text>
-  <text x="72" y="408" class="box-small">Validation Java/YARN/HDFS · non compilé/exécuté</text>
-  <text x="72" y="422" class="box-small">Healthcheck : JMX NameNode + REST YARN (~0,2 s, 10 s timeout)</text>
+  <rect class="box" x="50" y="202" width="340" height="170"/>
+  <text x="66" y="228" class="box-title">nyc-mobility-hadoop — nyc-mobility-hadoop:3.5.0</text>
+  <text x="66" y="248" class="box-text">Hadoop 3.5.0 · JDK 17 · HDFS NameNode + DataNode · YARN RM/NM</text>
+  <text x="66" y="266" class="box-text">fs.defaultFS = hdfs://localhost:9000 · RF=1 · bloc 128 MiB</text>
+  <text x="66" y="284" class="box-small">Ports : 9870, 9864, 8088, 8042 sur 127.0.0.1</text>
+  <text x="66" y="302" class="box-small">Volumes : hadoop_namenode, datanode, yarn_local, logs, yarn_log</text>
+  <text x="66" y="320" class="box-small">Healthcheck JMX NameNode + REST YARN · entrypoint trap SIGTERM</text>
+  <text x="66" y="338" class="box-small">Dockerfile : curl/jq installés explicitement (M010) ; image non reconstruite</text>
+  <text x="66" y="356" class="box-small">Garde ALLOW_NAMENODE_FORMAT · NameNode jamais reformaté</text>
 
-  <!-- volumes HDFS -->
-  <rect class="volume" x="56" y="452" width="340" height="86"/>
-  <text x="72" y="476" class="box-title">Volumes persistants HDFS/YARN (en place, vérifiés 2026-12-25)</text>
-  <text x="72" y="496" class="box-text">hadoop_namenode → /home/ubuntu/.data/hadoop/namenode</text>
-  <text x="72" y="514" class="box-text">hadoop_datanode → /home/ubuntu/.data/hadoop/datanode</text>
-  <text x="72" y="530" class="box-small">+ hadoop_yarn_local, hadoop_logs, hadoop_yarn_log ; NameNode non reformaté</text>
-  <path class="line" d="M226,428 L226,448"/>
+  <rect class="box" x="420" y="202" width="320" height="170"/>
+  <text x="436" y="228" class="box-title">nyc-mobility-mongodb — nyc-mobility-mongodb:8.0</text>
+  <text x="436" y="248" class="box-text">MongoDB 8.0 · port 27017 sur 127.0.0.1</text>
+  <text x="436" y="266" class="box-text">Base nyc_mobility : source de vérité de service</text>
+  <text x="436" y="284" class="box-small">Volume mongo_data → /data/db</text>
+  <text x="436" y="302" class="box-small">Healthcheck mongosh ping</text>
+  <text x="436" y="320" class="box-small">Collections : pipeline_runs, zones, demand_hourly_zone,</text>
+  <text x="436" y="336" class="box-small">performance_hourly_zone, od_flows</text>
+  <text x="436" y="354" class="box-small">forecast_hourly_zone différée (D-11)</text>
 
-  <!-- MongoDB -->
-  <rect class="box" x="446" y="216" width="300" height="212"/>
-  <text x="462" y="242" class="box-title">Service nyc-mobility-mongodb — image nyc-mobility-mongodb:8.0</text>
-  <text x="462" y="262" class="box-text">MongoDB 8.0.38 (base locale mongo:8.0)</text>
-  <text x="462" y="282" class="box-text">Agrégats analytiques versionnés</text>
-  <text x="462" y="302" class="box-text">Port 27017 publié sur 127.0.0.1 uniquement</text>
-  <text x="462" y="322" class="box-text">Pas d'exposition publique</text>
-  <text x="462" y="344" class="box-small">Données : /data/db</text>
-  <text x="462" y="364" class="box-small">Healthcheck : mongosh ping (vérifié 2026-12-25)</text>
-  <text x="462" y="384" class="box-small">Collections : pipeline_runs, zones, demand_hourly_zone,</text>
-  <text x="462" y="400" class="box-small">performance_hourly_zone, od_flows, forecast_hourly_zone</text>
+  <rect class="box-planned" x="770" y="202" width="356" height="170"/>
+  <text x="786" y="228" class="box-title">nyc-mobility-redis — redis:8.8 (démo obligatoire)</text>
+  <text x="786" y="248" class="box-text">Cache-aside dérivé, volatile, sans AOF/RDB</text>
+  <text x="786" y="266" class="box-small">Port 6379 sur 127.0.0.1 · volume redis_data non monté</text>
+  <text x="786" y="284" class="box-small">D-10 décidée : TTL initial 300 s, clés versionnées</text>
+  <text x="786" y="302" class="box-small">(dataset_version, run_id actif, endpoint, paramètres)</text>
+  <text x="786" y="320" class="box-small">Fallback MongoDB si Redis indisponible</text>
+  <text x="786" y="338" class="box-small">Code applicatif, fallback et benchmark à implémenter</text>
+  <text x="786" y="356" class="box-small">Redis n'est jamais source de vérité ni critique</text>
 
-  <rect class="volume" x="446" y="452" width="300" height="86"/>
-  <text x="462" y="476" class="box-title">Volume persistant MongoDB</text>
-  <text x="462" y="496" class="box-text">mongo_data → /data/db</text>
-  <text x="462" y="514" class="box-small">volume nommé, persistance vérifiée (2026-12-23 et 2026-12-25)</text>
-  <path class="line" d="M596,428 L596,448"/>
+  <!-- Lab B zone -->
+  <rect class="box-ever" x="28" y="456" width="1124" height="264"/>
+  <text x="46" y="482" class="zone-title" fill="#312e81">Lab B permanent — docker-compose.lab-multinode.yml (image nyc-mobility-hadoop-lab:3.5.0, 10 volumes lab_*, healthy)</text>
 
-  <!-- Python client -->
-  <rect class="box" x="790" y="216" width="294" height="120"/>
-  <text x="806" y="242" class="box-title">Outillage Python — python:3.14-slim</text>
-  <text x="806" y="262" class="box-text">Ingestion, qualité, conversion (12 fichiers 2025)</text>
-  <text x="806" y="282" class="box-text">Parquet → échange texte (pyarrow à installer)</text>
-  <text x="806" y="302" class="box-text">Écrit dans HDFS et publie vers MongoDB</text>
-  <text x="806" y="322" class="box-small">Image Python seule : dépendances projet non vérifiées</text>
+  <rect class="box" x="50" y="500" width="330" height="196"/>
+  <text x="66" y="526" class="box-title">nyc-mobility-lab-master</text>
+  <text x="66" y="548" class="box-text">NameNode + ResourceManager</text>
+  <text x="66" y="566" class="box-small">WebHDFS/UI : 127.0.0.1:19870 → 9870</text>
+  <text x="66" y="584" class="box-small">YARN : 127.0.0.1:18088 → 8088</text>
+  <text x="66" y="602" class="box-small">Volumes : lab_namenode, lab_logs_master</text>
+  <text x="66" y="620" class="box-small">Healthcheck NameNode active + FSState Operational + YARN STARTED</text>
+  <text x="66" y="638" class="box-small">Métadonnées HDFS : raw, reference, staging, clean, quarantine, aggregates</text>
+  <text x="66" y="656" class="box-small">ClusterID conservé · aucun formatage depuis l'origine</text>
+  <text x="66" y="674" class="box-small">Ports loopback uniquement · aucune exposition publique</text>
 
-  <!-- Redis required for demonstration -->
-  <rect class="box-planned" x="790" y="356" width="294" height="116"/>
-  <text x="806" y="382" class="box-title">Service nyc-mobility-redis — démo obligatoire</text>
-  <text x="806" y="402" class="box-text">Redis 8.8 (nyc-mobility-redis, cache volatile sans persistance)</text>
-  <text x="806" y="422" class="box-text">Cache-aside, TTL/invalidation : D-10 ouverts (API à implémenter)</text>
-  <text x="806" y="442" class="box-small">Jamais source de vérité ni critique pour la disponibilité</text>
-  <text x="806" y="458" class="box-small">Fallback MongoDB obligatoire ; redis_data conservé non monté</text>
+  <rect class="box" x="410" y="500" width="330" height="196"/>
+  <text x="426" y="526" class="box-title">nyc-mobility-lab-worker1</text>
+  <text x="426" y="548" class="box-text">DataNode + NodeManager</text>
+  <text x="426" y="566" class="box-small">UI : 127.0.0.1:19864 (DN) · 127.0.0.1:18042 (NM)</text>
+  <text x="426" y="584" class="box-small">Volumes : datanode, yarn_local, yarn_log, logs</text>
+  <text x="426" y="602" class="box-small">Healthcheck jq : DataNode RUNNING + nodeHealthy=true</text>
+  <text x="426" y="620" class="box-small">RF=2 logique (2 DataNodes sur hôte unique)</text>
+  <text x="426" y="638" class="box-small">Blocs profil A 128 MiB / profil B 1 MiB par surcharge explicite</text>
+  <text x="426" y="656" class="box-small">Exécute maps/reduces Job A/Job B et WordCount</text>
+  <text x="426" y="674" class="box-small">Volume lab_worker1_datanode</text>
 
-  <!-- API + dashboard planned below network? place inside -->
-  <rect class="box-planned" x="446" y="566" width="638" height="80"/>
-  <text x="462" y="592" class="box-title">Services prévus — nyc-mobility-api et dashboard web</text>
-  <text x="462" y="612" class="box-text">API cible nyc-mobility-api:dev : validation, lecture MongoDB, cache Redis (démo), métadonnées — D-09</text>
-  <text x="462" y="632" class="box-small">Dashboard : consommation exclusive de l'API, framework ouvert (D-09, apprentissage frontend)</text>
+  <rect class="box" x="770" y="500" width="356" height="196"/>
+  <text x="786" y="526" class="box-title">nyc-mobility-lab-worker2</text>
+  <text x="786" y="548" class="box-text">DataNode + NodeManager</text>
+  <text x="786" y="566" class="box-small">UI : 127.0.0.1:19865 (DN) · 127.0.0.1:18043 (NM)</text>
+  <text x="786" y="584" class="box-small">Volumes : datanode, yarn_local, yarn_log, logs</text>
+  <text x="786" y="602" class="box-small">Healthcheck jq : DataNode RUNNING + nodeHealthy=true</text>
+  <text x="786" y="620" class="box-small">2 DataNodes LIVE · 2 NodeManagers RUNNING (M008/M009)</text>
+  <text x="786" y="638" class="box-small">Mission 009 : staging 1,06 GB · clean 1,51 GB · aggregates 1,86 GB</text>
+  <text x="786" y="656" class="box-small">Pipeline A–D exécuté sur 48 722 602 lignes lues</text>
+  <text x="786" y="674" class="box-small">MongoDB nyc_mobility publiée depuis ce cluster</text>
 
-  <!-- connections -->
-  <path class="line" d="M396,322 L440,322"/>
-  <path class="line" d="M746,322 C770,322 772,300 786,300"/>
-  <path class="line" d="M790,420 C760,480 760,520 722,562"/>
-  <path class="line" d="M446,400 C420,480 600,520 600,562"/>
+  <!-- Future services -->
+  <rect class="box-planned" x="28" y="742" width="1124" height="98"/>
+  <text x="46" y="768" class="box-title">À implémenter (Mission 011+) — API, dashboard, cache applicatif, prévision</text>
+  <text x="46" y="790" class="box-text">API FastAPI (D-09) : validation, lecture MongoDB, cache-aside Redis TTL 300 s avec fallback MongoDB (D-10), variation période précédente / seuil 20 (D-12), local sans auth sur 127.0.0.1 (D-15).</text>
+  <text x="46" y="810" class="box-small">Dashboard React/TypeScript/Recharts (D-09) : consommation exclusive de l'API, avertissement demande observée. Prévision 24 h par zone (D-11) : baselines naïve t-24 h et saisonnière t-168 h, évaluation chronologique, collection forecast_hourly_zone.</text>
+  <text x="46" y="830" class="box-small">Aucun endpoint de lancement arbitraire de jobs Hadoop ; MongoDB et Redis non exposés publiquement ; secrets hors Git.</text>
 
-  <text x="402" y="314" class="box-small">publication</text>
-  <text x="730" y="290" class="box-small">HDFS</text>
-
-  <!-- Bottom notes -->
-  <rect class="box-planned" x="28" y="690" width="1084" height="92"/>
-  <text x="46" y="716" class="box-title">Validé le 2026-12-25 (Mission 001, 10 tests réels) et reste à faire</text>
-  <text x="46" y="738" class="box-text">Fait : stack stabilisée (entrypoint SIGTERM, garde NameNode, restart, limites mémoire), 3 services sains, HDFS/YARN + job d'exemple wordcount SUCCEEDED, MongoDB, Redis volatile, DNS/TCP inter-conteneurs, persistance HDFS/MongoDB.</text>
-  <text x="46" y="758" class="box-text">Reste : charger les données 2025 dans HDFS, compiler/exécuter WordCount Java (T019a), mesurer les couches dérivées (D-04), créer API/dashboard (D-09), fallback applicatif Redis (D-10).</text>
-  <text x="46" y="776" class="note">Mono-nœud RF=1 : aucune tolérance aux pannes multi-nœuds ne peut être revendiquée. Données 2025 pas encore chargées dans HDFS ; WordCount non exécuté.</text>
+  <!-- Footer note -->
+  <text x="28" y="870" class="note">Limites connues : Lab B = un seul hôte physique et un disque (RF=2 logique, pas de HA physique) · images aux tags mutables (S-08, épingler par digest avant production) · l'image hadoop embarque snappy-java 1.1.10.4 (CVE runtime documentée, snapshot TLC considéré de confiance).</text>
+  <text x="28" y="892" class="box-small">Références : docs/12-docker-environment.md · docs/15-lab-b-reference-and-experimentation.md · docs/reviews/mission009-production-pipeline-report.md · docs/reviews/mission010-global-audit-report.md · tests d'intégration HDFS (tests/integration/).</text>
 </svg>

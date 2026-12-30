@@ -176,8 +176,14 @@ public class JobB implements Tool {
             if (tripCount <= 0) {
                 return;
             }
+            outputs.write(OUT_OD, NullWritable.get(),
+                    new Text(odJson(runId, datasetVersion, key, tripCount)), OD_BASE);
+            context.getCounter(GROUP, "KEYS_REDUCED").increment(1);
+        }
+
+        static String odJson(String runId, String datasetVersion, DayOdKey key, long tripCount) {
             String periodStart = JsonUtil.isoFromNaiveMicros(key.getDayStartMicros());
-            String json = "{\"dataset_version\":" + JsonUtil.quote(datasetVersion)
+            return "{\"dataset_version\":" + JsonUtil.quote(datasetVersion)
                     + ",\"run_id\":" + JsonUtil.quote(runId)
                     + ",\"period_start\":" + JsonUtil.quote(periodStart)
                     + ",\"period_grain\":" + JsonUtil.quote(PERIOD_GRAIN)
@@ -185,8 +191,6 @@ public class JobB implements Tool {
                     + ",\"pickup_location_id\":" + key.getPickupLocationId()
                     + ",\"dropoff_location_id\":" + key.getDropoffLocationId()
                     + ",\"trip_count\":" + tripCount + "}";
-            outputs.write(OUT_OD, NullWritable.get(), new Text(json), OD_BASE);
-            context.getCounter(GROUP, "KEYS_REDUCED").increment(1);
         }
 
         @Override

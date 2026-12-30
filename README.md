@@ -104,7 +104,7 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 - **Job pilote WordCount Java (T019a)** compilé et exécuté sur YARN/HDFS (`SUCCEEDED`, sortie conforme) ;
 - **Socle de préparation/qualité par lots B (Mission 005)** : harmonisation variante C → `canonical_v1` (20 champs + 5 de provenance = 25 colonnes), profilage par lots, lecture/écriture bornée, mécanique de partition/réconciliation, CLI d'échantillon borné, 5 répertoires HDFS dérivés créés et vides, fixtures ; échantillon HDFS borné 100 000 lignes (2 lots, `raw == staged`, pic RSS 144,07 MiB) ; complété en Mission 009 par les règles de production ;
 - **Lab B permanent double profil HDFS (Mission 008-B, 2026-12-29)** : cluster multi-conteneurs 1 master + 2 workers (10 volumes `lab_*`, volumes et identité NameNode conservés), **profil A métier par défaut 128 MiB + RF=2** et **profil B expérimental 1 MiB par surcharge explicite par fichier + RF=2** ; validations réelles HDFS/YARN (2 DataNodes LIVE, 2 NodeManagers RUNNING, `fsck` HEALTHY), WordCount Java réussi sur les deux profils, redémarrage contrôlé sans suppression de volumes (SHA-256 et `VERSION` identiques, 27 fichiers/32 blocs, aucun OOM). Référence `docs/15-lab-b-reference-and-experimentation.md`, rapport `docs/reviews/mission008b-lab-b-permanent-dual-profile-report.md`, preuves `reports/evidence/mission008b-lab-b-validation.txt` ; limites : hôte physique unique, RF=2 logique, pas de HA ni de tolérance aux pannes physique ; 12 fichiers/15 blocs historiques 1 MiB conservés tels quels ;
-- **Pipeline de production Yellow Taxi 2025 (Mission 009, 2026-12-29)** : préparation B de production par lots (staging 48 722 602 lignes, clean 48 720 153 valides, quarantine 2 449 rejetés, 13 710 295 lignes valides flaggées ; 813,1 s ; pic RSS 247,6 MiB) ; Job A Demande+Performance (`application_1798566101940_0001`, 496,0 s, 1 430 167 clés) et Job B OD (`application_1798566101940_0002`, 342,4 s, 4 349 888 clés) Java MapReduce natif Parquet réconciliés (`sum=48 720 153`), validation en flux + contrôle indépendant Python/PyArrow sur 2025-01 ; première publication MongoDB validée/idempotente dans `nyc_mobility` ; rapport `docs/reviews/mission009-production-pipeline-report.md`, preuves `reports/evidence/mission009_*` ; **80 tests unitaires** (`80 passed`) après audit Mission 010 ;
+- **Pipeline de production Yellow Taxi 2025 (Mission 009, 2026-12-29)** : préparation B de production par lots (staging 48 722 602 lignes, clean 48 720 153 valides, quarantine 2 449 rejetés, 13 710 295 lignes valides flaggées ; 813,1 s ; pic RSS 247,6 MiB) ; Job A Demande+Performance (`application_1798566101940_0001`, 496,0 s, 1 430 167 clés) et Job B OD (`application_1798566101940_0002`, 342,4 s, 4 349 888 clés) Java MapReduce natif Parquet réconciliés (`sum=48 720 153`), validation en flux + contrôle indépendant Python/PyArrow sur 2025-01 ; première publication MongoDB validée/idempotente dans `nyc_mobility` ; rapport `docs/reviews/mission009-production-pipeline-report.md`, preuves `reports/evidence/mission009_*` ; **87 tests unitaires Python** (`87 passed`), **37 tests JUnit Java** (`35` analytics, `2` WordCount) et **5 tests d'intégration HDFS** exécutés contre le Lab B après audit Mission 010 (compléments post-audit du 2026-12-30 : détection des doublons inter-partitions, parsing `hdfs dfs -df` robuste, scans CVE, upgrades de dépendances, diagrammes/PDF régénérés) ;
 - **Décisions D-01 à D-16 closes définitivement (Mission 010, 2026-12-30)** : clôture technique sans validation externe (D-03/D-13, T008 close), registre `docs/10-open-decisions-and-risks.md`, ADR, specs et contrats alignés ;
 - Étude comparative et PoC de lecture Parquet sur YARN/Hadoop 3.5.0 (fixture 120 lignes + échantillon réel limité 100 000 lignes ; conversion Option B mesurée localement) ;
 - HDFS, YARN, MongoDB et Redis fonctionnels ;
@@ -143,9 +143,9 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 
 - Docker avec Docker Compose
 - Git
-- Python 3.12 (`pyproject.toml`, `.python-version`) pour le pipeline Python et le profilage (dépendances épinglées : `numpy==2.5.5`, `pyarrow==17.0.0`, `pymongo==4.10.1`, `redis==5.2.1`, dev `pytest==8.3.4`)
+- Python 3.12 (`pyproject.toml`, `.python-version`) pour le pipeline Python et le profilage (dépendances épinglées : `numpy==2.5.5`, `pyarrow==23.0.1`, `pymongo==4.18.3`, `redis==5.2.1`, dev `pytest==9.0.3` ; extra profil `duckdb==2.0.1`)
 - `uv` recommandé pour créer `.venv` et installer les dépendances épinglées (`uv pip install --python .venv/bin/python -e ".[dev]"`)
-- JDK 17 pour les futurs travaux Java/Hadoop
+- JDK 17 + Maven 3.9 pour compiler les modules Java (`jobs/analytics-mapreduce`, `poc/parquet-hadoop`, `poc/wordcount`) et exécuter les tests JUnit + les jars shaded (`mvn -B verify`) — nécessaire pour reconstruire les jars après modification du code Java
 
 ### 1. Cloner le dépôt
 
@@ -215,15 +215,15 @@ L'exécution 2025 de référence est documentée dans [reports/data-profile-2026
 Préflight sans écriture HDFS, puis ingestion réelle (12 Parquet + lookup) et vérification indépendante :
 
 ```bash
-uv run --with pyarrow==17.0.0 --python 3.12 \
+uv run --with pyarrow==23.0.1 --python 3.12 \
   python -m src.ingestion.ingest_hdfs --preflight-only
 
-uv run --with pyarrow==17.0.0 --python 3.12 \
+uv run --with pyarrow==23.0.1 --python 3.12 \
   python -m src.ingestion.ingest_hdfs \
   --data-dir data/raw/yellow_taxi \
   --lookup data/reference/taxi_zone_lookup.csv
 
-uv run --with pyarrow==17.0.0 --python 3.12 \
+uv run --with pyarrow==23.0.1 --python 3.12 \
   python -m src.ingestion.verify_hdfs
 ```
 
@@ -249,13 +249,25 @@ Sortie attendue : `hadoop 4`, `hdfs 2`, `java 1`, `mapreduce 2`, `mobility 1`, `
 
 ### 7. Socle B — tests et échantillons bornés (Mission 005)
 
-Configuration Python 3.12 et dépendances épinglées (`numpy==2.5.5`, `pyarrow==17.0.0`, `pymongo==4.10.1`, `redis==5.2.1`, dev `pytest==8.3.4`) :
+Configuration Python 3.12 et dépendances épinglées (`numpy==2.5.5`, `pyarrow==23.0.1`, `pymongo==4.18.3`, `redis==5.2.1`, dev `pytest==9.0.3`) :
 
 ```bash
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/python -m pytest -q
+
+# Tests JUnit Java (JDK 17 + Maven 3.9)
+for d in jobs/analytics-mapreduce poc/parquet-hadoop poc/wordcount; do
+  (cd "$d" && mvn -B verify)
+done
+
+# Tests d'intégration HDFS contre le Lab B (opt-in, ~4 min)
+NYC_RUN_INTEGRATION=1 NYC_HDFS_CONTAINER=nyc-mobility-lab-master \
+NYC_WEBHDFS_URL=http://127.0.0.1:19870/webhdfs/v1 \
+.venv/bin/python -m pytest tests/integration -q -m integration
 ```
+
+Résultats observés le 2026-12-30 : **87 tests unitaires Python passed**, **37 tests JUnit Java** (35 analytics + 2 WordCount, via `mise exec java@temurin-17 maven@3.9 -- mvn -B verify`), **5 tests d'intégration HDFS passed** contre le Lab B réel. Détails et limites : [tests/README.md](tests/README.md).
 
 Échantillon borné depuis HDFS (téléchargement d'un fichier Parquet, lecture plafonnée par `--max-rows` obligatoire, sortie locale optionnelle, aucune écriture HDFS) :
 
@@ -282,7 +294,7 @@ Les règles qualité de production D-05/D-06/D-14 sont implémentées dans `src/
 ├── poc/                        # PoC et jobs pilotes (parquet-hadoop/, wordcount/)
 ├── scripts/                    # Profilage et outils reproductibles
 ├── src/                        # Code applicatif (ingestion, qualité, orchestration/validation/publication analytique)
-├── tests/                      # Fixtures et 80 tests unitaires (qualité, validation analytique, publication MongoDB, chemins HDFS)
+├── tests/                      # Fixtures, 87 tests unitaires, tests d'intégration HDFS (opt-in) et JUnit Java
 ├── docs/
 │   ├── adr/                    # Décisions d'architecture
 │   └── reviews/                # Audits et revues documentaires
@@ -298,7 +310,7 @@ Les règles qualité de production D-05/D-06/D-14 sont implémentées dans `src/
 | Domaine | Technologies |
 |---|---|
 | Stockage distribué | Apache Hadoop HDFS |
-| Calcul distribué | Hadoop MapReduce, Hadoop Streaming |
+| Calcul distribué | Hadoop MapReduce Java natif Parquet (Job A/Job B) ; Hadoop Streaming étudié en repli historique |
 | Base analytique | MongoDB 8.0 |
 | Cache | Redis 8.8, cache volatile |
 | Analyse locale | Python, DuckDB, PyArrow |
@@ -312,7 +324,7 @@ Les règles qualité de production D-05/D-06/D-14 sont implémentées dans `src/
 
 Les règles de validation sont documentées dans [docs/09-testing-and-validation-criteria.md](docs/09-testing-and-validation-criteria.md).
 
-À chaque pull request et à chaque mise à jour de `main`, GitHub Actions vérifie la compilation Python, la cohérence des dépendances, les tests `pytest`, la syntaxe Bash des entrypoints, la présence des liens locaux du README, la validité des configurations Docker Compose (dev et Lab B) et le cycle Maven `verify` des modules Java (`jobs/analytics-mapreduce`, `poc/parquet-hadoop`, `poc/wordcount`). Ces contrôles ne téléchargent pas les fichiers TLC et ne démarrent pas la stack. Après la Mission 010, **80 tests unitaires** (`pytest`) couvrent le socle B, les règles qualité de production, la validation/réconciliation analytique (dont garde anti-NaN et comptage OD non partitionné), la publication MongoDB, la rédaction des URI dans les manifestes et la validation des identifiants/chemins HDFS ; les tests d'intégration HDFS, JUnit et contrat C restent à ajouter.
+À chaque pull request et à chaque mise à jour de `main`, GitHub Actions vérifie la compilation Python, la cohérence des dépendances, les tests `pytest`, la syntaxe Bash des entrypoints, la présence des liens locaux du README, la validité des configurations Docker Compose (dev et Lab B) et le cycle Maven `verify` des modules Java (`jobs/analytics-mapreduce`, `poc/parquet-hadoop`, `poc/wordcount`). Ces contrôles ne téléchargent pas les fichiers TLC et ne démarrent pas la stack et n'exécutent pas les tests d'intégration HDFS (opt-in, nécessitent le Lab B). Après les compléments post-audit (2026-12-30), **87 tests unitaires Python** (`pytest`) couvrent le socle B, les règles qualité de production, la validation/réconciliation analytique (dont garde anti-NaN, comptage OD non partitionné et détection des clés dupliquées inter-partitions), la publication MongoDB, la rédaction des URI dans les manifestes et la validation/parsing des chemins HDFS ; **37 tests JUnit Java** couvrent mappers/combiners/clés/JSON/WordCount et **5 tests d'intégration HDFS** ont été exécutés avec succès contre le Lab B réel. Restent absents : tests d'intégration MongoDB/Redis/API automatisés, tests de contrat C complets et tests d'orchestration YARN/WebHDFS. Dernier run GitHub Actions observé : `success` sur `main` au commit `0a9b122` (avant les compléments post-audit non encore poussés) ; les compléments sont validés localement.
 
 Les contrôles prévus couvrent notamment :
 
@@ -374,7 +386,7 @@ Les ADR permettent de distinguer les décisions retenues de leurs conditions ré
 | [ADR-008](docs/adr/ADR-008-forecasting-scope.md) | Périmètre de la prévision | Acceptée (D-11 ; évaluation à faire) |
 | [ADR-009](docs/adr/ADR-009-execution-environment-and-orchestration.md) | Docker comme environnement de développement | Acceptée (D-02/D-04/D-09/D-15) |
 
-Les décisions D-01 à D-16 sont closes définitivement (Mission 010, 2026-12-30) ; la Mission 009 a implémenté et exécuté B de production, C, D et E, avec réexécution idempotente vérifiée et `explain("executionStats")` sur 8 requêtes représentatives (toutes IXSCAN). Les conditions résiduelles sont uniquement des travaux d'implémentation/mesure : revalidation de `explain` D-08 sur requêtes API réelles, benchmark Redis D-10 avec l'API réelle, évaluation des baselines D-11, application de D-12/D-15 dans API/dashboard, prévision, tests d'intégration/JUnit. La politique RF de D-04 est documentée en Mission 008-B (`docs/15` : RF=1 stack dev mono-nœud ; RF=2 Lab B ; profil A 128 MiB par défaut, profil B 1 MiB ciblé).
+Les décisions D-01 à D-16 sont closes définitivement (Mission 010, 2026-12-30) ; la Mission 009 a implémenté et exécuté B de production, C, D et E, avec réexécution idempotente vérifiée et `explain("executionStats")` sur 8 requêtes représentatives (toutes IXSCAN). Les conditions résiduelles sont uniquement des travaux d'implémentation/mesure : revalidation de `explain` D-08 sur requêtes API réelles, benchmark Redis D-10 avec l'API réelle, évaluation des baselines D-11, application de D-12/D-15 dans API/dashboard, prévision, tests d'intégration MongoDB/Redis/API et tests d'orchestration (les tests JUnit et d'intégration HDFS sont faits). La politique RF de D-04 est documentée en Mission 008-B (`docs/15` : RF=1 stack dev mono-nœud ; RF=2 Lab B ; profil A 128 MiB par défaut, profil B 1 MiB ciblé).
 
 ---
 
@@ -388,7 +400,7 @@ Les décisions D-01 à D-16 sont closes définitivement (Mission 010, 2026-12-30
 - la stack Docker de développement est mono-nœud ; le **Lab B permanent** (1 master + 2 workers conteneurisés, RF=2) reste sur **un seul hôte physique** (4 vCPU, 15,5 GiB, un disque) : la répartition des blocs/tâches est logique, sans tolérance aux pannes physique ni HA ; le profil B 1 MiB est réservé aux corpus synthétiques ciblés ; les 48,7 M de lignes TLC ont été traités sur le Lab B en profil A (128 MiB/RF=2, Mission 009) ;
 - Redis est un cache volatile : ses données sont perdues au redémarrage ;
 - les indicateurs décrivent des trajets enregistrés, pas une demande totale ;
-- les décisions D-01 à D-16 sont closes définitivement ; seules les fonctionnalités non encore implémentées (API, cache applicatif, prévision, dashboard) et les validations d'intégration restent à réaliser.
+- les décisions D-01 à D-16 sont closes définitivement ; seules les fonctionnalités non encore implémentées (API, cache applicatif, prévision, dashboard) et les validations d'intégration restantes (MongoDB/Redis/API/orchestration) restent à réaliser.
 
 ---
 

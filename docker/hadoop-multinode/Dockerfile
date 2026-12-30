@@ -2,7 +2,10 @@ FROM apache/hadoop:3.5.0
 
 USER root
 
-RUN mkdir -p /home/ubuntu/.data/hadoop/tmp \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl jq \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /home/ubuntu/.data/hadoop/tmp \
              /home/ubuntu/.data/hadoop/namenode \
              /home/ubuntu/.data/hadoop/datanode \
              /home/ubuntu/.data/hadoop/yarn/local \

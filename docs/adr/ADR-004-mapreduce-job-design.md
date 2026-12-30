@@ -68,4 +68,4 @@ Le porteur a acté le 2026-12-22 deux éléments : le périmètre de travail est
 
 ## Questions ouvertes
 
-**Aucune décision ouverte D-03/D-07/D-13** (closes le 2026-12-29, D-03/D-13 confirmées définitivement le 2026-12-30, Mission 010). Dimensionnement mesuré et exécuté (12 maps / 2 reduces par job, Mission 009), `median_duration_min=null` publié et validé, réconciliation `sum=48 720 153`. Conditions d'implémentation résiduelles : tests JUnit Java dédiés (T035 partielle) et tests d'intégration automatisés ; aucune condition académique bloquante.
+**Aucune décision ouverte D-03/D-07/D-13** (closes le 2026-12-29, D-03/D-13 confirmées définitivement le 2026-12-30, Mission 010). Dimensionnement mesuré et exécuté (12 maps / 2 reduces par job, Mission 009), `median_duration_min=null` publié et validé, réconciliation `sum=48 720 153`. Tests JUnit Java dédiés (37 tests, dont 35 pour Job A/Job B) et tests d'intégration HDFS (5 tests opt-in contre le Lab B) ajoutés le 2026-12-30 (compléments post-audit) ; restent les tests d'intégration MongoDB/Redis/API et d'orchestration YARN/WebHDFS ; aucune condition académique bloquante.

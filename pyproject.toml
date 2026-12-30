@@ -5,14 +5,14 @@ description = "Pipeline analytique NYC Yellow Taxi 2025 — ingestion HDFS, pré
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy==2.5.5",
-    "pyarrow==17.0.0",
-    "pymongo==4.10.1",
+    "pyarrow==23.0.1",
+    "pymongo==4.18.3",
     "redis==5.2.1",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest==8.3.4",
+    "pytest==9.0.3",
 ]
 profile = [
     "duckdb==2.0.1",
@@ -22,3 +22,6 @@ profile = [
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+markers = [
+    "integration: tests d'intégration nécessitant le Lab B (HDFS/MongoDB) et NYC_RUN_INTEGRATION=1",
+]

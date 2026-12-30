@@ -3,8 +3,8 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "NYC Urban Mobility Intelligence — architecture logique cible (périmètre 2025)",
-    "subtitle": "Proposition non implémentée : 12 fichiers 2025, HDFS, Hadoop Streaming, WordCount Java, MongoDB et Redis",
-    "output": ".archify/architecture-system-20261215-185313/architecture.html",
+    "subtitle": "Pipeline A–D exécuté (Mission 009) : 12 fichiers 2025, HDFS, Java MapReduce natif Parquet, MongoDB, Redis ; API/dashboard/prévision à implémenter",
+    "output": ".archify/refresh-20261230/architecture.html",
     "quality_profile": "showcase",
     "locale": "fr",
     "translations": {
@@ -550,22 +550,22 @@
       "id": "hdfs_staging",
       "type": "database",
       "label": "HDFS — couches de travail",
-      "sublabel": "raw · reference · staging · clean · quarantine · features",
+      "sublabel": "raw · staging · clean · quarantine",
       "tag": "originaux immuables"
     },
     {
       "id": "streaming",
       "type": "backend",
-      "label": "Hadoop Streaming",
-      "sublabel": "jobs MapReduce / Streaming",
-      "tag": "D-03 ouverte"
+      "label": "Java MapReduce natif Parquet",
+      "sublabel": "Job A + Job B (Parquet)",
+      "tag": "D-03/D-13 closes · exécuté M009"
     },
     {
       "id": "wordcount",
       "type": "backend",
       "label": "WordCount Java (pilote)",
       "sublabel": "validation Java/YARN/HDFS",
-      "tag": "hors agrégats · non exécuté"
+      "tag": "hors agrégats · exécuté M004"
     },
     {
       "id": "hdfs_aggregates",
@@ -578,8 +578,8 @@
       "id": "forecast",
       "type": "backend",
       "label": "Prévision",
-      "sublabel": "baseline → modèle candidat",
-      "tag": "split chronologique"
+      "sublabel": "baselines → modèle",
+      "tag": "D-11 décidée · à implémenter"
     },
     {
       "id": "mongo",
@@ -593,26 +593,27 @@
       "type": "database",
       "label": "Redis",
       "sublabel": "cache-aside",
-      "tag": "TTL TBD (D-10)"
+      "tag": "TTL 300 s (D-10) · à implémenter"
     },
     {
       "id": "api",
       "type": "backend",
       "label": "API backend",
       "sublabel": "validation + agrégation",
-      "tag": "framework TBD (D-09)"
+      "tag": "FastAPI (D-09) · à implémenter"
     },
     {
       "id": "dashboard",
       "type": "frontend",
       "label": "Dashboard web",
-      "sublabel": "Overview · Demand · Performance · Forecast"
+      "sublabel": "Overview · Demand · Performance · Forecast",
+      "tag": "React/TS/Recharts (D-09) · à implémenter"
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "Périmètre plateforme (proposé)",
+      "label": "Plateforme",
       "wraps": [
         "ingestion",
         "hdfs_staging",
@@ -645,7 +646,7 @@
       "id": "hdfs-streaming",
       "from": "hdfs_staging",
       "to": "streaming",
-      "label": "clean/ + exchange"
+      "label": "clean/ Parquet (lecture directe)"
     },
     {
       "id": "hdfs-wordcount",
@@ -658,13 +659,13 @@
       "id": "streaming-aggregates",
       "from": "streaming",
       "to": "hdfs_aggregates",
-      "label": "agrégats par run"
+      "label": "agrégats JSONL par run"
     },
     {
       "id": "aggregates-mongo",
       "from": "hdfs_aggregates",
       "to": "mongo",
-      "label": "publication upsert"
+      "label": "publication upsert idempotente (M009)"
     },
     {
       "id": "aggregates-forecast",
@@ -676,7 +677,7 @@
       "id": "forecast-mongo",
       "from": "forecast",
       "to": "mongo",
-      "label": "prévisions versionnées"
+      "label": "forecast_hourly_zone (différée)"
     },
     {
       "id": "users-dashboard",
@@ -701,7 +702,7 @@
       "id": "api-redis",
       "from": "api",
       "to": "redis",
-      "label": "cache-aside GET/SET",
+      "label": "cache-aside GET/SET TTL 300 s",
       "variant": "dashed"
     }
   ],
@@ -712,28 +713,28 @@
       "items": [
         "Périmètre actif : 12 fichiers TLC 2025 (48,7 M de lignes, variante C) ; 2022–2024 différé.",
         "Les fichiers TLC sont stockés sans modification puis harmonisés vers un schéma canonique.",
-        "Hadoop Streaming produit les agrégats Demand, Performance et OD, réconciliés avec les entrées valides.",
-        "Job pilote WordCount Java (nyc-mobility-wordcount.jar, org.nycmobility.WordCount) : validation Java/YARN/HDFS, hors agrégats et hors MongoDB.",
-        "Les prévisions portent explicitement model_version, run_id et dataset_version."
+        "Java MapReduce natif Parquet (Option A, D-03/D-13) lit directement clean/ et produit Demand, Performance et OD, réconciliés avec les entrées valides (Mission 009 : sum=48 720 153).",
+        "Job pilote WordCount Java (nyc-mobility-wordcount.jar, org.nycmobility.WordCount) : validation Java/YARN/HDFS exécutée en Mission 004, hors agrégats et hors MongoDB.",
+        "Les prévisions porteront explicitement model_version, run_id et dataset_version (D-11, à implémenter)."
       ]
     },
     {
       "dot": "emerald",
       "title": "Lecture analytique",
       "items": [
-        "MongoDB est la source de vérité de service ; Redis est un cache dérivable avec fallback (obligatoire en démonstration via Docker, non critique pour la disponibilité).",
+        "MongoDB est la source de vérité de service ; Redis est un cache dérivable avec fallback, TTL initial 300 s (D-10), obligatoire en démonstration via Docker et non critique pour la disponibilité.",
         "Le dashboard passe uniquement par l'API et n'accède pas directement aux bases.",
         "Les volumes affichés représentent la demande observée, pas la demande non satisfaite."
       ]
     },
     {
       "dot": "amber",
-      "title": "Choix encore ouverts",
+      "title": "Décisions closes et reste à implémenter",
       "items": [
-        "Architecture des jobs Hadoop (sans nombre de mappers/reducers figé) : D-03 ouverte.",
-        "D-01 tranchée : 2025 uniquement (2022–2024 différé). D-02 Docker retenu ; déploiement/dimensionnement/validation d'exécution en attente.",
-        "Framework API/dashboard : D-09 ; TTL/invalidation/benchmark Redis : D-10 ; modèle de prévision : D-11.",
-        "Convention projet : images/conteneurs cibles nyc-mobility-* (non construits/tagués/testés)."
+        "D-01 à D-16 closes définitivement (Mission 010) ; D-03/D-13 : Option A Java natif Parquet, sans conversion texte de production.",
+        "Pipeline A–D exécuté en Mission 009 : 48 720 153 lignes valides, Job A/B 12 maps / 2 reduces, MongoDB 1 430 167 demand + 1 430 167 performance + 4 349 888 od_flows + 265 zones.",
+        "Restent à implémenter (Mission 011+) : API FastAPI D-09, dashboard React/TypeScript/Recharts D-09, cache Redis applicatif TTL 300 s D-10, prévision 24 h D-11 et collection forecast_hourly_zone.",
+        "Convention nyc-mobility-* : stack dev validée (2026-12-25) et Lab B permanent (2 DataNodes LIVE, RF=2 logique sur hôte unique)."
       ]
     }
   ]

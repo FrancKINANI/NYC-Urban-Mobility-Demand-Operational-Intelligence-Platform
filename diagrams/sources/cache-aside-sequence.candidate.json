@@ -4,7 +4,7 @@
   "meta": {
     "title": "Consultation analytique — cache-aside Redis",
     "subtitle": "Premier appel en miss, second appel servi par Redis dans le TTL",
-    "output": ".archify/sequence-cache-aside-20261215-185313/cache-sequence.html",
+    "output": ".archify/refresh-20261230/cache-aside-sequence.html",
     "quality_profile": "showcase",
     "locale": "fr",
     "translations": {
@@ -533,8 +533,8 @@
     {
       "id": "api",
       "type": "backend",
-      "label": "API backend",
-      "sublabel": "validation + agrégation"
+      "label": "API FastAPI (D-09)",
+      "sublabel": "validation + agrégation · à implémenter"
     },
     {
       "id": "redis",
@@ -704,9 +704,9 @@
       "dot": "emerald",
       "title": "Cache-aside",
       "items": [
-        "Les clés sont versionnées par dataset_version et normalisées avant construction.",
+        "Les clés sont versionnées par dataset_version, run_id actif, endpoint et paramètres normalisés (D-10).",
         "Un hit retourne la réponse avec meta.cached=true ; un miss lit MongoDB puis remplit le cache.",
-        "Redis est obligatoire en démonstration (via Docker), jamais la source de vérité ; TTL/invalidation à fixer après benchmark (D-10)."
+        "Redis est obligatoire en démonstration (via Docker), jamais la source de vérité ; TTL initial 300 s configurable (D-10), benchmark différé avec l'API réelle."
       ]
     },
     {
@@ -724,7 +724,7 @@
       "items": [
         "Toute réponse analytique inclut l'avertissement : courses enregistrées (demande observée), pas demande non satisfaite.",
         "Le dashboard n'accède jamais directement à MongoDB ni à Redis.",
-        "Le framework API est encore à choisir (D-09)."
+        "API FastAPI (D-09) et dashboard React/TypeScript/Recharts décidés ; cache applicatif, fallback et benchmark restent à implémenter (Mission 011)."
       ]
     }
   ]

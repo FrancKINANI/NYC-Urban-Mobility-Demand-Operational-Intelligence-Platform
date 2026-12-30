@@ -58,4 +58,4 @@ Définir un **schéma canonique versionné** unique (détail dans `docs/04-data-
 
 ## Questions ouvertes
 
-**Aucune décision ouverte D-05/D-06/D-13/D-14** (closes le 2026-12-29). Règles implémentées/testées/exécutées (Mission 009, T026–T028), seuils par défaut consignés dans `policy.py` et le manifeste de préparation (360 min / 100 mi / 100 mph / zones 1..265), quarantaine Parquet implémentée. Conditions résiduelles : tests d'intégration HDFS automatisés et tests JUnit Java (T029/T035 partielles).
+**Aucune décision ouverte D-05/D-06/D-13/D-14** (closes le 2026-12-29). Règles implémentées/testées/exécutées (Mission 009, T026–T028), seuils par défaut consignés dans `policy.py` et le manifeste de préparation (360 min / 100 mi / 100 mph / zones 1..265), quarantaine Parquet implémentée. Tests d'intégration HDFS automatisés (5 tests) et JUnit Java (37 tests) ajoutés le 2026-12-30 (compléments post-audit) ; restent les tests d'intégration MongoDB/Redis/API et d'orchestration.

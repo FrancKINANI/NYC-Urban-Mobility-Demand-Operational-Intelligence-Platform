@@ -13,6 +13,7 @@ PyArrow pour l'échantillon.
 from __future__ import annotations
 
 import argparse
+import heapq
 import json
 import math
 import os
@@ -411,16 +412,8 @@ def validate_aggregates(
         }
 
         # --- Job A : demande + performance appariées par clé dans chaque partition ---
-        demand_keys = 0
-        performance_keys = 0
-        sum_pickup = 0
-        sum_trip = 0
-        sum_flagged = 0
-        sum_speed_valid = 0
-        prev_key: tuple[str, int] | None = None
-
-        for file_idx, (d_path, p_path) in enumerate(zip(demand_files, performance_files)):
-            prev_key = None
+        def _job_a_partition(file_idx: int, d_path: str, p_path: str):
+            prev_key: tuple[str, int] | None = None
             # Itérateurs synchronisés ligne par ligne
             d_iter = _iter_validated_lines(source, [d_path], f"demand[{file_idx}]")
             p_iter = _iter_validated_lines(source, [p_path], f"performance[{file_idx}]")
@@ -465,16 +458,39 @@ def validate_aggregates(
                     raise ValidationError(
                         f"pickup_count != trip_count pour {key}: {d_doc['pickup_count']} vs {performance['trip_count']}"
                     )
-                demand_keys += 1
-                performance_keys += 1
-                sum_pickup += d_doc["pickup_count"]
-                sum_trip += int(performance["trip_count"])
-                sum_flagged += int(performance["flagged_count"])
-                sum_speed_valid += int(performance["speed_valid_count"])
-                month = d_key[0][:7]
-                if month in collected_sample["months"]:
-                    collected_sample["demand"][key] = d_doc["pickup_count"]
-                    collected_sample["performance"][key] = dict(p_doc)
+                yield key, d_doc, p_doc, performance
+
+        demand_keys = 0
+        performance_keys = 0
+        sum_pickup = 0
+        sum_trip = 0
+        sum_flagged = 0
+        sum_speed_valid = 0
+        job_a_streams = [
+            _job_a_partition(i, d_path, p_path)
+            for i, (d_path, p_path) in enumerate(zip(demand_files, performance_files))
+        ]
+        # Fusion k-way des partitions triées : détecte aussi les clés dupliquées
+        # entre partitions sans charger l'ensemble des clés en mémoire.
+        prev_global: tuple[str, int] | None = None
+        for key, d_doc, p_doc, performance in heapq.merge(
+            *job_a_streams, key=lambda item: item[0]
+        ):
+            if prev_global is not None and key <= prev_global:
+                raise ValidationError(
+                    f"Clé Job A dupliquée ou désordonnée entre partitions : {prev_global} -> {key}"
+                )
+            prev_global = key
+            demand_keys += 1
+            performance_keys += 1
+            sum_pickup += d_doc["pickup_count"]
+            sum_trip += int(performance["trip_count"])
+            sum_flagged += int(performance["flagged_count"])
+            sum_speed_valid += int(performance["speed_valid_count"])
+            month = key[0][:7]
+            if month in collected_sample["months"]:
+                collected_sample["demand"][key] = d_doc["pickup_count"]
+                collected_sample["performance"][key] = dict(p_doc)
         report.collections["job_a"].update({
             "demand_keys": demand_keys,
             "performance_keys": performance_keys,
@@ -485,9 +501,7 @@ def validate_aggregates(
         })
 
         # --- Job B : od_flows ---
-        od_keys = 0
-        sum_od_trips = 0
-        for file_idx, od_path in enumerate(od_files):
+        def _od_partition(file_idx: int, od_path: str):
             prev_od: tuple[str, int, int] | None = None
             for line_no, doc in _iter_validated_lines(source, [od_path], f"od[{file_idx}]"):
                 try:
@@ -499,10 +513,25 @@ def validate_aggregates(
                         f"Clés OD non strictement croissantes dans {od_path} : {prev_od} -> {key}"
                     )
                 prev_od = key
-                od_keys += 1
-                sum_od_trips += count
-                if key[0][:10] in collected_sample["od_days"]:
-                    collected_sample["od"][key] = count
+                yield key, count, od_path, line_no
+
+        od_keys = 0
+        sum_od_trips = 0
+        od_streams = [_od_partition(i, path) for i, path in enumerate(od_files)]
+        prev_od_global: tuple[str, int, int] | None = None
+        for key, count, od_path, line_no in heapq.merge(
+            *od_streams, key=lambda item: item[0]
+        ):
+            if prev_od_global is not None and key <= prev_od_global:
+                raise ValidationError(
+                    f"Clé OD dupliquée ou désordonnée entre partitions ({od_path}:{line_no}) : "
+                    f"{prev_od_global} -> {key}"
+                )
+            prev_od_global = key
+            od_keys += 1
+            sum_od_trips += count
+            if key[0][:10] in collected_sample["od_days"]:
+                collected_sample["od"][key] = count
         report.collections["job_b"].update({
             "od_keys": od_keys,
             "sum_trip_count": sum_od_trips,

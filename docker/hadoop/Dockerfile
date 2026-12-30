@@ -3,7 +3,7 @@ FROM apache/hadoop:3.5.0
 USER root
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openssh-server sudo \
+    && apt-get install -y --no-install-recommends openssh-server sudo curl jq \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /run/sshd \
     && ssh-keygen -A \

@@ -27,6 +27,24 @@ class HdfsError(RuntimeError):
 
 _SAFE_COMPONENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _HDFS_PATH_RE = re.compile(r"^/[A-Za-z0-9_./=-]*$")
+_DF_LINE_RE = re.compile(r"^\S+\s+(\d+)\s+(\d+)\s+(\d+)\s+\d+%(?:\s+.*)?$")
+
+
+def parse_hdfs_df_output(output: str) -> dict[str, int]:
+    """Parse la dernière ligne de `hdfs dfs -df` (octets) sans confondre les
+    chiffres du filesystem ou du point de montage avec les volumes."""
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if not lines:
+        raise HdfsError(f"Sortie hdfs dfs -df vide : {output!r}")
+    match = _DF_LINE_RE.match(lines[-1])
+    if not match:
+        raise HdfsError(f"Impossible de lire hdfs dfs -df : {lines[-1]!r}")
+    size, used, available = match.groups()[:3]
+    return {
+        "size_bytes": int(size),
+        "used_bytes": int(used),
+        "available_bytes": int(available),
+    }
 
 
 def _validate_component(value: object, label: str, max_len: int) -> str:
@@ -157,14 +175,7 @@ class HdfsClient:
 
     def hdfs_df_bytes(self) -> dict[str, int]:
         proc = self.hdfs(["-df", "/"])
-        lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-        if len(lines) < 2:
-            raise HdfsError(f"Sortie hdfs dfs -df inattendue : {proc.stdout!r}")
-        tokens = lines[-1].split()
-        ints = [int(tok) for tok in tokens if tok.isdigit()]
-        if len(ints) < 3:
-            raise HdfsError(f"Impossible de lire hdfs dfs -df : {lines[-1]!r}")
-        return {"size_bytes": ints[0], "used_bytes": ints[1], "available_bytes": ints[2]}
+        return parse_hdfs_df_output(proc.stdout)
 
     # --- WebHDFS (métadonnées / petits fichiers) ------------------------
     def _webhdfs_url(self, path: str, op: str, **params: str) -> str:

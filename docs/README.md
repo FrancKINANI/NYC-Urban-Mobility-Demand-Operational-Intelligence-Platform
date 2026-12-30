@@ -1,6 +1,6 @@
 # Documentation — carte du projet et index académique
 
-**Dernière mise à jour :** 2026-12-30 (Mission 010 — audit global, clôture technique définitive D-03/D-13/T008, corrections code/docs, index documentaire)
+**Dernière mise à jour :** 2026-12-30 (Mission 010 puis compléments post-audit — limites code corrigées, tests JUnit/intégration HDFS, scans CVE, diagrammes 6/6 et PDF régénérés)
 
 Ce document est le **point d'entrée unique** de la documentation. Il distingue :
 
@@ -12,8 +12,8 @@ Ce document est le **point d'entrée unique** de la documentation. Il distingue 
 
 | Document | Rôle | Statut |
 |---|---|---|
-| [`../README.md`](../README.md) | Point d'entrée projet, état vérifié, démarrage rapide | À jour Mission 010 (80 tests unitaires, pipeline A–D exécuté, D-01 à D-16 closes définitivement) |
-| [`cahier-des-charges.md`](cahier-des-charges.md) · `cahier-des-charges.pdf` | Synthèse consolidée du cadrage, exigences, architecture et critères de validation | Markdown v1.7 (Mission 010, 2026-12-30) ; **PDF v1.5 antérieur au Markdown** (non régénéré faute d'outil dans l'environnement, à régénérer avant remise) |
+| [`../README.md`](../README.md) | Point d'entrée projet, état vérifié, démarrage rapide | À jour compléments post-audit 2026-12-30 (87 tests Python, 37 tests JUnit, 5 tests d'intégration HDFS, scans CVE, pipeline A–D exécuté, D-01 à D-16 closes) |
+| [`cahier-des-charges.md`](cahier-des-charges.md) · [`cahier-des-charges.pdf`](cahier-des-charges.pdf) | Synthèse consolidée du cadrage, exigences, architecture et critères de validation | **Markdown v1.8 et PDF régénéré le 2026-12-30** depuis cette version (Chromium headless ; 91 Ko Markdown, PDF A4 27 pages, 1,2 Mo, vérifié par `pdfinfo`/`pdftotext`) |
 | [`01-project-charter.md`](01-project-charter.md) | Contexte, périmètre, objectifs, limites, risques | Aligné Mission 010 ; API/dashboard/cache/prévision restent à implémenter |
 | [`02-problem-and-metrics.md`](02-problem-and-metrics.md) | Questions analytiques, KPI, demande observée vs non satisfaite | Référence conceptuelle (ADR-002 reste `Proposed`) |
 | [`03-data-feasibility-report.md`](03-data-feasibility-report.md) | Vérifications réelles des données TLC, profilage 2025, ingestion HDFS | Aligné Mission 010 ; chiffres 2025 inchangés (12 fichiers, 48 722 602 lignes) |
@@ -22,18 +22,18 @@ Ce document est le **point d'entrée unique** de la documentation. Il distingue 
 | [`06-data-schemas-and-api.md`](06-data-schemas-and-api.md) | Schémas MongoDB, clés Redis, contrat API | Collections/index créés et publiés (Mission 009, 8 `explain` IXSCAN) ; API, cache applicatif, prévision à implémenter |
 | [`07-implementation-plan.md`](07-implementation-plan.md) | Phases d'implémentation et critères de sortie | Phases 1–3 réalisées jusqu'à la publication MongoDB ; étapes E/F restantes |
 | [`08-roadmap.md`](08-roadmap.md) | Roadmap par sprints et priorisation | Indicative ; décisions closes, conditions résiduelles d'implémentation |
-| [`09-testing-and-validation-criteria.md`](09-testing-and-validation-criteria.md) | Tests, réconciliation, benchmarks, critères d'acceptation | Mis à jour Mission 010 : 80 tests unitaires, V-02/V-03/V-06 partiels, tests d'intégration/JUnit restants |
+| [`09-testing-and-validation-criteria.md`](09-testing-and-validation-criteria.md) | Tests, réconciliation, benchmarks, critères d'acceptation | Mis à jour compléments 2026-12-30 : 87 tests unitaires, 37 tests JUnit, 5 tests d'intégration HDFS ; V-02/V-03/V-06 partiels ; restent intégration MongoDB/Redis/API et orchestration |
 | [`10-open-decisions-and-risks.md`](10-open-decisions-and-risks.md) | **Registre central des décisions**, risques, journal des vérifications | **Référence** : D-01 à D-16 closes définitivement (Mission 010), T008 close, aucune décision en attente externe |
 | [`11-glossary.md`](11-glossary.md) | Définitions partagées | Référence |
-| [`12-docker-environment.md`](12-docker-environment.md) | Convention de nommage, inventaire Docker, exploitation, diagnostic, sauvegarde/restauration, Lab B | Stack dev validée (Mission 001) ; Lab B permanent double profil (Mission 008-B, 2026-12-29) |
+| [`12-docker-environment.md`](12-docker-environment.md) | Convention de nommage, inventaire Docker, exploitation, diagnostic, sauvegarde/restauration, Lab B | Stack dev validée (Mission 001) ; Lab B permanent double profil (Mission 008-B, 2026-12-29) et utilisé par les tests d'intégration HDFS et Mission 009 |
 | [`13-processing-and-parquet-analysis.md`](13-processing-and-parquet-analysis.md) | Étude Parquet vs Streaming, options Hadoop | **Analyse historique datée** : conclusions D-03/D-13 retenues (Option A Java natif Parquet), aucune condition académique |
 | [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) | Architecture complète du pipeline analytique A–F | Architecture décidée et étapes A–D exécutées (Missions 004/009) ; E/F (API, cache, prévision, dashboard) restantes |
 | [`15-lab-b-reference-and-experimentation.md`](15-lab-b-reference-and-experimentation.md) | Référence opérationnelle du Lab B permanent | Validé et opérationnel (Mission 008-B) ; 1 master + 2 workers, RF=2 logique, hôte unique |
 | [`adr/README.md`](adr/README.md) | Index des ADR-001 à ADR-009 | ADR-001/003/004/005/006/007/008/009 `Accepted` ; ADR-002 `Proposed` (cadrage conceptuel hors D-01..D-16) |
-| [`reviews/README.md`](reviews/README.md) | **Index des rapports de mission et audits** | Chaque rapport est daté ; les rapports antérieurs à Mission 010 portent une bannière historique |
-| [`../specs/001-core-analytics/spec.md`](../specs/001-core-analytics/spec.md) | Spécification, plan, data model, contrats, tâches | Aligné Mission 010 ; 80 tests ; T008 close techniquement |
+| [`reviews/README.md`](reviews/README.md) | **Index des rapports de mission et audits** | Chaque rapport est daté ; les rapports antérieurs à Mission 010 portent une bannière historique ; le rapport Mission 010 comporte un addendum post-audit |
+| [`../specs/001-core-analytics/spec.md`](../specs/001-core-analytics/spec.md) | Spécification, plan, data model, contrats, tâches | Aligné Mission 010 + compléments 2026-12-30 ; 87 tests Python, 37 JUnit, 5 intégration HDFS ; T008 close techniquement |
 | [`../specs/001-core-analytics/contracts/README.md`](../specs/001-core-analytics/contracts/README.md) | Contrats de sortie MapReduce, MongoDB, Redis, API | Alignés Mission 010 ; sorties Job A/B et MongoDB implémentées/exécutées |
-| [`../diagrams/README.md`](../diagrams/README.md) | Diagrammes (SVG + sources) | Vues d'ensemble ; les diagrammes peuvent refléter des étapes antérieures (voir statut) |
+| [`../diagrams/README.md`](../diagrams/README.md) | Diagrammes (SVG + sources) | **6/6 à jour au 2026-12-30** : 4 SVG Archify régénérés/validés (validate/deliver/check/browser-check PASS), 2 SVG directs réécrits (pipeline Java natif Parquet, Lab B) |
 
 ### Points d'entrée par besoin
 
@@ -64,8 +64,8 @@ Le rapport final n'est pas rédigé par la Mission 010 ; cet index indique où t
 | Traitements MapReduce Java | `docs/13`, `docs/14`, ADR-004, `contracts/mapper-reducer-contracts.md` | `reports/evidence/mission009_job_a.txt`, `mission009_job_b.txt`, `mission009_analytics_manifest.json` |
 | Stockage analytique MongoDB | `docs/06`, ADR-006, `contracts/mongodb-collections.md` | `reports/evidence/mission009_mongodb_publication*.json`, `mission009_mongodb_explain.json` |
 | API, cache Redis, prévision, dashboard | `docs/05`, `docs/06`, `docs/07`, `docs/08`, ADR-007/008/009 | **Non encore implémentés** (étapes E/F, Mission 011+) |
-| Validation et non-régression | `docs/09`, `docs/reviews/mission010-*.md` | `tests/unit/`, sorties `pytest`, compilation Java, configs Compose/CI |
-| Audit global et dette technique | `docs/reviews/mission010-*.md` (sections A–G), registre de vulnérabilités | Diff Git, sorties d'outils, fichiers de preuve |
+| Validation et non-régression | `docs/09`, `tests/README.md`, `docs/reviews/mission010-*.md` | `tests/unit/`, `tests/integration/`, tests JUnit Java, sorties `pytest`/Maven, rapport Mission 010 (sections F et H ; scans CVE et sorties d'outils non versionnés), configs Compose/CI |
+| Audit global et dette technique | `docs/reviews/mission010-*.md` (sections A–H), registre de vulnérabilités | Diff Git, rapport Mission 010 (sections A–H), sorties d'outils non versionnées |
 | Limites et risques | `docs/10`, sections G des rapports de mission | Registre des risques |
 
 ## 3. Règles de lecture
@@ -81,4 +81,5 @@ Le rapport final n'est pas rédigé par la Mission 010 ; cet index indique où t
 
 - **2026-12-15 → 2026-12-25** : faisabilité, profilages, stack Docker, PoC Parquet, architecture A–F, ingestion HDFS 2025 + WordCount (Missions 001–005).
 - **2026-12-28 → 2026-12-29** : Lab B permanent double profil (Mission 008-B), clôture documentaire D-01 à D-16 (Mission 008-A), pipeline de production complet A–D exécuté : préparation B, Job A/Job B Java MapReduce natif Parquet, validation/réconciliation, publication MongoDB idempotente (Mission 009, 48 722 602 lignes lues, 48 720 153 valides, 1 430 167 clés heure×zone, 4 349 888 clés OD, 265 zones, 8 `explain` IXSCAN).
-- **2026-12-30 (Mission 010)** : audit global (architecture, code, sécurité, dépendances, CI/infra, documentation) ; clôture technique définitive D-03/D-13/T008 ; corrections code avec tests de régression (80 tests) ; nettoyage documentaire ; index académique ; rapport final `docs/reviews/mission010-*.md`. Aucune API, aucun dashboard, aucune prévision commencés.
+- **2026-12-30 (Mission 010)** : audit global (architecture, code, sécurité, dépendances, CI/infra, documentation) ; clôture technique définitive D-03/D-13/T008 ; corrections code avec tests de régression (41 tests, portés à 87 après compléments) ; nettoyage documentaire ; index académique ; rapport final `docs/reviews/mission010-*.md`.
+- **2026-12-30 (compléments post-audit)** : correction des deux limites code (doublons inter-partitions Job A/OD, parsing `hdfs dfs -df` réel) ; 87 tests unitaires Python, 37 tests JUnit Java via Maven, 5 tests d'intégration HDFS exécutés contre le Lab B ; scans CVE (`pip-audit` 0, Trivy poms/jars 0 après upgrades pyarrow 23.0.1/pymongo 4.18.3/pytest 9.0.3, snappy-java 1.1.10.9 et aircompressor 0.27 ; secrets 0 ; misconfig LOW ; snappy-java 1.1.10.4 runtime documenté) ; diagrammes 6/6 à jour ; cahier des charges Markdown v1.8 + PDF régénéré. Aucune API, aucun dashboard, aucune prévision commencés.

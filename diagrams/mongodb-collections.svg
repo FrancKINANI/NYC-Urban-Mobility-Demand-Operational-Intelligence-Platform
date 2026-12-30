@@ -992,8 +992,8 @@ The Atlas 3D view includes the unmodified minified build of
 License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
-        <title id="archify-diagram-title">NYC Urban Mobility — modèle MongoDB proposé</title>
-        <desc id="archify-diagram-description">Collections analytiques, référentiel et métadonnées de run</desc>
+        <title id="archify-diagram-title">NYC Urban Mobility — modèle MongoDB (périmètre 2025)</title>
+        <desc id="archify-diagram-description">Collections analytiques, référentiel et métadonnées de run — publiées Mission 009 ; forecast_hourly_zone différée</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">

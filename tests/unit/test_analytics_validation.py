@@ -82,6 +82,66 @@ def test_validate_aggregates_success_and_reconciliation(tmp_path: Path) -> None:
     assert len(collected["od"]) == 2
 
 
+def _write_two_partition_tree(tmp_path: Path) -> tuple[Path, Path]:
+    demand, performance, od = _base_docs()
+    job_a = tmp_path / "job_a"
+    job_b = tmp_path / "job_b"
+    # Chaque partition est triée localement mais les plages se recouvrent
+    # (comportement HashPartitioner) ; les clés restent disjointes.
+    _write_jsonl(job_a / "demand_hourly_zone" / "part-r-00000", [demand[1]])
+    _write_jsonl(job_a / "demand_hourly_zone" / "part-r-00001", [demand[0]])
+    _write_jsonl(job_a / "performance_hourly_zone" / "part-r-00000", [performance[1]])
+    _write_jsonl(job_a / "performance_hourly_zone" / "part-r-00001", [performance[0]])
+    (job_a / "_SUCCESS").write_text("")
+    _write_jsonl(job_b / "od_flows" / "part-r-00000", [od[1]])
+    _write_jsonl(job_b / "od_flows" / "part-r-00001", [od[0]])
+    (job_b / "_SUCCESS").write_text("")
+    return job_a, job_b
+
+
+def test_validate_aggregates_accepts_disjoint_keys_across_partitions(tmp_path: Path) -> None:
+    job_a, job_b = _write_two_partition_tree(tmp_path)
+    report, collected = validate_aggregates(
+        LocalFileSource(), str(job_a), str(job_b),
+        run_id="r1", dataset_version="v001", expected_valid_rows=3,
+        expected_flagged_rows=1, sample_months=["2025-01"], sample_od_days=["2025-01-01"],
+    )
+    assert report.status == "SUCCEEDED"
+    assert report.collections["job_a"]["demand_keys"] == 2
+    assert report.collections["job_b"]["od_keys"] == 2
+    assert len(collected["demand"]) == 2
+    assert len(collected["od"]) == 2
+
+
+def test_validate_aggregates_rejects_duplicate_job_a_key_across_partitions(tmp_path: Path) -> None:
+    demand, performance, od = _base_docs()
+    job_a = tmp_path / "job_a"
+    job_b = tmp_path / "job_b"
+    _write_jsonl(job_a / "demand_hourly_zone" / "part-r-00000", demand)
+    _write_jsonl(job_a / "demand_hourly_zone" / "part-r-00001", [demand[0]])
+    _write_jsonl(job_a / "performance_hourly_zone" / "part-r-00000", performance)
+    _write_jsonl(job_a / "performance_hourly_zone" / "part-r-00001", [performance[0]])
+    (job_a / "_SUCCESS").write_text("")
+    _write_jsonl(job_b / "od_flows" / "part-r-00000", od)
+    (job_b / "_SUCCESS").write_text("")
+    with pytest.raises(ValidationError, match="dupliquée"):
+        validate_aggregates(
+            LocalFileSource(), str(job_a), str(job_b),
+            run_id="r1", dataset_version="v001", expected_valid_rows=4,
+        )
+
+
+def test_validate_aggregates_rejects_duplicate_od_key_across_partitions(tmp_path: Path) -> None:
+    demand, performance, od = _base_docs()
+    job_a, job_b = _make_tree(tmp_path, demand, performance, od)
+    _write_jsonl(job_b / "od_flows" / "part-r-00001", [od[0]])
+    with pytest.raises(ValidationError, match="dupliquée"):
+        validate_aggregates(
+            LocalFileSource(), str(job_a), str(job_b),
+            run_id="r1", dataset_version="v001", expected_valid_rows=3,
+        )
+
+
 def test_validate_aggregates_rejects_count_mismatch(tmp_path: Path) -> None:
     demand, performance, od = _base_docs()
     od[1]["trip_count"] = 1

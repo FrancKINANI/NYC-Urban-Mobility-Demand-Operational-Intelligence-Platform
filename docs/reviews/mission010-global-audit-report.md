@@ -134,10 +134,10 @@ Audit **manuel** proportionné (revue du code, des Dockerfiles, des compose, des
 | S-07 | MongoDB, Redis, UIs Hadoop/YARN | Pas d'authentification applicative ; ports publiés uniquement sur `127.0.0.1` | Faible (local) | `docker-compose*.yml` ports `127.0.0.1:*` ; D-15 | Accès local non authentifié | Accepté par D-15 (sécurité locale) ; auth à prévoir si exposition réseau ou déploiement non local | **Accepté (D-15)** |
 | S-08 | Images et actions | Tags mutables (`apache/hadoop:3.5.0`, `mongodb:8.0`, `redis:8.8`, `actions/*@v4/v5`) | Faible | Dockerfiles, compose, CI | Dépendance à une image/action mise à jour silencieusement | Recommandation : épingler par digest en conteneurisation de prod ; non bloquant localement | **Ouvert (accepté local)** |
 | S-09 | `run_analytics.py`, `ingest_hdfs.py`, `verify_hdfs.py`, `validate_outputs.py`, `publish_mongodb.py`, `prepare_production.py`, `prepare_batches.py` | `run_id`, `dataset_version` et chemins HDFS non validés contre `../` (entrées CLI ou manifestes) | Faible | Revue code ; diff `hdfs_utils.py` | Écriture HDFS hors préfixe si entrée malveillante | `validate_run_id`, `validate_dataset_version`, `validate_hdfs_path` appliqués avant tout usage (liste blanche, refus de `..`, chemins relatifs, `/./`, `//`, espaces, métacaractères) ; 39 tests `test_hdfs_utils.py` | **Corrigé (Mission 010)** |
-| S-10 | Images `docker/hadoop-multinode/` | `curl`/`jq` utilisés par les healthchecks non installés explicitement dans l'image (dépendance de l'image de base) | Faible | Revue Dockerfile/healthchecks | Healthcheck cassé si l'image de base change | Documenté ; installer explicitement ou vérifier au build en Mission 011 | **Ouvert (documentaire)** |
-| S-11 | Chaîne de dépendances Python/Java | Aucun scan CVE (pip-audit/OWASP/triy) réalisé ; versions épinglées dans `pyproject.toml` et poms | Information | Absence d'outils sur l'hôte | Vulnérabilité transitive inconnue | Ajouter un scan en CI (Mission 011) sans modifier les versions majeures à l'aveugle | **Ouvert (non vérifié)** |
-| S-12 | `poc/wordcount/WordCount.java` | Accumulation en `int` (débordement possible sur très gros comptages) | Faible | Revue code PoC | Comportement incorrect hors PoC | Aucun impact analytique (PoC ; non utilisé par le pipeline) ; remplacer par `long` si réusage | **Ouvert (PoC)** |
-| S-13 | Documentation de sécurité | Le PDF `docs/cahier-des-charges.pdf` (v1.5) est antérieur au Markdown v1.7 | Faible | Comparaison versions | Information obsolète dans le PDF | Marqué explicitement dans le Markdown/README ; régénération PDF hors hôte | **Ouvert (documentaire)** |
+| S-10 | Images `docker/hadoop-multinode/` et `docker/hadoop/` | `curl`/`jq` utilisés par les healthchecks non installés explicitement dans l'image (dépendance de l'image de base) | Faible | Revue Dockerfile/healthchecks | Healthcheck cassé si l'image de base change | `curl` et `jq` rendus explicites dans les deux Dockerfiles (addendum H.3) ; image runtime non reconstruite | **Corrigé (addendum H.3, image à reconstruire)** |
+| S-11 | Chaîne de dépendances Python/Java | Aucun scan CVE (pip-audit/Trivy) réalisé lors de l'audit initial ; versions épinglées dans `pyproject.toml` et poms | Information | Absence d'outils sur l'hôte | Vulnérabilité transitive inconnue | Scans réalisés (addendum H.3) : Python 0 vuln (upgrades pyarrow 23.0.1, pymongo 4.18.3, pytest 9.0.3) ; poms/jars 0 HIGH/CRITICAL/MEDIUM après upgrades snappy-java 1.1.10.9/aircompressor 0.27 ; secrets 0 ; misconfig LOW. Limite assumée : `snappy-java 1.1.10.4` dans l'image Hadoop runtime non reconstruite ; scan à ajouter en CI | **Corrigé code/jars (limite runtime documentée)** |
+| S-12 | `poc/wordcount/WordCount.java` | Accumulation en `int` (débordement possible sur très gros comptages) | Faible | Revue code PoC | Comportement incorrect hors PoC | Accumulation passée en `long` et testée au-delà d'`Integer.MAX_VALUE` (`WordCountTest`, addendum H.2) | **Corrigé (addendum H.2)** |
+| S-13 | Documentation de sécurité | Le PDF `docs/cahier-des-charges.pdf` (v1.5) était antérieur au Markdown v1.7 | Faible | Comparaison versions | Information obsolète dans le PDF | PDF régénéré depuis le Markdown v1.8 (addendum H.4 ; 27 pages A4, vérifié `pdfinfo`/`pdftotext`) | **Corrigé (addendum H.4)** |
 | S-14 | `docker/hadoop/entrypoint.sh` | Trap SIGTERM/SIGINT installé après `sshd`/`start-dfs`/`start-yarn` (fenêtre sans gestion de signal au démarrage) ; `cleanup` sans `trap - TERM INT` (double invocation possible) | Faible | Revue code ; diff entrypoints | Arrêt non propre si signal pendant le démarrage ou signaux répétés | Trap installé en tête, `trap - TERM INT` dans `cleanup` et `wait` de l'enfant ; même garde dans l'entrypoint Lab B ; `bash -n` OK ; images non reconstruites (les conteneurs en cours utilisent l'image existante) | **Corrigé (Mission 010)** |
 
 Aucune vulnérabilité critique ou élevée non traitée n'a été identifiée dans le périmètre local actuel. Les risques résiduels sont concentrés sur le développement local (D-15) et l'absence d'outils de scan automatique.
@@ -272,6 +272,45 @@ Non exécutés (et non revendiqués) : GitHub Actions après réécriture (pas d
 4. Traiter le point code restant (`validate_outputs.py` clés inter-partitions, parsing `hdfs_df_bytes`) et installer l'extra `profile` (`duckdb==2.0.1`) si le script de profilage doit être rejoué.
 5. Régénérer les diagrammes et le PDF du cahier des charges dans un environnement outillé, puis ouvrir le dashboard React/TypeScript/Recharts et la prévision D-11.
 6. Décider explicitement du suivi Git de `data/reference/` et commiter Mission 010 uniquement après autorisation.
+
+---
+
+## H. Addendum post-audit (2026-12-30, après push `0a9b122`)
+
+Cette section remplace les statuts « restant à faire » de la section G pour les points traités après l'audit initial.
+
+### H.1 Limites de code corrigées (avec tests de régression réels)
+
+| Point G | Correction | Vérification |
+|---|---|---|
+| Clés dupliquées inter-partitions non détectées dans `src/analytics/validate_outputs.py` (`prev_key` réinitialisé par partition) | Fusion k-way triée des partitions Job A (heure, zone) et Job B (jour, origine, destination) : toute clé présente dans deux partitions ou deux fois dans la même partition lève `ValidationError` ; les partitions disjointes dont les plages se recouvrent restent acceptées | 3 nouveaux tests dans `tests/unit/test_analytics_validation.py` (`_write_two_partition_tree`, acceptation de partitions disjointes, rejet doublon Job A, rejet doublon OD) |
+| `parse_hdfs_df_output` / `hdfs_df_bytes` ne comprenait pas le format réel Hadoop 3.5.0 (pas de colonne « Mounted on ») | Parseur tolérant au format réel (2 ou 3 colonnes finales) et à l'ordre des colonnes, ignorant les chiffres contenus dans le filesystem/point de montage, refusant les sorties malformées | 4 nouveaux tests dans `tests/unit/test_hdfs_utils.py` ; découverte par le test d'intégration réel `test_hdfs_df_bytes_reports_coherent_cluster_capacity` |
+
+### H.2 Tests ajoutés et exécutés
+
+- **Python** : **87 passed** (`.venv/bin/python -m pytest -q`) ; +4 `test_hdfs_utils.py`, +3 `test_analytics_validation.py`. Les 5 tests d'intégration restent ignorés par défaut sans `NYC_RUN_INTEGRATION=1`.
+- **JUnit Java** (Maven installé/executé localement via `mise exec java@temurin-17 maven@3.9 -- mvn -B verify`) : **37 tests** — 35 dans `jobs/analytics-mapreduce` (`AdditiveStatsTest` 3, `JobAComponentsTest` 11, `JobBComponentsTest` 6, `JsonUtilTest` 7, `WritableKeysTest` 8) et 2 dans `poc/wordcount` (`WordCountTest`). Mappers/combiners testés avec de vraies lignes Parquet `SimpleGroup` ; clés `WritableComparable` testées en aller-retour binaire et en ordre ; WordCount testé au-delà d'`Integer.MAX_VALUE` (accumulation `long`). Build `verify` vert et jars shaded reconstruits. **Maven est donc devenu nécessaire** pour compiler/tester et reconstruire les jars après modification du code Java.
+- **Intégration HDFS** (`tests/integration/test_hdfs_lab_integration.py`, opt-in, Lab B réel `nyc-mobility-lab-master` + WebHDFS `127.0.0.1:19870`) : **5 passed** (~4 min) dans `/tmp/nyc-mobility-it-<uuid>` nettoyé : layout idempotent, roundtrip `docker cp`/`hdfs dfs -put`/WebHDFS/`-get` avec SHA-256 identique, refus d'écrasement, cohérence absent/status/list/delete, `hdfs dfs -df` réel cohérent. Le test a réellement échoué d'abord sur une différence de format du cluster, puis le parseur a été corrigé et le test est passé.
+
+### H.3 Scans CVE, sécurité et dépendances
+
+- **Python** : `uv pip compile pyproject.toml --extra dev --all-extras` puis `pip-audit` dans un venv Python 3.12 → **0 vulnérabilité** après upgrade `pyarrow 17.0.0 → 23.0.1`, `pymongo 4.10.1 → 4.18.3`, `pytest 8.3.4 → 9.0.3` (tests et compilation verts).
+- **Java** : Trivy sur poms puis jars shaded → vulnérabilités `aircompressor 2.0.2` et `snappy-java 1.1.10.7` corrigées par exclusion/upgrade (`snappy-java 1.1.10.9`, `aircompressor 0.27` en scope test/PoC selon module) dans `jobs/analytics-mapreduce/pom.xml` et `poc/parquet-hadoop/pom.xml` ; build `verify` et tests verts, jars reconstruits, scan jars → **0 vulnérabilité HIGH/CRITICAL/MEDIUM**. Limite assumée : l'image `nyc-mobility-hadoop:3.5.0` embarque toujours `snappy-java 1.1.10.4` (CVE runtime non corrigée, snapshot TLC non auditable en détail, image non reconstruite) ; action dédiée si image reconstruite.
+- **Trivy config / secrets** : secrets → 0 ; misconfigurations → LOW uniquement (Dockerfiles/Compose, contexte local documenté) ; `curl` et `jq` rendus explicites dans `docker/hadoop/Dockerfile` et `docker/hadoop-multinode/Dockerfile` (S-10 corrigé documentairement, image runtime non reconstruite).
+- **S-11** passe de « ouvert non vérifié » à **corrigé pour le code Python et les dépendances/jars Java**, avec la limite runtime ci-dessus.
+
+### H.4 Diagrammes et PDF
+
+- `diagrams/sources/{architecture,dataflow,mongodb-collections,cache-aside-sequence}.candidate.json` mis à jour (pipeline A–D exécuté, Job A/B Java natif Parquet, MongoDB publié, API/cache/prévision « à implémenter », `forecast_hourly_zone` différée, WordCount pilote) puis **régénérés avec Archify 3.3.5 et Chromium headless** : validate/deliver/check/browser-check **PASS** pour les 4 ; SVG lumière réexportés. `mongodb-collections` en qualité `standard`, les trois autres en `showcase`.
+- `diagrams/hadoop-processing.svg` et `diagrams/docker-deployment.svg` réécrits directement (Java natif Parquet, validation/publication, Lab B permanent 1 master + 2 workers healthy, services futurs marqués) ; XML validé.
+- **Aucune revue visuelle perceptuelle** n'est revendiquée : seuls les gates automatisés et la cohérence textuelle SVG/JSON ont été vérifiés.
+- `docs/cahier-des-charges.md` passe en **v1.8** et `docs/cahier-des-charges.pdf` est **régénéré** depuis cette version (Chromium headless `--print-to-pdf`, 27 pages A4, 1,2 Mo, titre « Cahier des charges v1.8 » vérifié par `pdfinfo`/`pdftotext`, aucune formulation obsolète « Redis optionnel / non indispensable / 3 mappers »).
+
+### H.5 Statuts résiduels après addendum
+
+- **Corrigés** : limites code, T029/T035 (tests de données/transformation et JUnit dédiés), tests d'intégration HDFS, S-10 documentaire, S-11 code/dépendances, diagrammes, PDF, documentation.
+- **Encore ouverts** : tests d'intégration MongoDB/Redis/API automatisés, tests d'orchestration YARN/WebHDFS, tests de contrat C complets, API/dashboard/cache applicatif/prévision, benchmark Redis réel, revalidation `explain` sur requêtes API réelles, image Hadoop runtime (snappy-java 1.1.10.4) et tags par digest (S-08), revue visuelle humaine des SVG, hygiène Git de `data/reference/taxi_zone_lookup.csv`.
+- **CI** : le run `0a9b122` déjà poussé était `success` ; les compléments post-audit ont été validés localement (pytest, Maven `verify`, intégration HDFS, scans, XML/SVG, PDF) et ne seront couverts par GitHub Actions qu'après commit/push (le workflow exécute déjà pytest + Maven `verify`, mais pas l'intégration HDFS opt-in).
 
 ---
 

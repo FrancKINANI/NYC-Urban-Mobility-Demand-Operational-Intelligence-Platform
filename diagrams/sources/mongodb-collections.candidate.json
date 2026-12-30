@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "erd",
   "meta": {
-    "title": "NYC Urban Mobility — modèle MongoDB proposé",
-    "subtitle": "Collections analytiques, référentiel et métadonnées de run",
-    "output": ".archify/erd-mongodb-collections-20261215-185313/mongodb-collections.html",
+    "title": "NYC Urban Mobility — modèle MongoDB (périmètre 2025)",
+    "subtitle": "Collections analytiques, référentiel et métadonnées de run — publiées Mission 009 ; forecast_hourly_zone différée",
+    "output": ".archify/refresh-20261230/mongodb-collections.html",
     "quality_profile": "standard",
     "locale": "fr",
     "translations": {
@@ -935,14 +935,14 @@
       "items": [
         "MongoDB n'impose pas les références : run_id et les LocationID sont des liens logiques contrôlés par le pipeline et l'API.",
         "Chaque agrégat porte run_id et dataset_version pour l'idempotence et la traçabilité.",
-        "Les index uniques candidats restent à valider par explain (D-08)."
+        "Index ciblés créés par publish_mongodb.py (D-08), 8 explain(executionStats) en IXSCAN (Mission 009) ; revalidation sur requêtes API réelles à faire."
       ]
     },
     {
       "dot": "amber",
       "title": "Champs optionnels",
       "items": [
-        "median_duration_min reste null tant qu'une méthode exacte n'est pas retenue (D-07).",
+        "median_duration_min est null dans le MVP (D-07), publié et validé en Mission 009.",
         "mean_speed_mph est null si speed_valid_count vaut 0 (pas de division par zéro).",
         "Les champs financiers TLC ne sont pas recopiés dans les agrégats du MVP."
       ]
@@ -952,8 +952,8 @@
       "title": "Grain analytique",
       "items": [
         "demand_hourly_zone et performance_hourly_zone partagent le grain (hour_start, pickup_location_id).",
-        "od_flows est proposé au grain journalier (period_grain = day, D-07).",
-        "forecast_hourly_zone est identifié par (model_version, target_hour, pickup_location_id)."
+        "od_flows est au grain journalier (period_grain = day, D-07) : 4 349 888 clés publiées en Mission 009.",
+        "forecast_hourly_zone est identifiée par (model_version, target_hour, pickup_location_id) ; prévision D-11 non implémentée."
       ]
     }
   ]

@@ -249,23 +249,27 @@ public class JobA implements Tool {
             if (tripCount <= 0) {
                 return;
             }
-            String hourStart = JsonUtil.isoFromNaiveMicros(key.getHourStartMicros());
-            int locationId = key.getPickupLocationId();
-            String common = "\"dataset_version\":" + JsonUtil.quote(datasetVersion)
-                    + ",\"run_id\":" + JsonUtil.quote(runId)
-                    + ",\"hour_start\":" + JsonUtil.quote(hourStart)
-                    + ",\"timezone\":" + JsonUtil.quote(JsonUtil.TIMEZONE)
-                    + ",\"pickup_location_id\":" + locationId;
+            outputs.write(OUT_DEMAND, NullWritable.get(),
+                    new Text(demandJson(runId, datasetVersion, key, total)), DEMAND_BASE);
+            outputs.write(OUT_PERFORMANCE, NullWritable.get(),
+                    new Text(performanceJson(runId, datasetVersion, key, total)), PERFORMANCE_BASE);
+            context.getCounter(GROUP, "KEYS_REDUCED").increment(1);
+        }
 
-            String demandJson = "{" + common
-                    + ",\"pickup_count\":" + tripCount + "}";
+        static String demandJson(String runId, String datasetVersion, HourZoneKey key, AdditiveStats total) {
+            return "{" + commonJson(runId, datasetVersion, key)
+                    + ",\"pickup_count\":" + total.getTripCount() + "}";
+        }
+
+        static String performanceJson(String runId, String datasetVersion, HourZoneKey key, AdditiveStats total) {
+            long tripCount = total.getTripCount();
             double meanDuration = total.getSumDurationMin() / (double) tripCount;
             double meanDistance = total.getSumDistanceMi() / (double) tripCount;
             long speedValidCount = total.getSpeedValidCount();
             String meanSpeed = speedValidCount > 0
                     ? JsonUtil.fixed6(total.getSumSpeedMph() / (double) speedValidCount)
                     : "null";
-            String performanceJson = "{" + common
+            return "{" + commonJson(runId, datasetVersion, key)
                     + ",\"trip_count\":" + tripCount
                     + ",\"sum_duration_min\":" + JsonUtil.fixed6(total.getSumDurationMin())
                     + ",\"mean_duration_min\":" + JsonUtil.fixed6(meanDuration)
@@ -277,10 +281,15 @@ public class JobA implements Tool {
                     + ",\"mean_speed_mph\":" + meanSpeed
                     + ",\"flagged_count\":" + total.getFlaggedCount()
                     + "}";
+        }
 
-            outputs.write(OUT_DEMAND, NullWritable.get(), new Text(demandJson), DEMAND_BASE);
-            outputs.write(OUT_PERFORMANCE, NullWritable.get(), new Text(performanceJson), PERFORMANCE_BASE);
-            context.getCounter(GROUP, "KEYS_REDUCED").increment(1);
+        private static String commonJson(String runId, String datasetVersion, HourZoneKey key) {
+            String hourStart = JsonUtil.isoFromNaiveMicros(key.getHourStartMicros());
+            return "\"dataset_version\":" + JsonUtil.quote(datasetVersion)
+                    + ",\"run_id\":" + JsonUtil.quote(runId)
+                    + ",\"hour_start\":" + JsonUtil.quote(hourStart)
+                    + ",\"timezone\":" + JsonUtil.quote(JsonUtil.TIMEZONE)
+                    + ",\"pickup_location_id\":" + key.getPickupLocationId();
         }
 
         @Override

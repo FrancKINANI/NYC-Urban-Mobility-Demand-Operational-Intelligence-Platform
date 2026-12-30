@@ -4,6 +4,8 @@ from __future__ import annotations
 import pytest
 
 from src.ingestion.hdfs_utils import (
+    HdfsError,
+    parse_hdfs_df_output,
     validate_dataset_version,
     validate_hdfs_path,
     validate_run_id,
@@ -74,3 +76,48 @@ def test_validate_hdfs_path_accepts_safe_paths(value: str, expected: str) -> Non
 def test_validate_hdfs_path_rejects_unsafe_paths(value: object) -> None:
     with pytest.raises(ValueError):
         validate_hdfs_path(value)
+
+
+def test_parse_hdfs_df_output_parses_standard_output() -> None:
+    # Hadoop 3.5.0 sur Lab B n'affiche pas de colonne Mounted on.
+    output = (
+        "Filesystem                  Size         Used     Available  Use%\n"
+        "hdfs://master:9000  507787608064  10952318976  238422040576    2%\n"
+    )
+    assert parse_hdfs_df_output(output) == {
+        "size_bytes": 507787608064,
+        "used_bytes": 10952318976,
+        "available_bytes": 238422040576,
+    }
+
+
+def test_parse_hdfs_df_output_accepts_optional_mounted_on_column() -> None:
+    output = (
+        "Filesystem Size Used Available Use% Mounted on\n"
+        "hdfs://localhost:9000 1000000 250000 750000 25% /\n"
+    )
+    assert parse_hdfs_df_output(output) == {
+        "size_bytes": 1000000,
+        "used_bytes": 250000,
+        "available_bytes": 750000,
+    }
+
+
+def test_parse_hdfs_df_output_ignores_digits_in_filesystem_and_mount_path() -> None:
+    output = (
+        "Filesystem Size Used Available Use% Mounted on\n"
+        "hdfs://node-2025:9000 999 111 888 12% /mount2025/path9\n"
+    )
+    assert parse_hdfs_df_output(output) == {
+        "size_bytes": 999,
+        "used_bytes": 111,
+        "available_bytes": 888,
+    }
+
+
+def test_parse_hdfs_df_output_rejects_malformed_or_empty_output() -> None:
+    for output in ["", "   \n", "Filesystem Size Used Available Use% Mounted on\n",
+                   "hdfs://localhost:9000 100 200 300 /\n",
+                   "hdfs://localhost:9000 1O0 200 300 10% /\n"]:
+        with pytest.raises(HdfsError):
+            parse_hdfs_df_output(output)

@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "NYC Urban Mobility — flux de données proposé (périmètre 2025)",
-    "subtitle": "Des 12 fichiers TLC 2025 aux agrégats servis par l'API",
-    "output": ".archify/dataflow-pipeline-20261215-185313/dataflow.html",
+    "title": "NYC Urban Mobility — flux de données (périmètre 2025)",
+    "subtitle": "Des 12 fichiers TLC 2025 aux agrégats MongoDB (A–D exécuté M009) ; API, prévision et dashboard à implémenter",
+    "output": ".archify/refresh-20261230/dataflow.html",
     "quality_profile": "showcase",
     "locale": "fr",
     "translations": {
@@ -586,19 +586,19 @@
     {
       "id": "exchange",
       "type": "database",
-      "label": "HDFS clean/exchange",
-      "sublabel": "trajets valides + features",
+      "label": "HDFS clean/",
+      "sublabel": "trajets valides + flags",
       "stage": 2,
       "row": 1
     },
     {
       "id": "streaming",
       "type": "backend",
-      "label": "Hadoop Streaming",
-      "sublabel": "jobs selon analyse",
+      "label": "MapReduce Parquet",
+      "sublabel": "Job A + Job B",
       "stage": 3,
       "row": 0,
-      "tag": "D-03 ouverte"
+      "tag": "D-03/D-13 closes"
     },
     {
       "id": "aggregates",
@@ -612,27 +612,27 @@
       "id": "forecast",
       "type": "backend",
       "label": "Prévision",
-      "sublabel": "baseline + modèle candidat",
+      "sublabel": "baselines → modèle",
       "stage": 4,
       "row": 0,
-      "tag": "D-11"
+      "tag": "D-11 · à implémenter"
     },
     {
       "id": "mongo",
       "type": "database",
-      "label": "MongoDB",
-      "sublabel": "agrégats versionnés",
+      "label": "MongoDB nyc_mobility",
+      "sublabel": "agrégats versionnés (publiés M009)",
       "stage": 4,
       "row": 1
     },
     {
       "id": "service",
       "type": "backend",
-      "label": "API + Redis",
-      "sublabel": "cache-aside + fallback",
+      "label": "API FastAPI + Redis",
+      "sublabel": "cache-aside TTL 300 s + fallback",
       "stage": 4,
       "row": 2,
-      "tag": "framework TBD"
+      "tag": "D-09/D-10 décidées · à implémenter"
     },
     {
       "id": "dashboard",
@@ -640,7 +640,8 @@
       "label": "Dashboard",
       "sublabel": "4 vues + avertissements",
       "stage": 4,
-      "row": 3
+      "row": 3,
+      "tag": "React/TS/Recharts · à implémenter"
     },
     {
       "id": "wordcount",
@@ -649,7 +650,7 @@
       "sublabel": "corpus texte HDFS",
       "stage": 3,
       "row": 2,
-      "tag": "validation Java/YARN/HDFS"
+      "tag": "Java/YARN/HDFS · M004"
     }
   ],
   "flows": [
@@ -691,22 +692,21 @@
       "id": "quality-exchange",
       "from": "quality",
       "to": "exchange",
-      "label": "trajets valides + flags",
-      "variant": "emphasis",
-      "labelDy": 25
+      "label": "valides + flags",
+      "variant": "emphasis"
     },
     {
       "id": "exchange-streaming",
       "from": "exchange",
       "to": "streaming",
-      "label": "échange Streaming (D-13)",
+      "label": "lecture directe Parquet (Option A, D-13)",
       "variant": "emphasis"
     },
     {
       "id": "streaming-aggregates",
       "from": "streaming",
       "to": "aggregates",
-      "label": "agrégats additifs",
+      "label": "agrégats JSONL (Job A/B)",
       "variant": "emphasis"
     },
     {
@@ -720,13 +720,13 @@
       "id": "aggregates-mongo",
       "from": "aggregates",
       "to": "mongo",
-      "label": "publication upsert"
+      "label": "publication upsert idempotente (M009)"
     },
     {
       "id": "forecast-mongo",
       "from": "forecast",
       "to": "mongo",
-      "label": "forecast_hourly_zone"
+      "label": "forecast_hourly_zone (différée)"
     },
     {
       "id": "mongo-service",
@@ -738,7 +738,7 @@
       "id": "service-dashboard",
       "from": "service",
       "to": "dashboard",
-      "label": "JSON + meta"
+      "label": "JSON + meta (à implémenter)"
     }
   ],
   "cards": [
@@ -746,20 +746,20 @@
       "dot": "emerald",
       "title": "Chemin principal",
       "items": [
-        "Chaque trajet lu est soit valide pour les agrégats, soit conservé en quarantaine avec un motif.",
-        "Les agrégats Demand, Performance et OD sont réconciliés avec les trajets valides.",
-        "MongoDB ne contient que des agrégats analytiques versionnés, pas les 48,7 M de lignes brutes 2025.",
-        "Le job pilote WordCount Java valide Java/YARN/HDFS sur un corpus texte HDFS ; sa sortie reste dans HDFS et n'est pas publiée dans MongoDB."
+        "Préparation B exécutée en Mission 009 : 48 722 602 lignes lues, 48 720 153 valides, 2 449 rejetées avec motif, 13 710 295 lignes valides flaggées.",
+        "Java MapReduce natif Parquet (Option A) : Job A 1 430 167 clés heure×zone, Job B 4 349 888 clés OD, réconciliation sum=48 720 153.",
+        "MongoDB nyc_mobility ne contient que des agrégats versionnés (265 zones, 1 430 167 demand, 1 430 167 performance, 4 349 888 od_flows), pas les 48,7 M de lignes brutes.",
+        "Le job pilote WordCount Java (exécuté M004) valide Java/YARN/HDFS sur un corpus texte HDFS ; sa sortie reste dans HDFS et n'est pas publiée dans MongoDB."
       ]
     },
     {
       "dot": "amber",
-      "title": "Contrats & décisions",
+      "title": "Décisions closes (Mission 010)",
       "items": [
-        "Périmètre 2025 uniquement (D-01) ; 2022–2024 différé. La variante C est la seule variante active.",
-        "Le format d'échange Hadoop Streaming (JSON Lines ou TSV) reste ouvert : D-13.",
-        "La médiane exacte est optionnelle/différée et jamais approximée silencieusement : D-07.",
-        "Les seuils qualité et le fuseau horaire restent à figer : D-05 et D-06."
+        "D-01/D-16 : Yellow Taxi 2025 uniquement, variante C ; 2022–2024/2026/autres types hors MVP.",
+        "D-03/D-13 : Java MapReduce natif Parquet, lecture directe de clean/, aucune conversion texte de production.",
+        "D-05/D-06/D-07/D-14 : rejet minimal + flags, America/New_York avec fall-back fusionné, median_duration_min=null, provenance source_file+source_row_number.",
+        "D-09/D-10/D-11/D-12/D-15 : FastAPI + React/TS/Recharts, Redis TTL 300 s avec fallback MongoDB, prévision 24 h (baselines t-24 h/t-168 h), variation seuil 20, local sans auth sur 127.0.0.1 ; reste à implémenter."
       ]
     },
     {

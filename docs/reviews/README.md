@@ -19,7 +19,7 @@ Chaque rapport est un **livrable daté** : il décrit l'état vérifié à la da
 | 008-A | 2026-12-29 | [`mission008a-architecture-decision-closure-report.md`](mission008a-architecture-decision-closure-report.md) | Enregistrement des décisions D-01 à D-16 (alors avec condition D-03 résiduelle, depuis close techniquement) |
 | 008-B | 2026-12-29 | [`mission008b-lab-b-permanent-dual-profile-report.md`](mission008b-lab-b-permanent-dual-profile-report.md) | Lab B permanent, double profil HDFS 128 MiB / 1 MiB, persistance |
 | 009 | 2026-12-29 | [`mission009-production-pipeline-report.md`](mission009-production-pipeline-report.md) | Préparation B de production, Job A/Job B Java Parquet, validation, publication MongoDB idempotente |
-| 010 | 2026-12-30 | [`mission010-global-audit-report.md`](mission010-global-audit-report.md) | Audit global A–G, clôture technique D-03/D-13/T008, corrections code/docs, validation, état final |
+| 010 | 2026-12-30 | [`mission010-global-audit-report.md`](mission010-global-audit-report.md) | Audit global A–G, clôture technique D-03/D-13/T008, corrections code/docs, validation, état final ; **addendum H post-audit** : limites code corrigées, 87 tests Python, 37 tests JUnit, 5 tests d'intégration HDFS, scans CVE, diagrammes 6/6 et PDF v1.8 régénérés |
 | Doc (historique) | 2026-12-15 | [`documentation-finalization-2026-12-15.md`](documentation-finalization-2026-12-15.md) | Revue et finalisation documentaire initiale |
 | Doc (historique) | 2026-12-15 | [`documentation-consistency-pass-2026-12-15.md`](documentation-consistency-pass-2026-12-15.md) | Passe de cohérence ciblée |
 | Doc (historique) | 2026-12-15 | [`documentation-fixes-2026-12-15.md`](documentation-fixes-2026-12-15.md) | Corrections ciblées et régénération PDF |
