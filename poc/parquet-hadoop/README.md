@@ -78,7 +78,7 @@ docker exec -u ubuntu nyc-mobility-hadoop bash -lc \
 - Le jar shaded embarque les dépendances runtime Parquet (parquet-column/common/encoding/
   format-structures, parquet-jackson shaded, aircompressor, commons-pool, zstd-jni).
 - `snappy-java` et `javax.annotation-api` sont exclus du jar shaded pour éviter de dupliquer
-  les classes déjà fournies par Hadoop (snappy 1.1.10.4, annotations 1.3.2) ; le codec ZSTD
+  les classes déjà fournies par Hadoop (snappy 1.1.10.9 dans les images projet reconstruites le 2026-12-30, annotations 1.3.2) ; le codec ZSTD
   des fichiers TLC 2025 est embarqué (zstd-jni 1.5.6-6).
 - Aucun jar Hadoop, aucun Avro, aucun Guava/Jackson applicatif n'est embarqué.
 

@@ -31,3 +31,8 @@ Les profilages ont été réalisés hors pipeline (DuckDB local). Depuis la Miss
 - Aucune nouvelle preuve HDFS/MongoDB n'a été générée (audit non destructif) ; les validations sont les sorties `pytest` (**87 tests unitaires Python**, 5 tests d'intégration HDFS opt-in), **37 tests JUnit Java** via Maven `verify`, compilation Java, `docker compose config`, `bash -n`, `compileall`, `check_readme_links.py` et scans CVE (pip-audit, Trivy) consignées dans le rapport.
 - Les sorties brutes des scans CVE et des essais locaux ne sont pas versionnées ; le rapport en synthétise les résultats (aucun fichier `reports/evidence/mission010_*`).
 - Index complet : `docs/reviews/README.md` et `docs/README.md`.
+
+## Correctif runtime (2026-12-30)
+
+- Rapport : `docs/reviews/runtime-snappy-java-remediation-2026-12-30.md` — images Hadoop dev/Lab B reconstruites avec `snappy-java 1.1.10.9` (jar unique `common/lib` + WAR YARN, SHA-256 vérifié), scan Trivy des images finales 0 vulnérabilité `snappy-java`, non-régression Snappy/Parquet/Lab B, vulnérabilités résiduelles de l'image de base tracées dans `docs/10-open-decisions-and-risks.md` §3.
+- Aucun nouveau fichier `reports/evidence/` : les sorties brutes des scans et smoke tests locaux ne sont pas versionnées ; le rapport en synthétise les résultats.

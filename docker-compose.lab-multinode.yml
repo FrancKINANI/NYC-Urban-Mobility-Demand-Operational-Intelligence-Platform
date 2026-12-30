@@ -4,6 +4,7 @@ x-lab-common: &lab-common
   image: nyc-mobility-hadoop-lab:3.5.0
   build:
     context: ./docker/hadoop-multinode
+    network: host
   restart: "no"
   stop_grace_period: 45s
   networks:

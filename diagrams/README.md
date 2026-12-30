@@ -93,5 +93,5 @@ Les deux SVG directs (`hadoop-processing.svg`, `docker-deployment.svg`) sont éd
 
 - Les diagrammes décrivent l'**état vérifié au 2026-12-30** : le pipeline A–D et le Lab B sont exécutés/validés ; l'API, le cache Redis applicatif, la prévision, le dashboard et la collection `forecast_hourly_zone` sont explicitement marqués **à implémenter / différés**, pas opérationnels.
 - Le Lab B est un cluster logique (2 DataNodes/RF=2 sur 2 conteneurs, un seul hôte physique et un disque) : aucune tolérance aux pannes physique ni HA n'est revendiquée.
-- Les images Docker gardent des tags mutables (S-08) ; l'image Hadoop 3.5.0 embarque `snappy-java 1.1.10.4` (CVE runtime documentée dans le rapport Mission 010, correctif build `1.1.10.9` appliqué aux poms et à l'exclusion du shaded jar ; snapshot TLC considéré de confiance).
+- Les images Docker gardent des tags mutables (S-08) ; les images Hadoop 3.5.0 reconstruites le 2026-12-30 embarquent `snappy-java 1.1.10.9` (remplacement de 1.1.10.4 dans le jar et le WAR YARN ; scan Trivy 0 vuln `snappy-java`, vulnérabilités résiduelles de l'image de base tracées dans `docs/10` §3 ; snapshot TLC considéré de confiance).
 - `hadoop-processing.svg` et `docker-deployment.svg` ne prétendent pas remplacer la documentation de référence (`docs/12`, `docs/15`, `docs/14`) pour les procédures d'exploitation.
