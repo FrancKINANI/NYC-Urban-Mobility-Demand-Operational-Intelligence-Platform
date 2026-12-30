@@ -4,6 +4,25 @@ set -euo pipefail
 DATA=/home/ubuntu/.data/hadoop
 mkdir -p "$DATA"/{tmp,namenode,datanode,yarn/local,yarn/log,logs,pids}
 
+# Arrêt propre sur SIGTERM/SIGINT (docker stop, compose down, arrêt système).
+# Trap installé avant tout démarrage de démon et protégé contre une double
+# invocation (trap - TERM INT) pour éviter deux arrêts concurrents.
+CHILD_PID=""
+cleanup() {
+    trap - TERM INT
+    echo ">>> Signal d'arrêt reçu : arrêt de YARN et HDFS"
+    if [ "${AUTO_START_HADOOP:-1}" = "1" ]; then
+        stop-yarn.sh >/dev/null 2>&1 || true
+        stop-dfs.sh >/dev/null 2>&1 || true
+    fi
+    if [ -n "$CHILD_PID" ]; then
+        kill "$CHILD_PID" 2>/dev/null || true
+        wait "$CHILD_PID" 2>/dev/null || true
+    fi
+    exit 0
+}
+trap cleanup TERM INT
+
 # Serveur SSH local : nécessaire aux scripts start-dfs.sh / start-yarn.sh.
 sudo mkdir -p /run/sshd
 sudo chmod 0755 /run/sshd
@@ -29,21 +48,6 @@ if [ "${AUTO_START_HADOOP:-1}" = "1" ]; then
     echo ">>> Démarrage YARN"
     start-yarn.sh
 fi
-
-# Arrêt propre sur SIGTERM/SIGINT (docker stop, compose down, arrêt système).
-CHILD_PID=""
-cleanup() {
-    echo ">>> Signal d'arrêt reçu : arrêt de YARN et HDFS"
-    if [ "${AUTO_START_HADOOP:-1}" = "1" ]; then
-        stop-yarn.sh >/dev/null 2>&1 || true
-        stop-dfs.sh >/dev/null 2>&1 || true
-    fi
-    if [ -n "$CHILD_PID" ]; then
-        kill "$CHILD_PID" 2>/dev/null || true
-    fi
-    exit 0
-}
-trap cleanup TERM INT
 
 # PID 1 doit rester le shell pour recevoir les signaux : la commande tourne en arrière-plan.
 "$@" &

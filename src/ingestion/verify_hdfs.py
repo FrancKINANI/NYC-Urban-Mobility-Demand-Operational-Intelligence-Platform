@@ -9,10 +9,10 @@ N'écrit rien dans HDFS ni dans les sources.
 from __future__ import annotations
 
 import argparse
-import csv
 import datetime as dt
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import time
@@ -25,6 +25,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.ingestion.contracts import (
+    DEFAULT_HDFS_ROOT,
     EXPECTED_FILE_COUNT,
     EXPECTED_LOOKUP_COLUMNS,
     EXPECTED_LOOKUP_ROWS,
@@ -37,9 +38,8 @@ from src.ingestion.contracts import (
     sha256_file,
     validate_lookup_csv,
 )
-from src.ingestion.hdfs_utils import HdfsClient, HdfsError
+from src.ingestion.hdfs_utils import HdfsClient, validate_hdfs_path, validate_run_id
 
-DEFAULT_HDFS_ROOT = "/data/nyc_mobility"
 ACCEPTED_STATUSES = {"SUCCEEDED", "ALREADY_INGESTED"}
 
 
@@ -98,7 +98,12 @@ def load_manifest(client: HdfsClient, root: str, run_id: str | None) -> tuple[st
         if not client.exists(manifest_path):
             continue
         raw_text = client.read_text(manifest_path)
-        manifest = json.loads(raw_text)
+        try:
+            manifest = json.loads(raw_text)
+        except json.JSONDecodeError as exc:
+            raise VerificationFailure(f"Manifeste JSON invalide : {manifest_path} ({exc})") from exc
+        if run_id is None and manifest.get("status") not in ACCEPTED_STATUSES:
+            continue
         candidates.append(
             (manifest.get("completed_at") or manifest.get("started_at") or "", candidate_id, manifest, raw_text)
         )
@@ -308,13 +313,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hdfs-root", default=DEFAULT_HDFS_ROOT)
     parser.add_argument("--run-id", default=None)
-    parser.add_argument("--container", default="nyc-mobility-hadoop")
+    parser.add_argument("--container", default=None, help="Défaut : NYC_HDFS_CONTAINER ou nyc-mobility-hadoop")
     parser.add_argument("--json-out", default=None, help="Écrit le résumé JSON de vérification sur ce chemin hôte")
     args = parser.parse_args(argv)
+    container = args.container or os.environ.get("NYC_HDFS_CONTAINER", "nyc-mobility-hadoop")
 
-    client = HdfsClient(container=args.container)
+    client = HdfsClient(container=container)
     log = CheckLog()
-    root = args.hdfs_root.rstrip("/")
+    root = validate_hdfs_path(args.hdfs_root)
+    if args.run_id is not None:
+        args.run_id = validate_run_id(args.run_id)
     started = time.perf_counter()
     summary: dict[str, Any] = {}
 

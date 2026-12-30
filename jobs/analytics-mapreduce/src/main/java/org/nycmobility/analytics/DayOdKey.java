@@ -15,12 +15,6 @@ public class DayOdKey implements WritableComparable<DayOdKey> {
 
     public DayOdKey() {}
 
-    public DayOdKey(long dayStartMicros, int pickupLocationId, int dropoffLocationId) {
-        this.dayStartMicros = dayStartMicros;
-        this.pickupLocationId = pickupLocationId;
-        this.dropoffLocationId = dropoffLocationId;
-    }
-
     public long getDayStartMicros() {
         return dayStartMicros;
     }

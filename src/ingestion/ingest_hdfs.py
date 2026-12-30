@@ -17,6 +17,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import resource
 import shutil
 import sys
@@ -35,6 +36,7 @@ from src.ingestion import INGESTION_SCRIPT_VERSION
 from src.ingestion.contracts import (
     DATASET,
     DATASET_VERSION,
+    DEFAULT_HDFS_ROOT,
     EXPECTED_COLUMNS,
     EXPECTED_FILE_COUNT,
     EXPECTED_MONTHS,
@@ -49,10 +51,7 @@ from src.ingestion.contracts import (
     validate_lookup_csv,
     validate_variant_c_signature,
 )
-from src.ingestion.hdfs_utils import HdfsClient, HdfsError
-
-DEFAULT_HDFS_ROOT = "/data/nyc_mobility"
-
+from src.ingestion.hdfs_utils import HdfsClient, HdfsError, validate_hdfs_path, validate_run_id
 
 class IngestionError(RuntimeError):
     pass
@@ -406,25 +405,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", default="data/raw/yellow_taxi")
     parser.add_argument("--lookup", default="data/reference/taxi_zone_lookup.csv")
     parser.add_argument("--hdfs-root", default=DEFAULT_HDFS_ROOT)
-    parser.add_argument("--container", default="nyc-mobility-hadoop")
+    parser.add_argument("--container", default=None, help="Défaut : NYC_HDFS_CONTAINER ou nyc-mobility-hadoop")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--preflight-only", action="store_true", help="Contrôles locaux sans aucune écriture HDFS")
     args = parser.parse_args(argv)
+    container = args.container or os.environ.get("NYC_HDFS_CONTAINER", "nyc-mobility-hadoop")
 
     data_dir = Path(args.data_dir)
     lookup_path = Path(args.lookup)
-    hdfs_root = args.hdfs_root.rstrip("/")
-    run_id = args.run_id or default_run_id()
+    hdfs_root = validate_hdfs_path(args.hdfs_root)
+    run_id = validate_run_id(args.run_id) if args.run_id else default_run_id()
     started_at = utc_now()
     t_global = time.perf_counter()
-    client = HdfsClient(container=args.container)
+    client = HdfsClient(container=container)
 
     manifest = build_manifest(
         run_id=run_id,
         data_dir=data_dir,
         lookup_path=lookup_path,
         hdfs_root=hdfs_root,
-        container=args.container,
+        container=container,
         preflight=None,
         started_at=started_at,
     )
@@ -741,7 +741,7 @@ def main(argv: list[str] | None = None) -> int:
                 "verification"
             ] == "OK"
             all_sha_match = all(
-                e["sha256_hdfs"] == e["sha256_source"] == e["sha256_hdfs"] for e in manifest["files"]
+                e["sha256_hdfs"] == e["sha256_source"] for e in manifest["files"]
             )
             checks = {
                 "files_count_12": len(manifest["files"]) == EXPECTED_FILE_COUNT,

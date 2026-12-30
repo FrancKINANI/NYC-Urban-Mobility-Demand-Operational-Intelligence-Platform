@@ -1,6 +1,7 @@
 """Mécanique de séparation valide/rejeté et réconciliation — sans règle métier.
 
-Ce module ne contient **aucune règle qualité de production** (D-05/D-06/D-14 ouvertes).
+Ce module ne contient **aucune règle qualité de production** (les règles D-05/D-06/D-14 sont
+implémentées dans `src/quality/policy.py`).
 Il fournit uniquement le contrat d'exécution :
 - l'appelant fournit des masques booléens (un par code de rejet bloquant / flag non bloquant) ;
 - chaque ligne harmonisée est classée dans exactement une sortie : valide ou rejetée ;

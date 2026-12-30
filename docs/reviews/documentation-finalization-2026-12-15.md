@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Rapport de finalisation documentaire — 2026-12-15
 
 **Mission :** revue complète de la documentation du dépôt avant implémentation du pipeline NYC Urban Mobility Demand & Operational Intelligence Platform.

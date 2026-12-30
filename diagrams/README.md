@@ -1,14 +1,14 @@
 # Diagrammes et schémas
 
-**Mis à jour :** 2026-12-25 (périmètre 2025, convention `nyc-mobility-*`, job pilote WordCount Java, stack Docker de développement stabilisée et validée par 10 tests réels)
+**Mis à jour :** 2026-12-30 (Mission 010 : clôture technique D-01 à D-16, pipeline A–D exécuté en Mission 009). Les SVG versionnés sont des **exports de conception datés** (2026-12-15 à 2026-12-25) ; ils n'ont **pas été régénérés** en Mission 010 et ne reflètent donc pas encore les clôtures D-03/D-04/D-06/D-07/D-08/D-09/D-10/D-11/D-13/D-14/D-15 ni l'exécution Mission 009. La documentation Markdown fait foi.
 
 Le projet comporte **six diagrammes** cohérents avec la documentation :
 
 | Diagramme | Type | SVG versionné | Source éditable versionnée | Statut |
 |---|---|---|---|---|
-| Architecture logique cible | Archify `architecture` | [`architecture.svg`](architecture.svg) | [`sources/architecture.candidate.json`](sources/architecture.candidate.json) | Revalidé Archify le 2026-12-22 ; périmètre 2025, variante C, WordCount Java |
+| Architecture logique cible | Archify `architecture` | [`architecture.svg`](architecture.svg) | [`sources/architecture.candidate.json`](sources/architecture.candidate.json) | Revalidé Archify le 2026-12-22 ; périmètre 2025, variante C, WordCount Java (export non régénéré depuis) |
 | Flux de données du pipeline | Archify `dataflow` | [`dataflow.svg`](dataflow.svg) | [`sources/dataflow.candidate.json`](sources/dataflow.candidate.json) | Revalidé Archify le 2026-12-22 ; 12 fichiers 2025, WordCount Java |
-| Traitement Hadoop (architecture candidate) | SVG éditable direct | [`hadoop-processing.svg`](hadoop-processing.svg) | Le SVG lui-même (éditable) | Conception candidate 2025, D-03 ouverte ; job pilote WordCount Java |
+| Traitement Hadoop (architecture candidate) | SVG éditable direct | [`hadoop-processing.svg`](hadoop-processing.svg) | Le SVG lui-même (éditable) | Conception candidate 2025 ; SVG non régénéré depuis la clôture D-03 (Option A Java natif Parquet, 12 maps/2 reduces, exécutée Mission 009) |
 | Modèle MongoDB (collections) | Archify `erd` | [`mongodb-collections.svg`](mongodb-collections.svg) | [`sources/mongodb-collections.candidate.json`](sources/mongodb-collections.candidate.json) | Archify validé |
 | Séquence cache-aside Redis | Archify `sequence` | [`cache-aside-sequence.svg`](cache-aside-sequence.svg) | [`sources/cache-aside-sequence.candidate.json`](sources/cache-aside-sequence.candidate.json) | Archify validé ; Redis obligatoire en démonstration via Docker |
 | Déploiement Docker | SVG éditable direct | [`docker-deployment.svg`](docker-deployment.svg) | Le SVG lui-même (éditable) | Noms `nyc-mobility-*`, WordCount Java ; stack de développement validée le 2026-12-25 (Redis volatile, healthchecks HDFS+YARN) |
@@ -70,7 +70,7 @@ Les diagrammes sont des **vues dérivées** de la conception, pas des sources de
 | Décision | Diagramme(s) impacté(s) | Élément à mettre à jour quand la décision sera prise |
 |---|---|---|
 | D-01 période (**tranchée : 2025 uniquement**, 2022–2024 différé) | `dataflow`, `architecture`, `hadoop-processing` | **Fait le 2026-12-22** : 12 fichiers 2025, 48,7 M lignes, variante C |
-| D-03 structure Hadoop | `architecture`, `dataflow`, `hadoop-processing` | Jobs, clés, option composite, nombre de reducers |
+| D-03 structure Hadoop (**tranchée : Option A Java MapReduce natif Parquet, Job A/B, 12 maps / 2 reduces, exécutée Mission 009**) | `architecture`, `dataflow`, `hadoop-processing` | **Décision close (Mission 010)** ; SVG non régénérés à ce jour |
 | D-04 dimensionnement HDFS | `docker-deployment` | Volumes, réplication, taille de bloc |
 | D-05 règles de qualité / seuils | `dataflow`, `hadoop-processing` | Quarantaine, flags, mention des règles |
 | D-06 fuseau / DST | `mongodb-collections`, `dataflow` | Représentation temporelle |
@@ -95,9 +95,9 @@ Décisions sans impact graphique direct (à documenter dans les contrats/texte u
   - `dataflow` : relation `quality → exchange` routée avec 4 coudes (aucune traversée de nœud) ; après remplacement du libellé « jobs selon analyse », la mise en page est inchangée.
   - `erd` : 4 relations avec détours mesurés sans traversée de nœud (`performance_run`, `forecast_run`, `performance_zone`, `forecast_zone`).
 - Les libellés sont en français ; le catalogue de traduction Archify `fr` couvre 513/542 clés du Viewer (29 libellés internes restent en anglais).
-- Les diagrammes décrivent la **conception proposée** : le pipeline n'est pas implémenté ; D-01 est tranchée (2025 uniquement, 12 fichiers, 48 722 602 lignes, variante C ; 2022–2024 différé) ; D-02 Docker est tranchée et la stack de développement `nyc-mobility-hadoop`/`nyc-mobility-mongodb`/`nyc-mobility-redis` a été construite le 2026-12-23 puis stabilisée et validée par 10 tests réels le 2026-12-25 (dimensionnement D-04 en attente) ; Redis est obligatoire en démonstration et déployé via Docker (`redis:8.8`, cache volatile sans persistance) ; D-03, D-04, D-06, D-07, D-08, D-09, D-10 (fallback applicatif/TTL/invalidation/benchmark), D-11, D-13 restent ouvertes.
-- Le diagramme Hadoop ne reproduit pas l'ancien modèle « 3 mappers » : il présente l'architecture candidate issue de l'analyse (jobs demand/performance et OD, option composite, incertitudes D-03/D-13) et le **job pilote WordCount Java** séparé (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, validation Java/YARN/HDFS, non exécuté).
-- Le diagramme Docker reflète la **stack de développement validée le 2026-12-25** (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` via `redis:8.8` volatile, volumes en place, healthchecks HDFS+YARN/MongoDB/Redis, persistance HDFS-MongoDB vérifiée) ; restent le job pilote WordCount Java à compiler/exécuter, le chargement 2025 et les composants prévus (API `nyc-mobility-api:dev`/dashboard D-09).
+- Les diagrammes décrivent la **conception** (exports datés 2026-12-15 à 2026-12-25, non régénérés depuis) : **toutes les décisions D-01 à D-16 sont closes définitivement (Mission 010, 2026-12-30)** et le pipeline A–D a été implémenté et exécuté en Mission 009 (48 722 602 lus, 48 720 153 valides, Job A/B 12 maps / 2 reduces, publication MongoDB idempotente) ; l'API FastAPI, le cache Redis applicatif, la prévision et le dashboard restent à implémenter. Les SVG ne sont donc pas une source d'état d'avancement : voir `docs/README.md` et `docs/reviews/mission010-global-audit-report.md`.
+- Le diagramme Hadoop ne reproduit pas l'ancien modèle « 3 mappers » : il présente l'architecture candidate issue de l'analyse (jobs demand/performance et OD, option composite, incertitudes D-03/D-13 à la date de l'export) et le **job pilote WordCount Java** séparé (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, validé et exécuté sur YARN/HDFS en Mission 004).
+- Le diagramme Docker reflète la **stack de développement validée le 2026-12-25** (`nyc-mobility-hadoop:3.5.0`, `nyc-mobility-mongodb:8.0`, `nyc-mobility-redis` via `redis:8.8` volatile, volumes en place, healthchecks HDFS+YARN/MongoDB/Redis, persistance HDFS-MongoDB vérifiée) ; les étapes ultérieures (chargement 2025, WordCount Java, pipeline A–D Mission 009) sont réalisées mais non reflétées dans le SVG ; restent les composants prévus (API `nyc-mobility-api:dev`/dashboard D-09, cache applicatif).
 
 ## Régénération Archify (pour mémoire)
 

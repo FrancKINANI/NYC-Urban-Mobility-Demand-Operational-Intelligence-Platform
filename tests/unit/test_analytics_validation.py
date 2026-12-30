@@ -159,3 +159,61 @@ def test_parse_counters_and_job_ids() -> None:
     ids = parse_job_ids(text)
     assert ids["application_id"] == "application_1798566101940_0003"
     assert ids["job_id"] == "job_1798566101940_0003"
+
+
+def test_recompute_sample_rejects_non_finite_distance(tmp_path: Path) -> None:
+    clean_dir = tmp_path / "month=01"
+    clean_dir.mkdir(parents=True)
+    table = pa.table({
+        "pickup_datetime": pa.array(
+            [datetime(2025, 1, 1, 8, 0), datetime(2025, 1, 1, 8, 30)], type=pa.timestamp("us")
+        ),
+        "pickup_location_id": pa.array([161, 161], type=pa.int32()),
+        "dropoff_location_id": pa.array([236, 132], type=pa.int32()),
+        "duration_minutes": pa.array([10.0, 20.0], type=pa.float64()),
+        "trip_distance_mi": pa.array([None, 4.0], type=pa.float64()),
+        "estimated_speed_mph": pa.array([None, 12.0], type=pa.float64()),
+        "quality_flags": pa.array([[], []] , type=pa.list_(pa.string())),
+        "is_valid": pa.array([True, True], type=pa.bool_()),
+    })
+    pq.write_table(table, clean_dir / "clean.parquet")
+    collected = {
+        "months": {"2025-01"},
+        "od_days": set(),
+        "demand": {("2025-01-01T08:00:00", 161): 2},
+        "performance": {
+            ("2025-01-01T08:00:00", 161): {
+                "trip_count": 2, "sum_duration_min": 30.0, "mean_duration_min": 15.0,
+                "median_duration_min": None, "sum_distance_mi": 4.0,
+                "mean_distance_mi": 2.0, "speed_valid_count": 1,
+                "sum_speed_mph": 12.0, "mean_speed_mph": 12.0, "flagged_count": 0,
+            }
+        },
+        "od": {},
+    }
+    with pytest.raises(ValidationError, match="non finie"):
+        recompute_sample_from_clean(tmp_path, collected)
+
+
+def test_recompute_sample_unpartitioned_od_not_double_counted(tmp_path: Path) -> None:
+    table = pa.table({
+        "pickup_datetime": pa.array(
+            [datetime(2025, 1, 1, 8, 0), datetime(2025, 2, 1, 8, 0)], type=pa.timestamp("us")
+        ),
+        "pickup_location_id": pa.array([161, 161], type=pa.int32()),
+        "dropoff_location_id": pa.array([236, 236], type=pa.int32()),
+        "is_valid": pa.array([True, True], type=pa.bool_()),
+    })
+    pq.write_table(table, tmp_path / "unpartitioned.parquet")
+    collected = {
+        "months": set(),
+        "od_days": {"2025-01-01", "2025-02-01"},
+        "demand": {},
+        "performance": {},
+        "od": {
+            ("2025-01-01T00:00:00", 161, 236): 1,
+            ("2025-02-01T00:00:00", 161, 236): 1,
+        },
+    }
+    result = recompute_sample_from_clean(tmp_path, collected)
+    assert result["checks"]["job_b_sample"]["rows_recomputed"] == 2

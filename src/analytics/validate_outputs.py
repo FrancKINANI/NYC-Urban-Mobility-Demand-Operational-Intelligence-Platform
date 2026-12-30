@@ -13,24 +13,28 @@ PyArrow pour l'échantillon.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import os
 import re
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any, Iterator
 
-from src.ingestion.hdfs_utils import HdfsClient, HdfsError
+from src.ingestion.contracts import DATASET_VERSION, TIMEZONE
+from src.ingestion.hdfs_utils import (
+    HdfsClient,
+    HdfsError,
+    validate_dataset_version,
+    validate_run_id,
+)
 
 VALIDATOR_VERSION = "analytics_validation_v1"
-TIMEZONE = "America/New_York"
 ISO_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
-DATASET_VERSION = "yellow_2025_v001"
 
 DEMAND_FIELDS = {
     "dataset_version", "run_id", "hour_start", "timezone",
@@ -133,18 +137,18 @@ class HdfsFileSource(FileSource):
             "hdfs", "dfs", "-cat", path,
         ]
         proc = subprocess.Popen(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
         )
         assert proc.stdout is not None
         try:
             for line in proc.stdout:
                 yield line
         finally:
-            stdout_rest, stderr = proc.communicate()
-            del stdout_rest
-            if proc.returncode != 0:
+            active_exception = sys.exc_info()[0] is not None
+            rest = proc.communicate()[0]
+            if not active_exception and proc.returncode != 0:
                 raise HdfsError(
-                    f"hdfs dfs -cat {path} échoué (rc={proc.returncode}) : {stderr.strip()}"
+                    f"hdfs dfs -cat {path} échoué (rc={proc.returncode}) : {(rest or '').strip()}"
                 )
 
 
@@ -414,7 +418,6 @@ def validate_aggregates(
         sum_flagged = 0
         sum_speed_valid = 0
         prev_key: tuple[str, int] | None = None
-        hdfs_sizes = report.collections["job_a"]
 
         for file_idx, (d_path, p_path) in enumerate(zip(demand_files, performance_files)):
             prev_key = None
@@ -549,10 +552,6 @@ def _iso_from_micros(micros: int) -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def _datetime_from_micros(micros: int) -> str:
-    return _iso_from_micros(micros)
-
-
 def recompute_sample_from_clean(
     clean_root: Path,
     collected: dict[str, Any],
@@ -628,8 +627,15 @@ def recompute_sample_from_clean(
                         speed = batch.column(batch.schema.get_field_index("estimated_speed_mph")).to_numpy(zero_copy_only=False)
                         flags = batch.column(batch.schema.get_field_index("quality_flags"))
                         flag_len = pc.list_value_length(flags).fill_null(0).to_numpy(zero_copy_only=False)
+                        if not np.all(np.isfinite(dur)) or not np.all(np.isfinite(dist)):
+                            raise ValidationError(
+                                f"Valeur non finie dans clean/ (durée/distance) : {path}"
+                            )
+                        speed_defined = ~np.isnan(speed)
+                        if not np.all(np.isfinite(speed[speed_defined])):
+                            raise ValidationError(f"Vitesse non finie dans clean/ : {path}")
                         hours = (pickup_us // 3_600_000_000) * 3_600_000_000
-                        speed_valid = (~np.isnan(speed)) & (dur > 0.0) & (dist > 0.0)
+                        speed_valid = speed_defined & (dur > 0.0) & (dist > 0.0)
                         speed_zero = np.where(speed_valid, speed, 0.0)
                         for i in range(len(hours)):
                             hour_iso = iso_of(int(hours[i]))
@@ -716,10 +722,13 @@ def recompute_sample_from_clean(
 
         if od_days:
             od_expected: dict[tuple[str, int, int], int] = {}
-            needed_months = {day[:7] for day in od_days}
-            for month in sorted(needed_months):
-                month_file = files_by_month.get(month, []) + unpartitioned_files
-                for path in month_file:
+            needed_months = sorted({day[:7] for day in od_days})
+            # Les fichiers non partitionnés ne doivent être scannés qu'une seule fois
+            # (sinon leurs lignes sont comptées une fois par mois sélectionné).
+            od_scan_files = [
+                path for month in needed_months for path in files_by_month.get(month, [])
+            ] + unpartitioned_files
+            for path in od_scan_files:
                     pf = pq.ParquetFile(path)
                     for batch in pf.iter_batches(
                         columns=["pickup_datetime", "pickup_location_id",
@@ -781,6 +790,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    args.run_id = validate_run_id(args.run_id)
+    args.dataset_version = validate_dataset_version(args.dataset_version)
     prep_manifest = json.loads(args.prep_manifest.read_text(encoding="utf-8"))
     if prep_manifest.get("status") != "SUCCEEDED":
         raise SystemExit(f"Manifeste de préparation non SUCCEEDED : {prep_manifest.get('status')}")
@@ -814,6 +825,7 @@ def main(argv: list[str] | None = None) -> int:
         args.manifest_local_out.parent.mkdir(parents=True, exist_ok=True)
         args.manifest_local_out.write_text(output + "\n", encoding="utf-8")
     if args.report_json_out is not None:
+        args.report_json_out.parent.mkdir(parents=True, exist_ok=True)
         args.report_json_out.write_text(output + "\n", encoding="utf-8")
     print(json.dumps({
         "status": payload["status"],

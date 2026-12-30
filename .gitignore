@@ -19,6 +19,7 @@ data/external/
 reports/generated/
 *.parquet
 *.csv
+!data/reference/taxi_zone_lookup.csv
 *.log
 
 # OS / editor
@@ -30,4 +31,5 @@ reports/generated/
 .specify/
 .archify/
 .opencode/
+.freebuff/
 target/

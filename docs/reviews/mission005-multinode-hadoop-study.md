@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Mission 005 (volet cluster multi-nœuds) — Étude et conception d'un cluster Hadoop multi-nœuds avec Docker
 
 **Date :** 2026-12-28

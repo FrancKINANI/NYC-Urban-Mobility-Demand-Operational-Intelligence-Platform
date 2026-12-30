@@ -172,7 +172,9 @@ def main() -> None:
             raise SystemExit("Le schéma synthétique diffère du schéma de référence")
     print(json.dumps(meta, indent=2))
     if args.rows_json:
-        Path(args.rows_json).write_text(json.dumps(rows, default=str, indent=2), encoding="utf-8")
+        rows_path = Path(args.rows_json)
+        rows_path.parent.mkdir(parents=True, exist_ok=True)
+        rows_path.write_text(json.dumps(rows, default=str, indent=2), encoding="utf-8")
 
 if __name__ == "__main__":
     main()

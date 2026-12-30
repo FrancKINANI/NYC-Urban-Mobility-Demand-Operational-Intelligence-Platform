@@ -18,9 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.ingestion.contracts import DEFAULT_HDFS_ROOT
 from src.ingestion.hdfs_utils import HdfsClient, HdfsError
-
-DEFAULT_HDFS_ROOT = "/data/nyc_mobility"
 SUBDIRS = [
     "staging/yellow_taxi",
     "clean/yellow_taxi",

@@ -1,7 +1,9 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Mission 009 — Pipeline de production et analytique Hadoop (Yellow Taxi 2025)
 
 **Date :** 2026-12-29
-**Statut :** **terminée — préparation B de production exécutée, Job A et Job B Java MapReduce natifs Parquet exécutés et réconciliés, première publication MongoDB validée et réexécutée sans doublon.** Aucun commit, ni push.
+**Statut :** **terminée — préparation B de production exécutée, Job A et Job B Java MapReduce natifs Parquet exécutés et réconciliés, première publication MongoDB validée et réexécutée sans doublon.** Travail commité dans `1c2828b` (`Add unit tests for analytics validation, MongoDB publication, and quality production policy`, 2026-12-29 20:00:37 UTC) et présent sur `origin/main`.
 **Environnement :** Lab B permanent (`nyc-mobility-lab-master`, `nyc-mobility-lab-worker1`, `nyc-mobility-lab-worker2`, 2 DataNodes LIVE, 2 NodeManagers RUNNING), 1 master + 2 workers, hôte physique unique. Stack dev : seul `nyc-mobility-mongodb` a été démarré pour la publication ; `nyc-mobility-hadoop` et `nyc-mobility-redis` restent `Exited (0)`.
 **Preuves :** [`reports/evidence/mission009_preparation_manifest.json`](../../reports/evidence/mission009_preparation_manifest.json), [`mission009_analytics_manifest.json`](../../reports/evidence/mission009_analytics_manifest.json), [`mission009_mongodb_publication_manifest.json`](../../reports/evidence/mission009_mongodb_publication_manifest.json), journaux `mission009_*.txt` dans `reports/evidence/`.
 **Code :** `src/quality/policy.py`, `src/quality/prepare_production.py`, `src/analytics/{run_analytics,validate_outputs,publish_mongodb}.py`, `jobs/analytics-mapreduce/`, tests `tests/unit/test_quality_production_policy.py`, `tests/unit/test_analytics_validation.py`, `tests/unit/test_publish_mongodb.py`.
@@ -18,7 +20,7 @@ Produire les premières données analytiques métier 2025 avec Hadoop sur le Lab
 3. valider et réconcilier les sorties contre un calcul indépendant sur échantillon borné ;
 4. publier les agrégats validés dans MongoDB de façon versionnée, idempotente, uniquement après validation (D-08).
 
-Garde-fous respectés : périmètre Yellow Taxi 2025 inchangé ; aucune conversion texte de production ; ni Spark ni Hive ; pas de benchmark hors question technique ; volumes Lab B et identité NameNode intacts (`fsck /` HEALTHY, aucun `down -v`, aucun formatage) ; aucune modification des contrats métier ; aucun commit/push.
+Garde-fous respectés : périmètre Yellow Taxi 2025 inchangé ; aucune conversion texte de production ; ni Spark ni Hive ; pas de benchmark hors question technique ; volumes Lab B et identité NameNode intacts (`fsck /` HEALTHY, aucun `down -v`, aucun formatage) ; aucune modification des contrats métier. Le travail a été commité après rédaction dans `1c2828b` et est présent sur `origin/main`.
 
 ---
 
@@ -228,7 +230,7 @@ Publication : 827,3 s, 1 430 167 + 1 430 167 + 4 349 888 = **7 210 222 documents
 - Code : `src/quality/policy.py`, `src/quality/prepare_production.py`, `src/analytics/{__init__,run_analytics,validate_outputs,publish_mongodb}.py`, `jobs/analytics-mapreduce/`, tests `tests/unit/test_quality_production_policy.py`, `test_analytics_validation.py`, `test_publish_mongodb.py` ; `src/quality/README.md`, `src/analytics/README.md`.
 - Preuves : `reports/evidence/mission009_preparation_manifest.json`, `mission009_analytics_manifest.json`, `mission009_mongodb_publication_manifest.json`, `mission009_mongodb_publication_rerun_manifest.json`, `mission009_mongodb_explain.json`, `mission009_ingestion_manifest_lab_b.json`, `mission009_fixture_validation.json`, journaux `mission009_*.txt`.
 - Documentation mise à jour : `docs/04`, `docs/14`, `docs/10`, `docs/README`, `README`, `reports/README`, `docs/15`, `docs/01`, `docs/03`, `docs/05`, `docs/07`, `docs/08`, `docs/09`, `docs/cahier-des-charges.md`, `src/quality/README.md`, `src/analytics/README.md`, `specs/001-core-analytics/contracts/mapper-reducer-contracts.md`, ADR-004/005/README.
-- **Aucun commit ni push** ; travail laissé non commité (comme demandé).
+- **Commit** : travail commité dans `1c2828b` (2026-12-29 20:00:37 UTC) et poussé sur `origin/main` (vérifié par `git ls-remote origin refs/heads/main` = `1c2828b`). La mise à jour documentaire des tâches T026–T029/T031–T044 et des statuts post-commit reste locale au moment de la rédaction de cette section.
 
 ---
 

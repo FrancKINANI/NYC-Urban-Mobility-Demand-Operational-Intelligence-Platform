@@ -1,0 +1,31 @@
+# Rapports de mission et audits — index
+
+Chaque rapport est un **livrable daté** : il décrit l'état vérifié à la date indiquée, avec ses preuves dans `reports/evidence/`. Les rapports antérieurs à la Mission 010 portent une bannière historique ; l'état courant fait foi dans [`../README.md`](../README.md) et [`../10-open-decisions-and-risks.md`](../10-open-decisions-and-risks.md).
+
+| Mission | Date | Rapport | Contenu principal |
+|---|---|---|---|
+| 001 | 2026-12-25 | [`audit-infrastructure-docker-2026-12-25.md`](audit-infrastructure-docker-2026-12-25.md) | Audit Docker, cause racine arrêt Hadoop 255, stabilisation, 10 tests réels |
+| 002 | 2026-12-25 | [`parquet-hadoop-ingestion-study.md`](parquet-hadoop-ingestion-study.md) | Étude comparative lecture Parquet native vs conversion préalable, PoC YARN |
+| 003 | 2026-12-25 | `../14-analytical-pipeline-architecture.md` (document d'architecture) | Conception du pipeline analytique A–F |
+| 004 | 2026-12-25 | [`mission004-hdfs-ingestion-report.md`](mission004-hdfs-ingestion-report.md) | Ingestion HDFS des 12 Parquet 2025 + lookup, WordCount Java T019a |
+| 005 | 2026-12-28 | [`mission005-batch-quality-report.md`](mission005-batch-quality-report.md) | Socle B par lots sans règles de production, fixtures, 18 tests |
+| 005 (volet infra) | 2026-12-28 | [`mission005-multinode-hadoop-study.md`](mission005-multinode-hadoop-study.md) | Audit en lecture seule du cluster multi-nœuds existant |
+| 006 | 2026-12-28 | [`mission006-alab-milestone-report.md`](mission006-alab-milestone-report.md) | Jalon cluster labo B (étape A) |
+| 006-A | 2026-12-28 | [`mission006a-environment-provenance-audit.md`](mission006a-environment-provenance-audit.md) | Audit de provenance de l'environnement |
+| 006-B | 2026-12-28 | [`mission006b-preflight-and-stabilization.md`](mission006b-preflight-and-stabilization.md) | Préflight mémoire et stabilisation |
+| 006-C | 2026-12-28 | [`mission006c-worker-healthcheck-report.md`](mission006c-worker-healthcheck-report.md) | Healthcheck workers |
+| 007-B | 2026-12-29 | [`mission007-b-readiness-report.md`](mission007-b-readiness-report.md) | Préparation exécution B sur Lab B |
+| 008 | 2026-12-28 | [`mission008-cluster-b-report.md`](mission008-cluster-b-report.md) | Cluster labo B multi-nœuds, validation, limites |
+| 008-A | 2026-12-29 | [`mission008a-architecture-decision-closure-report.md`](mission008a-architecture-decision-closure-report.md) | Enregistrement des décisions D-01 à D-16 (alors avec condition D-03 résiduelle, depuis close techniquement) |
+| 008-B | 2026-12-29 | [`mission008b-lab-b-permanent-dual-profile-report.md`](mission008b-lab-b-permanent-dual-profile-report.md) | Lab B permanent, double profil HDFS 128 MiB / 1 MiB, persistance |
+| 009 | 2026-12-29 | [`mission009-production-pipeline-report.md`](mission009-production-pipeline-report.md) | Préparation B de production, Job A/Job B Java Parquet, validation, publication MongoDB idempotente |
+| 010 | 2026-12-30 | [`mission010-global-audit-report.md`](mission010-global-audit-report.md) | Audit global A–G, clôture technique D-03/D-13/T008, corrections code/docs, validation, état final |
+| Doc (historique) | 2026-12-15 | [`documentation-finalization-2026-12-15.md`](documentation-finalization-2026-12-15.md) | Revue et finalisation documentaire initiale |
+| Doc (historique) | 2026-12-15 | [`documentation-consistency-pass-2026-12-15.md`](documentation-consistency-pass-2026-12-15.md) | Passe de cohérence ciblée |
+| Doc (historique) | 2026-12-15 | [`documentation-fixes-2026-12-15.md`](documentation-fixes-2026-12-15.md) | Corrections ciblées et régénération PDF |
+
+## Preuves associées
+
+- Profilages : `reports/data-profile-2026-12-22.md` (référence 2025), `reports/data-profile-2026-12-20.md` (étendu différé), `reports/evidence/data_profile_*.json`.
+- Missions : `reports/evidence/mission001_*` à `mission009_*` (voir [`../../reports/README.md`](../../reports/README.md)).
+- Index académique des sources : [`../README.md`](../README.md) section 2.

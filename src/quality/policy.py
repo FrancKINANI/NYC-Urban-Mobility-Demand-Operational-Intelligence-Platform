@@ -17,12 +17,13 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
 
+from src.ingestion.contracts import TIMEZONE
 from src.quality.canonical import staging_schema
 
 QUALITY_POLICY_VERSION = "quality_policy_d05_d06_d14_v1"
@@ -116,7 +117,7 @@ class QualityPolicy:
             "duplicate_hash_version": DUPLICATE_HASH_VERSION,
             "duplicate_hash_columns": list(CANONICAL_DATA_COLUMNS),
             "duplicate_action": "flag_only_no_suppression",
-            "timezone": "America/New_York",
+            "timezone": TIMEZONE,
             "dst_policy": "naive_local_wall_bucket_fallback_merged",
             "duration_unit": "minutes",
             "speed_unit": "mph",
@@ -139,14 +140,6 @@ def production_clean_schema() -> pa.Schema:
 
 def _filled_bool(mask: Any) -> pa.Array:
     return pc.fill_null(pc.cast(mask, pa.bool_()), False)
-
-
-def _timestamp_has(mask: Any) -> pa.Array:
-    return pc.fill_null(pc.cast(mask, pa.bool_()), False)
-
-
-def _null_mask(column: pa.Array) -> pa.Array:
-    return pc.is_null(column)
 
 
 def _int_field(column: pa.Array) -> pa.Array:

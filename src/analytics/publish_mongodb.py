@@ -19,6 +19,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from pymongo import MongoClient, ReplaceOne
 
@@ -30,16 +31,34 @@ from src.analytics.validate_outputs import (
     _validate_od_doc,
     _validate_performance_doc,
 )
-from src.ingestion.hdfs_utils import HdfsClient
+from src.ingestion.contracts import DEFAULT_HDFS_ROOT
+from src.ingestion.hdfs_utils import (
+    HdfsClient,
+    validate_dataset_version,
+    validate_hdfs_path,
+    validate_run_id,
+)
 
 PUBLISHER_VERSION = "mongo_publisher_v1"
 DEFAULT_MONGO_URI = "mongodb://127.0.0.1:27017"
 DEFAULT_MONGO_DB = "nyc_mobility"
-HDFS_ROOT = "/data/nyc_mobility"
+HDFS_ROOT = DEFAULT_HDFS_ROOT
 
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def redact_mongo_uri(uri: str) -> str:
+    """Retire d'éventuels identifiants avant de consigner l'URI dans un manifeste."""
+    try:
+        parts = urlsplit(uri)
+    except ValueError:
+        return "<redacted>"
+    if "@" not in parts.netloc:
+        return uri
+    host = parts.netloc.rsplit("@", 1)[1]
+    return urlunsplit((parts.scheme, f"<redacted>@{host}", parts.path, parts.query, parts.fragment))
 
 
 def demand_id(dataset_version: str, hour_start: str, pickup_location_id: int) -> str:
@@ -162,8 +181,9 @@ def publish(
 ) -> dict[str, Any]:
     _require_validated(prep_manifest, "Manifeste de préparation")
     _require_validated(analytics_manifest, "Manifeste analytique")
-    run_id = analytics_manifest["run_id"]
-    dataset_version = analytics_manifest["dataset_version"]
+    run_id = validate_run_id(analytics_manifest["run_id"])
+    dataset_version = validate_dataset_version(analytics_manifest["dataset_version"])
+    hdfs_root = validate_hdfs_path(hdfs_root)
     if prep_manifest.get("dataset_version") != dataset_version:
         raise ValidationError("dataset_version incohérent entre préparation et analytique")
     if prep_manifest.get("run_id") != analytics_manifest.get("preparation", {}).get("run_id"):
@@ -198,7 +218,7 @@ def publish(
         "started_at": started_at,
         "completed_at": None,
         "duration_seconds": None,
-        "mongo_uri": mongo_uri,
+        "mongo_uri": redact_mongo_uri(mongo_uri),
         "mongo_db": mongo_db,
         "hdfs_root": hdfs_root,
         "batch_size": batch_size,
@@ -367,9 +387,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    analytics_manifest = json.loads(args.analytics_manifest.read_text(encoding="utf-8"))
-    prep_manifest = json.loads(args.prep_manifest.read_text(encoding="utf-8"))
+    analytics_manifest: dict[str, Any] | None = None
     try:
+        analytics_manifest = json.loads(args.analytics_manifest.read_text(encoding="utf-8"))
+        prep_manifest = json.loads(args.prep_manifest.read_text(encoding="utf-8"))
         report = publish(
             analytics_manifest=analytics_manifest,
             prep_manifest=prep_manifest,
@@ -383,8 +404,12 @@ def main(argv: list[str] | None = None) -> int:
         report = {
             "manifest_type": "mongodb_publication_manifest",
             "publisher_version": PUBLISHER_VERSION,
-            "run_id": analytics_manifest.get("run_id"),
-            "dataset_version": analytics_manifest.get("dataset_version"),
+            "run_id": analytics_manifest.get("run_id") if isinstance(analytics_manifest, dict) else None,
+            "dataset_version": (
+                analytics_manifest.get("dataset_version")
+                if isinstance(analytics_manifest, dict)
+                else None
+            ),
             "status": "FAILED",
             "errors": [f"{type(exc).__name__}: {exc}"],
         }

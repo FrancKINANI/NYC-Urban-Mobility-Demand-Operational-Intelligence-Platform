@@ -30,12 +30,6 @@ def fmt_ts(v):
     return None if v is None else v.strftime("%Y-%m-%dT%H:%M:%S.%f")
 
 
-def parse_ts(s):
-    if s is None or s == "" or s == r"\N":
-        return None
-    return (dt.datetime.fromisoformat(s) - EPOCH) // dt.timedelta(microseconds=1)
-
-
 def bits(v):
     return None if v is None else format(struct.unpack(">Q", struct.pack(">d", v))[0], "x")
 
@@ -61,6 +55,8 @@ def load_sample(src: str, group_sizes: dict[int, int]):
     batches = []
     for rg, n in group_sizes.items():
         b = next(pf.iter_batches(batch_size=n, row_groups=[rg], columns=COLS))
+        if b.num_rows != n:
+            raise SystemExit(f"Row group {rg}: {b.num_rows} lignes lues au lieu de {n}")
         batches.append(pa.Table.from_batches([b]))
     return pa.concat_tables(batches)
 

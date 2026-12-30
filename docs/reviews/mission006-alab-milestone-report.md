@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Mission 006 — Jalon A_lab (maître + worker1) — Rapport de validation
 
 - **Statut** : **jalon A_lab validé fonctionnellement** (HDFS, YARN, WordCount, persistance), avec **un défaut de healthcheck worker1** découvert et documenté, non bloquant pour les fonctions mais à corriger avant toute extension.

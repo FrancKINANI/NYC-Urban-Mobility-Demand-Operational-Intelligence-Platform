@@ -135,10 +135,13 @@ def main() -> None:
         entry["rows"] += pf.metadata.num_rows
         file_meta.append({"file": f.name, "rows": pf.metadata.num_rows, "bytes": f.stat().st_size})
 
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?\s?[A-Za-z]+", str(args.memory_limit)):
+        raise ValueError(f"--memory-limit invalide : {args.memory_limit!r}")
+    temp_dir_sql = str(args.temp_dir).replace("'", "''")
     con = duckdb.connect()
     con.execute(f"SET threads={int(args.threads)}")
     con.execute(f"SET memory_limit='{args.memory_limit}'")
-    con.execute(f"SET temp_directory='{args.temp_dir}'")
+    con.execute(f"SET temp_directory='{temp_dir_sql}'")
     con.execute("SET preserve_insertion_order=false")
 
     glob = str(data_dir / "*.parquet").replace("'", "''")

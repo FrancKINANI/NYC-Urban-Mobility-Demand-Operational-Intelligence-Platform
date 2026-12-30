@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Mission 008 — Construction et validation du cluster Hadoop B
 
 - **Statut** : **terminée — cluster B fonctionnel et validé**, arrêté proprement après redémarrage de persistance ; worker3 et topologie C non démarrés.

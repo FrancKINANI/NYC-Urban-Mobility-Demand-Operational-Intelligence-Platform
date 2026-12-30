@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Mission 001 — Audit, stabilisation et validation de l'infrastructure Docker
 
 **Date du rapport :** 2026-12-25 (audit initial et diagnostic phase A commencés le 2026-12-24 ; stabilisation et tests réels exécutés le 2026-12-25)

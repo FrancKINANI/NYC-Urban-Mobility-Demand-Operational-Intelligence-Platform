@@ -16,9 +16,11 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import resource
 import shutil
 import sys
+import tempfile
 import time
 import traceback
 import uuid
@@ -29,7 +31,6 @@ from typing import Any, Iterable
 
 import numpy as np
 import pyarrow as pa
-import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -38,22 +39,28 @@ if str(ROOT) not in sys.path:
 from src.ingestion.contracts import (
     DATASET,
     DATASET_VERSION,
-    EXPECTED_FILE_COUNT,
+    DEFAULT_HDFS_ROOT,
     EXPECTED_MONTHS,
     EXPECTED_TOTAL_ROWS,
+    TIMEZONE,
     YEAR,
     inspect_parquet,
     month_filename,
     sha256_file,
 )
-from src.ingestion.hdfs_utils import HdfsClient, HdfsError, run_cmd
+from src.ingestion.hdfs_utils import (
+    HdfsClient,
+    run_cmd,
+    validate_dataset_version,
+    validate_hdfs_path,
+    validate_run_id,
+)
 from src.quality import QUALITY_SCRIPT_VERSION
 from src.quality.batches import BoundedParquetWriter, iter_local_parquet_batches
 from src.quality.canonical import CANONICAL_SCHEMA_VERSION, harmonize_batch, staging_schema
 from src.quality.hdfs_layout import ensure_layout
 from src.quality.partition import (
     ReconciliationError,
-    clean_schema,
     partition_batch,
     quarantine_schema,
 )
@@ -73,8 +80,7 @@ from src.quality.policy import (
 )
 
 PREPARATION_STAGE = "B_preparation"
-DEFAULT_HDFS_ROOT = "/data/nyc_mobility"
-DEFAULT_WORKDIR = Path("/home/julius/.cache/nyc-mobility/m009")
+DEFAULT_WORKDIR = Path(tempfile.gettempdir()) / "nyc-mobility-m009"
 DEFAULT_BATCH_SIZE = 65_536
 HASH_BUCKETS = 32
 
@@ -105,21 +111,23 @@ def peak_rss_bytes() -> int:
     return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) * 1024
 
 
-def sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
 def code_files_fingerprint() -> dict[str, str]:
     paths = [
         ROOT / "src/quality/policy.py",
         ROOT / "src/quality/prepare_production.py",
         ROOT / "src/quality/partition.py",
         ROOT / "src/quality/canonical.py",
+        ROOT / "src/quality/batches.py",
+        ROOT / "src/quality/hdfs_layout.py",
+        ROOT / "src/ingestion/contracts.py",
+        ROOT / "src/ingestion/hdfs_utils.py",
     ]
+    missing = [str(p.relative_to(ROOT)) for p in paths if not p.is_file()]
+    if missing:
+        raise PreparationError(f"Fichiers de code manquants pour le fingerprint : {missing}")
     return {
         str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in paths
-        if path.exists()
     }
 
 
@@ -340,8 +348,15 @@ def classify_inputs(
     duplicates: DuplicateIndex,
     run_id: str,
     dataset_version: str,
+    overwrite: bool = False,
 ) -> dict[str, Any]:
-    if output_root.exists():
+    # Garde de sécurité : ne jamais supprimer silencieusement un répertoire
+    # existant (surtout via --local-output). L'écrasement exige un accord explicite.
+    if output_root.exists() and any(output_root.iterdir()):
+        if not overwrite:
+            raise PreparationError(
+                f"Répertoire de sortie existant non vide, refus d'écrasement : {output_root}"
+            )
         shutil.rmtree(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
 
@@ -669,6 +684,7 @@ def persist_manifest(
         import tempfile
 
         fd, name = tempfile.mkstemp(prefix="preparation_manifest_", suffix=".json")
+        os.close(fd)
         Path(name).write_text(text, encoding="utf-8")
         tmp_local = Path(name)
         temp_created = True
@@ -721,6 +737,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Mode local de test : racine des sorties staging/clean/quarantine",
     )
+    parser.add_argument(
+        "--overwrite-local-output",
+        action="store_true",
+        help="Autorise explicitement l'écrasement d'un --local-output existant",
+    )
     parser.add_argument("--keep-workdir", action="store_true")
     parser.add_argument("--json-out", type=Path, default=None)
     return parser
@@ -729,7 +750,9 @@ def build_parser() -> argparse.ArgumentParser:
 def run(args: argparse.Namespace) -> dict[str, Any]:
     if args.batch_size <= 0:
         raise ValueError("--batch-size doit être > 0")
-    run_id = args.run_id or default_run_id()
+    run_id = validate_run_id(args.run_id) if args.run_id else default_run_id()
+    args.dataset_version = validate_dataset_version(args.dataset_version)
+    args.hdfs_root = validate_hdfs_path(args.hdfs_root)
     started_at = utc_now()
     t_global = time.perf_counter()
 
@@ -752,7 +775,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "local_test_mode": args.input_dir is not None,
         "expected_total_rows": args.expected_total_rows,
         "code_files_sha256": code_files_fingerprint(),
-        "timezone": "America/New_York",
+        "timezone": TIMEZONE,
     }
     manifest: dict[str, Any] = {
         "manifest_type": "preparation_manifest",
@@ -783,7 +806,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     workdir = args.workdir
     workdir.mkdir(parents=True, exist_ok=True)
     hash_dir = workdir / "tmp_hashes"
-    output_root: Path
+    output_root: Path | None = None
+    overwrite_output = False
     client: HdfsClient | None = None
     local_test_mode = args.input_dir is not None
     raw_download_stats: dict[str, Any] = {}
@@ -806,6 +830,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 for path in input_files
             ]
             output_root = args.local_output or (workdir / "out_local")
+            if args.local_output is not None:
+                input_resolved = args.input_dir.resolve()
+                output_resolved = output_root.resolve()
+                if input_resolved == output_resolved or input_resolved.is_relative_to(output_resolved):
+                    raise PreparationError(
+                        "--local-output ne peut pas contenir ni égaler --input-dir"
+                    )
+                overwrite_output = bool(args.overwrite_local_output)
+            else:
+                overwrite_output = True
             manifest["inputs"] = {
                 "mode": "local_test",
                 "files": [
@@ -821,6 +855,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 client, args.hdfs_root, workdir, ingestion_manifest
             )
             output_root = workdir / "out"
+            overwrite_output = True
             manifest["inputs"] = {
                 "mode": "hdfs_lab_b",
                 "hdfs_raw_root": f"{args.hdfs_root}/raw/yellow_taxi/year={YEAR}",
@@ -839,6 +874,24 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         manifest["resources"]["memory_before_bytes"] = {
             "peak_rss_bytes": peak_rss_bytes(),
         }
+        months = [spec.month for spec in inputs]
+        missing_months = [spec.source_file for spec, m in zip(inputs, months) if not m]
+        if missing_months:
+            raise PreparationError(
+                f"Fichier(s) sans mois Yellow Taxi 2025 exploitable : {missing_months}"
+            )
+        seen_months: set[str] = set()
+        duplicate_months: set[str] = set()
+        for m in months:
+            assert m is not None
+            if m in seen_months:
+                duplicate_months.add(m)
+            seen_months.add(m)
+        if duplicate_months:
+            raise PreparationError(
+                "Plusieurs fichiers pour un même mois (écrasement de sortie interdit) : "
+                f"{sorted(duplicate_months)}"
+            )
         duplicates = run_duplicate_hash_pass(
             inputs,
             batch_size=args.batch_size,
@@ -855,6 +908,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             duplicates=duplicates,
             run_id=run_id,
             dataset_version=args.dataset_version,
+            overwrite=overwrite_output,
         )
         counts = classification["rows"]
         manifest["counts"] = {
@@ -951,19 +1005,29 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             raw_dir = workdir / "raw"
             if raw_dir.exists():
                 shutil.rmtree(raw_dir, ignore_errors=True)
-            if output_root.exists():
+            if output_root is not None and output_root.exists():
                 shutil.rmtree(output_root, ignore_errors=True)
         elif local_test_mode and not args.keep_workdir and args.local_output is None:
-            if output_root.exists():
+            if output_root is not None and output_root.exists():
                 shutil.rmtree(output_root, ignore_errors=True)
 
-    manifest_info = persist_manifest(
-        client,
-        manifest,
-        hdfs_root=args.hdfs_root,
-        run_id=run_id,
-        local_manifest_path=args.manifest_local_out,
-    )
+    try:
+        manifest_info = persist_manifest(
+            client,
+            manifest,
+            hdfs_root=args.hdfs_root,
+            run_id=run_id,
+            local_manifest_path=args.manifest_local_out,
+        )
+    except Exception as exc:  # noqa: BLE001
+        manifest["status"] = "FAILED"
+        manifest["errors"].append(f"{type(exc).__name__}: {exc}")
+        if args.manifest_local_out is not None:
+            args.manifest_local_out.parent.mkdir(parents=True, exist_ok=True)
+            args.manifest_local_out.write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+        raise
     manifest["manifest_persisted"] = manifest_info
     if args.manifest_local_out is not None:
         args.manifest_local_out.write_text(

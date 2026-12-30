@@ -1,7 +1,9 @@
-"""Contrats et contrôles locaux de l'ingestion HDFS 2025.
+"""Contrats, constantes partagées et contrôles locaux de l'ingestion HDFS 2025.
 
 Ce module ne lit que les footers Parquet et le petit fichier de référence :
-aucune ligne de trajet n'est chargée en mémoire.
+aucune ligne de trajet n'est chargée en mémoire. Il centralise les constantes
+réellement partagées entre ingestion, qualité et analytique (version de dataset,
+racine HDFS par défaut, fuseau métier D-06) pour éviter les copies divergentes.
 """
 from __future__ import annotations
 
@@ -17,6 +19,8 @@ DATASET = "yellow_taxi"
 YEAR = 2025
 DATASET_VERSION = "yellow_2025_v001"
 SCHEMA_VERSION = "canonical_v1"
+DEFAULT_HDFS_ROOT = "/data/nyc_mobility"
+TIMEZONE = "America/New_York"
 
 EXPECTED_FILE_COUNT = 12
 EXPECTED_TOTAL_ROWS = 48_722_602

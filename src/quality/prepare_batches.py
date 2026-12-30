@@ -9,8 +9,9 @@ Ce CLI :
 - vérifie `raw_rows == staged_rows` et rapporte temps, RSS et tailles.
 
 Il n'écrit jamais dans `staging/`, `clean/` ou `quarantine/` HDFS et n'applique aucune règle
-D-05/D-06/D-14 : ce n'est pas un traitement B de production. En mode HDFS, `--max-rows`
-est obligatoire pour plafonner la lecture.
+qualité de production (les règles D-05/D-06/D-14 sont dans `policy.py` et exécutées par
+`prepare_production.py`) : ce n'est pas un traitement B de production. En mode HDFS,
+`--max-rows` est obligatoire pour plafonner la lecture.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import argparse
 import json
 import resource
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -27,7 +29,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.ingestion.contracts import DATASET_VERSION
-from src.ingestion.hdfs_utils import HdfsClient
+from src.ingestion.hdfs_utils import (
+    HdfsClient,
+    validate_dataset_version,
+    validate_run_id,
+)
 from src.quality import QUALITY_SCRIPT_VERSION
 from src.quality.batches import (
     BoundedParquetWriter,
@@ -39,7 +45,7 @@ from src.quality.profile import BatchProfiler
 
 DEFAULT_BATCH_SIZE = 65_536
 DEFAULT_RUN_ID = "run_mission005_sample"
-DEFAULT_WORKDIR = Path("/tmp/opencode/mission005-quality")
+DEFAULT_WORKDIR = Path(tempfile.gettempdir()) / "nyc-mobility-mission005-quality"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -133,10 +139,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError("--batch-size doit être > 0")
     if args.max_rows is not None and args.max_rows <= 0:
         raise ValueError("--max-rows doit être > 0")
+    args.run_id = validate_run_id(args.run_id)
+    args.dataset_version = validate_dataset_version(args.dataset_version)
     if args.hdfs_path and args.max_rows is None:
         raise ValueError(
-            "--hdfs-path nécessite --max-rows : aucun traitement B de production tant que "
-            "D-05/D-06/D-14 ne sont pas validées"
+            "--hdfs-path nécessite --max-rows : prepare_batches est un outil d'échantillon borné "
+            "(traitement B de production : prepare_production.py)"
         )
 
     started = time.perf_counter()
@@ -197,7 +205,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "status": "SUCCEEDED" if reconciled else "FAILED",
         "scope": "bounded_batch_sample",
         "production_B_run": False,
-        "classification": "NOT_RUN_DECISIONS_OPEN (D-05/D-06/D-14)",
+        "classification": "NOT_RUN_BOUNDED_SAMPLE_ONLY (règles D-05/D-06/D-14 dans prepare_production.py)",
         "parameters": {
             "batch_size": args.batch_size,
             "max_rows": args.max_rows,

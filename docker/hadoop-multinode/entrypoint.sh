@@ -81,6 +81,8 @@ stop_daemons() {
     esac
 }
 
+# Trap installé avant tout démarrage de démon et protégé contre une double
+# invocation (trap - TERM INT).
 CHILD_PID=""
 cleanup() {
     trap - TERM INT

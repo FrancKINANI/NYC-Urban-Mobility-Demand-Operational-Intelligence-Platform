@@ -12,13 +12,13 @@
 - **Analyse `speckit.analyze`** : la passe de cohérence spécifiée par `.opencode/commands/speckit.analyze.md` a été appliquée initialement ; le rapport est dans [`001-core-analytics/analysis.md`](001-core-analytics/analysis.md), puis complété par une revue manuelle lors de la finalisation documentaire du 2026-12-15 (Docker, Parquet→Streaming, FR-021/FR-022).
 - **Non exécuté** : `specify workflow run speckit` (le workflow « Full SDD Cycle » enchaîne specify → plan → tasks → **implement** ; l'étape `implement` écrirait du code pipeline, hors périmètre de cette livraison documentaire). Les commandes `/speckit.*` n'ont pas été lancées comme sessions interactives séparées ; leur contenu a guidé la rédaction et l'analyse. Ne pas présenter le contraire.
 
-## Workflow recommandé après validation
+## État au 2026-12-30 (Mission 010)
 
-1. Relire `001-core-analytics/spec.md` et résoudre les points `NEEDS CLARIFICATION` / décisions ouvertes.
-2. Utiliser `/speckit.clarify` (ou une revue manuelle) pour trancher les décisions encore ouvertes listées dans `docs/10-open-decisions-and-risks.md` (D-01 tranchée : 2025 uniquement ; D-02 Docker et le rôle Redis obligatoire en démonstration sont actés ; D-03, D-04, D-05, D-06, D-07, D-08, D-09, D-11, D-12, D-13, D-14, D-15 restent ouverts).
-3. Compléter `plan.md` avec les choix réellement arrêtés (déploiement Docker, architecture des jobs D-03, format d'échange D-13, schémas/index, framework API/dashboard).
-4. Utiliser `/speckit.tasks` pour affiner `tasks.md` si nécessaire, puis `/speckit.analyze` pour vérifier la cohérence.
-5. Implémenter seulement après validation de la Phase 0 (faisabilité et profilage 2025 faits, clarification des exigences du professeur et des décisions bloquantes).
+- **D-01 à D-16 closes définitivement** (décisions techniques documentées dans `docs/10-open-decisions-and-risks.md` et les ADR) ; aucune décision n'attend de validation externe. T008 est close techniquement (sans objet décisionnel).
+- **Implémenté et exécuté en Mission 009** : étape A ingestion HDFS 2025, étape B de production (`src/quality/`), étape C Java MapReduce natif Parquet (Job A/Job B), étape D validation/publication MongoDB. **Restent à implémenter** : étape E/F (API FastAPI, cache Redis applicatif, prévision, dashboard React/TypeScript/Recharts) et tests d'intégration/JUnit.
+- `spec.md`, `plan.md`, `data-model.md`, `research.md`, `quickstart.md`, `analysis.md`, `checklists/requirements.md` et `contracts/` sont alignés sur cet état ; `tasks.md` reste la référence des tâches cochées/non cochées, avec des notes datées par mission.
+- Le workflow Spec Kit n'est pas relancé mécaniquement : la cohérence est maintenue par revues datées et l'audit global Mission 010 (`docs/reviews/mission010-*.md`).
+- Le tableau de bord documentaire pour le futur rapport académique est `docs/README.md` et `docs/reviews/README.md`.
 
 ## Structure
 

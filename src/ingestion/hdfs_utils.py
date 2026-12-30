@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -21,6 +23,48 @@ from typing import Any
 
 class HdfsError(RuntimeError):
     pass
+
+
+_SAFE_COMPONENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+_HDFS_PATH_RE = re.compile(r"^/[A-Za-z0-9_./=-]*$")
+
+
+def _validate_component(value: object, label: str, max_len: int) -> str:
+    if (
+        not isinstance(value, str)
+        or not value
+        or len(value) > max_len
+        or ".." in value
+        or not _SAFE_COMPONENT_RE.fullmatch(value)
+    ):
+        raise ValueError(
+            f"{label} invalide : {value!r} (1–{max_len} caractères [A-Za-z0-9_.-], sans '..')"
+        )
+    return value
+
+
+def validate_run_id(value: object, label: str = "run_id") -> str:
+    """Valide un identifiant de run destiné à un chemin HDFS ou un manifeste."""
+    return _validate_component(value, label, 128)
+
+
+def validate_dataset_version(value: object, label: str = "dataset_version") -> str:
+    """Valide une version de dataset destinée à un chemin HDFS ou un manifeste."""
+    return _validate_component(value, label, 64)
+
+
+def validate_hdfs_path(value: object, label: str = "hdfs_root") -> str:
+    """Valide un chemin HDFS absolu (pas de traversée, de double slash ou d'espace)."""
+    if not isinstance(value, str) or not value.startswith("/"):
+        raise ValueError(f"{label} invalide : {value!r} (chemin HDFS absolu attendu)")
+    normalized = value.rstrip("/") or "/"
+    if (
+        not _HDFS_PATH_RE.fullmatch(normalized)
+        or "//" in normalized
+        or any(segment in (".", "..") for segment in normalized.split("/"))
+    ):
+        raise ValueError(f"{label} invalide : {value!r} (caractères ou segments de chemin interdits)")
+    return normalized
 
 
 def run_cmd(cmd: list[str], timeout: int = 600) -> subprocess.CompletedProcess[str]:
@@ -122,10 +166,6 @@ class HdfsClient:
             raise HdfsError(f"Impossible de lire hdfs dfs -df : {lines[-1]!r}")
         return {"size_bytes": ints[0], "used_bytes": ints[1], "available_bytes": ints[2]}
 
-    def hdfs_stat_mtime_ms(self, path: str) -> int:
-        proc = self.hdfs(["-stat", "%m", path])
-        return int(proc.stdout.strip())
-
     # --- WebHDFS (métadonnées / petits fichiers) ------------------------
     def _webhdfs_url(self, path: str, op: str, **params: str) -> str:
         quoted = urllib.parse.quote(path, safe="/")
@@ -194,13 +234,7 @@ class HdfsClient:
             cp_seconds = self.docker_cp_from_container(container_file, host_path)
             return {"hdfs_get_seconds": get_seconds, "docker_cp_seconds": cp_seconds}
         finally:
-            cleanup = run_cmd(
-                [self.docker_bin, "exec", "-u", self.user, self.container,
-                 "rm", "-rf", container_dir],
-                timeout=60,
-            )
-            if cleanup.returncode != 0:
-                raise HdfsError(f"Nettoyage conteneur impossible : {cleanup.stderr.strip()}")
+            self._cleanup_container_dir(container_dir)
 
     def upload_from_host(self, host_path: Path, hdfs_path: str) -> dict[str, float]:
         """Copie hôte → HDFS via un répertoire temporaire conteneur unique, sans écrasement."""
@@ -212,10 +246,21 @@ class HdfsClient:
             put_seconds = self.hdfs_put_no_overwrite(container_file, hdfs_path)
             return {"docker_cp_seconds": cp_seconds, "hdfs_put_seconds": put_seconds}
         finally:
+            self._cleanup_container_dir(container_dir)
+
+    def _cleanup_container_dir(self, container_dir: str) -> None:
+        # Un échec de nettoyage ne doit pas masquer l'erreur d'origine du transfert.
+        active_exception = sys.exc_info()[0] is not None
+        cleanup_error: str | None = None
+        try:
             cleanup = run_cmd(
                 [self.docker_bin, "exec", "-u", self.user, self.container,
                  "rm", "-rf", container_dir],
                 timeout=60,
             )
             if cleanup.returncode != 0:
-                raise HdfsError(f"Nettoyage conteneur impossible : {cleanup.stderr.strip()}")
+                cleanup_error = cleanup.stderr.strip()
+        except Exception as exc:  # noqa: BLE001
+            cleanup_error = str(exc)
+        if cleanup_error and not active_exception:
+            raise HdfsError(f"Nettoyage conteneur impossible : {cleanup_error}")

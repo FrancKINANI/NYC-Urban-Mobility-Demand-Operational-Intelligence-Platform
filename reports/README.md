@@ -22,3 +22,9 @@
 - Les rapports de revue documentaire sont dans `docs/reviews/`.
 
 Les profilages ont été réalisés hors pipeline (DuckDB local). Depuis la Mission 004 (2026-12-25), l'ingestion HDFS 2025 + lookup et le job pilote WordCount Java T019a ont été exécutés sur la stack Hadoop (preuves dans `reports/evidence/mission004_hdfs_ingestion_2025.txt`) ; la Mission 005 (2026-12-28) a exécuté le socle B par lots sur fixtures et un échantillon HDFS borné de 100 000 lignes sans règles de production ni écriture HDFS dérivée (`reports/evidence/mission005_batch_quality_2026-12-28.txt`) ; la Mission 008-B (2026-12-29) a validé le Lab B permanent en double profil HDFS (128 MiB métier par défaut / 1 MiB expérimental par surcharge explicite, RF=2), avec persistance après redémarrage contrôlé (`reports/evidence/mission008b-lab-b-validation.txt`, référence `docs/15-lab-b-reference-and-experimentation.md`) ; la **Mission 009 (2026-12-29)** a exécuté la préparation B de production, les jobs analytiques Job A/Job B et la publication MongoDB sur les 48 722 602 lignes 2025 (preuves `reports/evidence/mission009_*`, rapport `docs/reviews/mission009-production-pipeline-report.md`) ; aucune API, aucun dashboard, aucun cache Redis applicatif ni prévision n'a encore été implémenté ou exécuté. Les rapports des futurs benchmarks/prévisions seront versionnés datés ou placés dans `reports/generated/` (ignoré par Git) selon la décision d'équipe.
+
+## Mission 010 (2026-12-30)
+
+- Rapport d'audit global et de clôture : `docs/reviews/mission010-global-audit-report.md` (sections A–G, registre de vulnérabilités, validation, état final).
+- Aucune nouvelle preuve HDFS/MongoDB n'a été générée (audit non destructif) ; les validations sont les sorties `pytest` (80 tests), compilation Maven/Java, `docker compose config`, `bash -n`, `compileall` et `check_readme_links.py` consignées dans le rapport.
+- Index complet : `docs/reviews/README.md` et `docs/README.md`.

@@ -107,7 +107,8 @@ def main() -> int:
     ap.add_argument("actual_tsv")
     args = ap.parse_args()
     exp = Counter(expected_records(args.parquet))
-    lines = [l for l in open(args.actual_tsv, encoding="utf-8") if l.strip()]
+    with open(args.actual_tsv, encoding="utf-8") as handle:
+        lines = [line for line in handle if line.strip()]
     act = Counter(actual_record(l) for l in lines)
     if exp != act:
         missing = list((exp - act).items())[:3]

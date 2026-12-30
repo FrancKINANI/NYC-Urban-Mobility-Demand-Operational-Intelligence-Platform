@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Mission 007 — Readiness du cluster Hadoop B (préflight lecture seule)
 
 - **Statut** : **terminée — verdict GO maintenu** pour le cluster B (marge mémoire théorique 4,11–4,15 GiB à 14:29–14:30Z puis 2,23–2,24 GiB à 14:33Z après apparition du processus `code`, toujours ≥ 2 GiB), **aucun conteneur démarré**.

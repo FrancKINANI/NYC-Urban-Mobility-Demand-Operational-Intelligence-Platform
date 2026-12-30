@@ -1,7 +1,7 @@
 # ADR-005 — Schéma canonique, évolution des schémas et traçabilité
 
 - **Status:** Accepted (2026-12-29, Mission 008-A — D-05 rejet minimal/flags/sous-ensembles valides, D-06 `America/New_York` et fall-back fusionné, D-14 provenance `source_file + source_row_number` et hash candidat doublon) ; **règles implémentées et exécutées en Mission 009 (2026-12-29)** (`src/quality/policy.py`, `prepare_production.py`)
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, variante C active ; révisé le 2026-12-29 : D-05/D-06/D-14 retenues, Mission 008-A)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, variante C active ; révisé le 2026-12-29 : D-05/D-06/D-14 retenues, Mission 008-A ; révisé le 2026-12-30 : audit global, Mission 010)
 - **Décisions liées :** D-05 (qualité), D-06 (fuseau/DST), D-13 (lecture directe Parquet), D-14 (provenance/hash)
 
 ## Contexte
@@ -48,7 +48,7 @@ Définir un **schéma canonique versionné** unique (détail dans `docs/04-data-
 - Une étape d'harmonisation et des tests de schéma sont obligatoires.
 - Toute ligne rejetée porte un motif et une provenance complète.
 - `is_valid` et `quality_flags` doivent être cohérents entre qualité, lecture Parquet et contrats Hadoop.
-- Les règles D-05/D-06/D-14 sont décidées mais restent à coder et tester avant les features et les agrégats de production ; la limite DST (fall-back fusionné) doit être documentée dans les résultats.
+- Les règles D-05/D-06/D-14 sont implémentées et exécutées en production depuis la Mission 009 (`src/quality/policy.py`, `prepare_production.py` : 48 722 602 lus, 48 720 153 valides, 2 449 rejetés, 13 710 295 flaggés) ; la limite DST (fall-back fusionné) doit être documentée dans les résultats et l'API.
 
 ## Alternatives
 
@@ -58,4 +58,4 @@ Définir un **schéma canonique versionné** unique (détail dans `docs/04-data-
 
 ## Questions ouvertes
 
-**Aucune décision ouverte D-05/D-06/D-13/D-14** (closes le 2026-12-29). Conditions résiduelles : implémenter et tester les règles (T026–T028), choisir les seuils configurables à partir du profilage sans les inventer, documenter le format de quarantaine.
+**Aucune décision ouverte D-05/D-06/D-13/D-14** (closes le 2026-12-29). Règles implémentées/testées/exécutées (Mission 009, T026–T028), seuils par défaut consignés dans `policy.py` et le manifeste de préparation (360 min / 100 mi / 100 mph / zones 1..265), quarantaine Parquet implémentée. Conditions résiduelles : tests d'intégration HDFS automatisés et tests JUnit Java (T029/T035 partielles).

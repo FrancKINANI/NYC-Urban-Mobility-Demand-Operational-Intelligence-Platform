@@ -1,7 +1,7 @@
 # Research — Core NYC Mobility Analytics
 
-**Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, profilages, nommage projet, WordCount Java ; révisé le 2026-12-25 : Mission 001 — stack Docker stabilisée et validée, Redis volatile ; révisé le 2026-12-29 : décisions D-01 à D-16 closes, Mission 008-A)
-**Statut :** synthèse des vérifications et alternatives, **mise à jour des décisions closes le 2026-12-29** ; les conditions résiduelles d'implémentation/mesure sont distinguées des décisions (voir `docs/10-open-decisions-and-risks.md`).
+**Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, profilages, nommage projet, WordCount Java ; révisé le 2026-12-25 : Mission 001 — stack Docker stabilisée et validée, Redis volatile ; révisé le 2026-12-29 : décisions D-01 à D-16 closes, Mission 008-A, puis pipeline exécuté Mission 009 ; révisé le 2026-12-30 : clôture technique définitive Mission 010)
+**Statut :** synthèse des vérifications et alternatives, **mise à jour des décisions closes définitivement (Mission 010) et de l'état exécuté en Mission 009** ; les conditions résiduelles d'implémentation/mesure sont distinguées des décisions (voir `docs/10-open-decisions-and-risks.md`).
 
 ## 1. Faisabilité des données TLC Yellow Taxi (périmètre 2025, D-01 tranchée)
 
@@ -21,7 +21,7 @@
 - métadonnées = footers Parquet (lignes, tailles, schémas) ;
 - échantillons = 3 fichiers complets inspectés (2026-12-15, historique) ;
 - profilage complet 2025 = **fait le 2026-12-22** sur les 12 fichiers (doublons, nulls financiers, distributions, quantiles, zones 264/265, DST) ;
-- **règles de qualité décidées le 2026-12-29 (D-05)** : rejet minimal + flags + sous-ensembles valides par métrique + seuils configurables justifiés par le profilage ; **non encore implémentées**.
+- **règles de qualité décidées le 2026-12-29 (D-05)** : rejet minimal + flags + sous-ensembles valides par métrique + seuils configurables justifiés par le profilage ; **implémentées, testées et exécutées en Mission 009** (360 min / 100 mi / 100 mph / zones 1..265).
 
 **Conséquences :** schéma canonique conservé par robustesse (une seule variante active) ; flags/quarantaine obligatoires ; seuils d'implémentation configurables justifiés par le profilage (aucun seuil inventé) ; ne pas confondre trajets observés et demande non satisfaite.
 
@@ -40,26 +40,26 @@
 
 **Job pilote WordCount Java :** conçu (`nyc-mobility-wordcount.jar`, `org.nycmobility.WordCount`, `hadoop jar ... org.nycmobility.WordCount <input> <output>`) pour valider Java/YARN/HDFS ; **implémenté, compilé et exécuté avec succès sur YARN/HDFS le 2026-12-25 (Mission 004, T019a, `application_1798188482141_0008` `SUCCEEDED`, sortie conforme ; `reports/evidence/mission004_hdfs_ingestion_2025.txt` §7)** ; non analytique.
 
-**Limites :** une seule machine ne démontre **aucune tolérance aux pannes physiques** ; **D-04** distingue configuration métier/dev (blocksize 128 MiB, RF adapté à l'environnement) et labo B (1 MiB, RF=2 sur 2 DataNodes, petit corpus synthétique, validé puis arrêté en Mission 008) ; la stack est validée en exécution le 2026-12-25 (10 tests), un job d'exemple Hadoop fourni (`wordcount`) et un PoC Java map-only de lecture Parquet (Mission 002) ont réussi sur YARN, le job pilote WordCount Java est exécuté le 2026-12-25 (Mission 004) et les données 2025 sont chargées dans HDFS ; les jobs Java analytiques (D-03/D-13) et le pipeline B–F ne sont pas encore exécutés ; repli applicatif Redis non testable sans API.
+**Limites :** une seule machine ne démontre **aucune tolérance aux pannes physiques** ; **D-04** distingue configuration métier/dev (blocksize 128 MiB, RF adapté à l'environnement) et profil B expérimental du Lab B (`dfs.blocksize=1 MiB` par surcharge explicite, RF=2 sur 2 DataNodes, petit corpus synthétique ; Lab B permanent en profil A 128 MiB/RF=2) ; la stack est validée en exécution le 2026-12-25 (10 tests), un job d'exemple Hadoop fourni (`wordcount`) et un PoC Java map-only de lecture Parquet (Mission 002) ont réussi sur YARN, le job pilote WordCount Java est exécuté le 2026-12-25 (Mission 004) et les données 2025 sont chargées dans HDFS ; **Mission 009 (2026-12-29)** : préparation B de production, Job A/Job B Java MapReduce et publication MongoDB exécutés sur le Lab B (`48 720 153` lignes valides, `1 430 167` clés heure×zone, `4 349 888` clés OD, `265` zones, `8` `explain` IXSCAN) ; **restent non implémentés** : API FastAPI, cache Redis applicatif/fallback et benchmark, prévision, dashboard (étapes E/F).
 
 ## 3. Parquet et Hadoop MapReduce (D-03/D-13 retenues)
 
 Hadoop Streaming standard lit des **lignes texte** via stdin ; il ne lit pas directement un fichier Parquet colonne. Options évaluées (Mission 002, 2026-12-25 ; `docs/13-processing-and-parquet-analysis.md`, rapport détaillé `docs/reviews/parquet-hadoop-ingestion-study.md`) :
 - **A. InputFormat Parquet Java natif** (`parquet-hadoop 1.15.2` / `ParquetInputFormat` + `GroupReadSupport`) : **PoC validé en exécution réelle sur Hadoop 3.5.0/YARN** ; **retenu par D-03/D-13 le 2026-12-29** — lecture directe, types exacts, projection, aucun échange texte ; build Maven hors image (pas de Maven dans l'image), jar shaded ~15 Mo, dépendances gouvernées (snappy/javax fournis par Hadoop, zstd-jni embarqué).
-- **B. Conversion préalable Parquet → format d'échange texte** (Python/pyarrow) : mesurée sur 100 000 lignes (conversion locale, pas Streaming) : TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet ; **étude historique de repli**, uniquement si le professeur imposait Hadoop Streaming (condition académique D-03, escalade documentée) ; TSV recommandé dans ce cas.
+- **B. Conversion préalable Parquet → format d'échange texte** (Python/pyarrow) : mesurée sur 100 000 lignes (conversion locale, pas Streaming) : TSV 6,10× / CSV 6,03× / JSONL 23,31× le Parquet ; **étude historique de repli**, non retenue (D-03/D-13 closes définitivement en Mission 010) ; TSV recommandé dans ce cas.
 - **C. Moteur tiers (Hive/Spark, DuckDB local)** : Spark/Hive absents de l'image et hors technologies prévues ; DuckDB reste un outil local de profilage ; non retenu.
 - **D. Lecture Parquet dans le mapper Streaming** : non conforme au contrat Streaming ; rejeté.
 
 Conséquence : **D-13** — aucune conversion de production dans le MVP ; les jobs Java lisent directement `clean/` Parquet. La conversion `features/exchange/` et le benchmark de parsing Streaming restent une étude de repli non requise.
 
-## 4. Architecture Hadoop (D-03 retenue ; condition académique résiduelle)
+## 4. Architecture Hadoop (D-03 retenue, implémentée et exécutée)
 
 Analyse complète dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. Points clés :
 - Distinguer fonction logique de mapping, classe Mapper, tâche mapper, job MapReduce, fonction logique de réduction et tâche reducer.
-- **D-03 (2026-12-29) : Option A Java MapReduce natif Parquet retenue** — **Job A Demande + Performance** clé `(hour_start, pickup_location_id)` et **Job B OD** clé `(period_grain, period_start, origin, destination)` ; **D-07** : `period_grain=day`, `median_duration_min=null`, moyennes = sommes/comptages. Variante composite **non retenue** (seulement via escalade si contrainte académique confirmée).
-- Nombre de mappers/reducers **non figé** : dimensionnement par mesures (splits ≠ blocksize ≠ reducers) ; combiner candidat à tester, partitionnement/skew mesurés.
+- **D-03 (2026-12-29) : Option A Java MapReduce natif Parquet retenue** — **Job A Demande + Performance** clé `(hour_start, pickup_location_id)` et **Job B OD** clé `(period_grain, period_start, origin, destination)` ; **D-07** : `period_grain=day`, `median_duration_min=null`, moyennes = sommes/comptages. Variante composite **non retenue** (toute révision relèverait d'une nouvelle décision documentée).
+- Nombre de mappers/reducers **non figé a priori** : dimensionnement par mesures (splits ≠ blocksize ≠ reducers) ; **12 maps / 2 reduces par job mesurés et exécutés (Mission 009)**, combiner additif implémenté.
 - **Job pilote WordCount Java** séparé (validation Java/YARN/HDFS, sans rôle analytique).
-- **Condition académique résiduelle D-03** : vérifier les exigences effectives du professeur (T008), ne jamais inventer de validation, escalader et rouvrir D-03/D-13 par décision documentée si une contrainte incompatible (Hadoop Streaming imposé) est confirmée.
+- **Clôture technique définitive (Mission 010, 2026-12-30)** : D-03/D-13 closes sur critères techniques et exécution Mission 009 ; T008 close ; aucune validation externe requise. Toute contrainte externe incompatible notifiée ferait l'objet d'une nouvelle décision documentée.
 
 ## 5. Format d'échange Hadoop Streaming (étude historique de repli, D-13)
 
@@ -70,7 +70,7 @@ Analyse complète dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. 
 | Typage | Explicite | Parsing manuel (conventions ISO micros, `repr`, `\N`) | Clé texte + valeur typée |
 | Risque d'erreur | Séparateurs robustes | Tabulations/échappement ; CSV ambigu vide/NULL | Double sérialisation |
 
-**Mesures Mission 002 (2026-12-25, 100 000 lignes, conversion locale pyarrow, hors Streaming)** : CSV 6,03× et ambigu vide/NULL ; TSV 6,10× et round-trip exact avec `\N` ; JSONL 23,31× et round-trip exact avec `null`. Extrapolation indicative 2025 (non mesurée) : ~5,0–5,1 GB CSV/TSV, ~19,3 GB JSONL. **D-13 (2026-12-29)** : **pas de conversion texte de production** — Option A Java native retenue ; TSV recommandé uniquement pour le repli historique si Hadoop Streaming était imposé (escalade D-03). JSONL possible pour les agrégats intermédiaires si les contrats existants le prévoient.
+**Mesures Mission 002 (2026-12-25, 100 000 lignes, conversion locale pyarrow, hors Streaming)** : CSV 6,03× et ambigu vide/NULL ; TSV 6,10× et round-trip exact avec `\N` ; JSONL 23,31× et round-trip exact avec `null`. Extrapolation indicative 2025 (non mesurée) : ~5,0–5,1 GB CSV/TSV, ~19,3 GB JSONL. **D-13 (2026-12-29)** : **pas de conversion texte de production** — Option A Java native retenue ; TSV recommandé uniquement pour le repli historique non retenu. JSONL possible pour les agrégats intermédiaires si les contrats existants le prévoient.
 
 ## 6. Modèle MongoDB (D-07, D-08 retenues)
 
@@ -78,7 +78,7 @@ Analyse complète dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. 
 - **D-08** : six collections `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone`.
 - **D-07** : `demand_hourly_zone` et `performance_hourly_zone` au grain `(hour_start, pickup_location_id)` ; `od_flows` au grain `day` × origine × destination.
 - Sommes et comptages permettent le rollup des moyennes (`sum/count`, jamais moyenne de moyennes) ; **`median_duration_min = null` dans le MVP** (D-07).
-- Index ciblés alignés sur les contrats dans `docs/06-data-schemas-and-api.md` ; à créer puis valider par `explain("executionStats")` (condition résiduelle).
+- Index ciblés alignés sur les contrats dans `docs/06-data-schemas-and-api.md` ; créés et validés par 8 `explain("executionStats")` en `IXSCAN` en Mission 009 (collection `forecast_hourly_zone` différée avec la prévision ; revalidation sur requêtes API réelles à faire).
 
 ## 7. Cache Redis (D-10 retenue)
 
@@ -97,4 +97,4 @@ Analyse complète dans `docs/13-processing-and-parquet-analysis.md` et ADR-004. 
 
 ## 9. Fuseau horaire et DST (D-06 retenue)
 
-Les timestamps TLC sont sans fuseau explicite (`timestamp[us]`). **D-06 (2026-12-29)** : fuseau métier `America/New_York` ; timestamps naïfs conservés tels quels ; buckets horaires en heure locale ; les deux occurrences de l'heure répétée d'hiver (fall-back, 11 687 pickups mesurés) sont fusionnées dans le même bucket mural ; limite documentée, aucune reconstruction d'instant UTC exact. Politique à implémenter (T027) et à documenter dans les résultats.
+Les timestamps TLC sont sans fuseau explicite (`timestamp[us]`). **D-06 (2026-12-29)** : fuseau métier `America/New_York` ; timestamps naïfs conservés tels quels ; buckets horaires en heure locale ; les deux occurrences de l'heure répétée d'hiver (fall-back, 11 687 pickups mesurés) sont fusionnées dans le même bucket mural ; limite documentée, aucune reconstruction d'instant UTC exact. Politique implémentée (T027, Mission 009) et documentée dans les résultats ; limite fall-back à rappeler dans l'API.

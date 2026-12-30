@@ -139,7 +139,7 @@ docker exec nyc-mobility-lab-master yarn node -list -states RUNNING
 - **Mémoire hôte** : le préflight est strict ; les mesures 008-B montrent une marge qui varie avec le cache disque et les processus hôtes (voir §2). Surveiller `MemAvailable`, le swap (zram resté à 0 pendant 008-B) et les OOM avant chaque run.
 - **Profil A** : le pipeline TLC complet **a été exécuté sur le Lab B en Mission 009 (2026-12-29)** : préparation B de production (48 722 602 lus, 48 720 153 valides, 2 449 rejetés), Job A/Job B Java Parquet sur YARN (496,0 s et 342,4 s, 12 maps et 2 reduces par job), publication MongoDB ; voir `docs/reviews/mission009-production-pipeline-report.md`. Les validations 008-B restent les preuves du double profil sur corpus synthétiques 4 MiB/130 MiB.
 - **Fichiers historiques** : les 12 fichiers/15 blocs 1 MiB de la Mission 008 sont conservés et restent en 1 MiB ; les nouveaux fichiers 008-B sont en 128 MiB (profil A) ou 1 MiB explicite (profil B). État final `fsck /` : 27 fichiers, 32 blocs, 100 % minimalement répliqués, moyenne 2.0, 0 bloc manquant/corrompu/sous-répliqué.
-- **Condition académique D-03** toujours non vérifiée ; la Mission 008-B ne la tranche pas.
+- **D-03/D-13 closes définitivement (Mission 010, 2026-12-30)** sur critères techniques ; aucune validation externe requise.
 
 ## 9. État final de la Mission 008-B
 

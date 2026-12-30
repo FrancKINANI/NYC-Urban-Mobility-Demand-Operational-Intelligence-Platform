@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Mission 006-C — Correction et validation des healthchecks Hadoop workers
 
 - **Statut** : **Mission 006-C validée** — les healthchecks worker1/worker2/worker3 sont corrigés de façon identique et la sonde corrigée a été validée statiquement puis dynamiquement sur A_lab (master + worker1).

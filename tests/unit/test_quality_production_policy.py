@@ -213,3 +213,68 @@ def test_local_production_preparation_end_to_end(tmp_path: Path) -> None:
     assert "quarantine_reasons" in quarantine.schema.names
     assert "quality_flags" in clean.schema.names
     assert clean.schema.names.index("pickup_hour") > clean.schema.names.index("dataset_version")
+
+
+def _run_local_prep(tmp_path: Path, input_dir: Path, output: Path, *extra: str):
+    from src.quality.prepare_production import build_parser, run
+
+    args = build_parser().parse_args(
+        [
+            "--input-dir", str(input_dir),
+            "--local-output", str(output),
+            "--workdir", str(tmp_path / "work"),
+            "--expected-total-rows", "12",
+            "--batch-size", "5",
+            "--run-id", "run_test_prod_guard",
+            *extra,
+        ]
+    )
+    return run(args)
+
+
+def test_local_preparation_refuses_existing_output_without_overwrite(tmp_path: Path) -> None:
+    import pytest
+
+    from src.quality.prepare_production import PreparationError
+
+    input_dir = tmp_path / "in"
+    build_variant_c_fixture(input_dir / "yellow_tripdata_2025-01.parquet")
+    output = tmp_path / "out"
+    output.mkdir()
+    sentinel = output / "sentinel.txt"
+    sentinel.write_text("keep", encoding="utf-8")
+    with pytest.raises(PreparationError, match="existant non vide"):
+        _run_local_prep(tmp_path, input_dir, output)
+    assert sentinel.exists()
+    manifest = _run_local_prep(tmp_path, input_dir, output, "--overwrite-local-output")
+    assert manifest["status"] == "SUCCEEDED"
+    assert not sentinel.exists()
+
+
+def test_local_preparation_rejects_unknown_or_duplicate_month(tmp_path: Path) -> None:
+    import pytest
+
+    from src.quality.prepare_production import PreparationError
+
+    input_dir = tmp_path / "in"
+    input_dir.mkdir()
+    build_variant_c_fixture(input_dir / "other.parquet")
+    with pytest.raises(PreparationError, match="sans mois"):
+        _run_local_prep(tmp_path, input_dir, tmp_path / "out_unknown")
+
+    dup_dir = tmp_path / "dup"
+    build_variant_c_fixture(dup_dir / "a" / "yellow_tripdata_2025-01.parquet")
+    build_variant_c_fixture(dup_dir / "b" / "yellow_tripdata_2025-01.parquet")
+    with pytest.raises(PreparationError, match="même mois"):
+        _run_local_prep(tmp_path, dup_dir, tmp_path / "out_dup")
+
+
+def test_local_preparation_early_failure_does_not_mask_error(tmp_path: Path) -> None:
+    import pytest
+
+    from src.quality.prepare_production import PreparationError
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(PreparationError, match="Aucun Parquet"):
+        _run_local_prep(tmp_path, empty, tmp_path / "out_empty")

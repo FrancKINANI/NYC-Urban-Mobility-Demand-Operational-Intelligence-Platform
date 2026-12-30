@@ -9,6 +9,7 @@
   uv run --with duckdb --with pyarrow --python 3.12 python scripts/profile_data.py --data-dir /tmp/opencode/yellow_2025 --out-dir reports
   ```
   Options : `--data-dir`, `--out-dir`, `--threads`, `--memory-limit`, `--temp-dir`.
+  Dépendance déclarée dans l'extra optionnel `profile` de `pyproject.toml` (`duckdb==2.0.1`, version mesurée le 2026-12-22) : `pip install -e ".[profile]"` ou `uv run --extra profile python scripts/profile_data.py ...`. Le script reste hors du chemin d'exécution du pipeline.
 
 ## Contexte
 

@@ -2,7 +2,8 @@
 
 Implémentation de l'étape A (ingestion HDFS) de `docs/14-analytical-pipeline-architecture.md`,
 réalisée par la Mission 004 le 2026-12-25. Elle ne modifie pas les sources, ne juge pas la
-qualité métier (D-05/D-06/D-14 non tranchées) et n'écrit aucune agrégation.
+qualité métier (les règles D-05/D-06/D-14 sont implémentées dans `src/quality/`, Mission 009)
+et n'écrit aucune agrégation.
 
 ## Fichiers
 

@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Mission 006-B — Préflight et stabilisation du laboratoire Hadoop multi-nœuds
 
 - **Fenêtre d'exécution** : 2026-12-28 23:40–23:43 UTC (horodatages UTC ; le journal `docs/10` utilise la date de campagne 2026-12-29).

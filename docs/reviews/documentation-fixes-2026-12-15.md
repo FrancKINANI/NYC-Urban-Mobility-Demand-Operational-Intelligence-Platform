@@ -1,3 +1,5 @@
+> **Rapport daté — historique.** Ce document décrit l'état vérifié à la date de la mission. Les statuts et décisions ont évolué depuis : voir `docs/README.md`, `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-global-audit-report.md`. Les faits et preuves restent valables pour cette date.
+
 # Corrections documentaires ciblées — 2026-12-15
 
 **Objet :** corriger les incohérences résiduelles relevées lors du contrôle de cohérence, **sans trancher les décisions ouvertes D-01 à D-16** (qui restent à lire et arbitrer par le porteur du projet). Aucun code pipeline n'a été créé ; aucune exécution Docker/HDFS/Hadoop/MongoDB/Redis n'a été réalisée.

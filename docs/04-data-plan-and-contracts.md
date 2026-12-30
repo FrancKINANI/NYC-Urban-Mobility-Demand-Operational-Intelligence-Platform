@@ -74,7 +74,7 @@ Le périmètre 2025 ne présente qu'une seule variante (C, 20 colonnes). Le sch�
 | `is_valid` | booléen de validité bloquante |
 | `quarantine_reasons` | motifs de rejet en quarantaine |
 
-> **Socle B implémenté (Mission 005, 2026-12-28) :** le schéma staging effectif contient les 20 champs canoniques (tous nullables pour préserver les NULL bruts) + les 5 champs de provenance non nuls (`schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version`) ; `trip_id`, les features temporelles, `quality_flags`, `is_valid` et `quarantine_reasons` sont hors staging. Les schémas `clean_schema()` (staging + `quality_flags` + `is_valid`) et `quarantine_schema()` (staging + `quarantine_reasons` + `is_valid`) existent dans `src/quality/partition.py` mais aucune classification de production n'a été exécutée (règles D-05/D-06/D-14 décidées le 2026-12-29, à implémenter).
+> **Socle B implémenté (Mission 005, 2026-12-28) :** le schéma staging effectif contient les 20 champs canoniques (tous nullables pour préserver les NULL bruts) + les 5 champs de provenance non nuls (`schema_version`, `source_file`, `source_row_number`, `run_id`, `dataset_version`) ; `trip_id`, les features temporelles, `quality_flags`, `is_valid` et `quarantine_reasons` sont hors staging. Les schémas `clean_schema()` (staging + `quality_flags` + `is_valid`) et `quarantine_schema()` (staging + `quarantine_reasons` + `is_valid`) existent dans `src/quality/partition.py` à cette date (Mission 005) aucune classification de production n'avait été exécutée ; **règles D-05/D-06/D-14 implémentées et exécutées en Mission 009** (48 722 602 lus, 48 720 153 valides, 2 449 rejetés, 13 710 295 flaggés ; staging/clean/quarantine HDFS).
 
 ## 4. Qualité, flags et quarantaine
 
@@ -176,6 +176,6 @@ Le profilage complet 2025 a été exécuté le 2026-12-22 (DuckDB 2.0.1, aucun �
 - Publications MongoDB par upsert idempotent sur la clé logique `(dataset_version, clé de grain)`.
 - Un nouveau `dataset_version` invalide ou contourne les clés Redis par versionnement de clé.
 
-## 11. Questions ouvertes liées
+## 11. Décisions liées et conditions résiduelles
 
-Toutes les décisions D-01 à D-16 sont closes (2026-12-29, `10-open-decisions-and-risks.md`) : D-01/D-16 2025 uniquement ; D-05 rejet minimal/flags/sous-ensembles valides ; D-06 `America/New_York` et fall-back fusionné ; D-07 grains heure×zone / jour×OD et `median_duration_min=null` ; D-13 lecture directe Parquet Java ; D-14 provenance `source_file + source_row_number` et hash=candidat doublon. Conditions résiduelles : implémentation et tests de production des règles (T026/T027/T028).
+Toutes les décisions D-01 à D-16 sont closes définitivement (2026-12-29, confirmées 2026-12-30 pour D-03/D-13, `10-open-decisions-and-risks.md`) : D-01/D-16 2025 uniquement ; D-05 rejet minimal/flags/sous-ensembles valides ; D-06 `America/New_York` et fall-back fusionné ; D-07 grains heure×zone / jour×OD et `median_duration_min=null` ; D-13 lecture directe Parquet Java ; D-14 provenance `source_file + source_row_number` et hash=candidat doublon. **Les règles D-05/D-06/D-14 sont implémentées, testées et exécutées en Mission 009** (`src/quality/policy.py`, `prepare_production.py` ; T026–T028 cochées) : 48 722 602 lus, 48 720 153 valides, 2 449 rejetés, 13 710 295 flaggés. Conditions résiduelles : tests d'intégration HDFS automatisés (T029 partielle), aucune décision ouverte.

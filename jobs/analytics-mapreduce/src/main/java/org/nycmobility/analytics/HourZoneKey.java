@@ -14,11 +14,6 @@ public class HourZoneKey implements WritableComparable<HourZoneKey> {
 
     public HourZoneKey() {}
 
-    public HourZoneKey(long hourStartMicros, int pickupLocationId) {
-        this.hourStartMicros = hourStartMicros;
-        this.pickupLocationId = pickupLocationId;
-    }
-
     public long getHourStartMicros() {
         return hourStartMicros;
     }

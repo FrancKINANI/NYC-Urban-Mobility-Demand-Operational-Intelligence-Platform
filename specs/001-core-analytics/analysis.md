@@ -1,6 +1,6 @@
 # Analyse de cohérence — `001-core-analytics`
 
-**Date :** 2026-12-15 (complété le 2026-12-22 : périmètre 2025, WordCount Java)
+**Date :** 2026-12-15 (complété le 2026-12-22 : périmètre 2025, WordCount Java ; mis à jour le 2026-12-30, Mission 010 : statuts alignés sur l'état exécuté Mission 009, analyse initiale conservée comme historique daté)
 **Méthode :** passe `speckit.analyze` initiale sur `spec.md`, `plan.md`, `tasks.md` et `.specify/memory/constitution.md` (après exécution de `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks`), puis **revue manuelle de cohérence** lors de la finalisation documentaire afin d'intégrer les décisions D-02 (Docker), D-03 (architecture des jobs non figée), la conversion Parquet → Streaming et les nouveaux documents. La commande `speckit.analyze` n'a pas été relancée comme session interactive séparée ; ne pas prétendre le contraire.
 
 ## Résumé
@@ -20,13 +20,13 @@ Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve
 |---|---|---|
 | FR-001 | T021, T022 | Couvert |
 | FR-002 | T025 | Couvert |
-| FR-003 | T011, T024 | Couvert (profilage complet 2025 fait le 2026-12-22 ; arbitrage D-05/D-06/D-14 ouvert) |
+| FR-003 | T011, T024 | Couvert (profilage complet 2025 fait le 2026-12-22 ; D-05/D-06/D-14 closes et implémentées Mission 009) |
 | FR-004 | T026 | Couvert |
 | FR-005 | T023 | Couvert |
 | FR-006 | T031, T034 | Couvert |
 | FR-007 | T032, T034 | Couvert |
 | FR-008 | T033, T034 | Couvert |
-| FR-009 | T034, T039 (D-03) | Couvert, dépend de D-03 ; aucun nombre figé |
+| FR-009 | T034, T039 (D-03) | Couvert et exécuté (Job A/Job B, 12 maps / 2 reduces mesurés, Mission 009) ; D-03 close définitivement Mission 010 |
 | FR-010 | T030, T035, T037 | Couvert |
 | FR-011 | T041 | Couvert |
 | FR-012 | T050, T051 | Couvert |
@@ -38,7 +38,7 @@ Aucun conflit avec les principes de la constitution mise à jour (Docker, preuve
 | FR-018 | T071, T075 | Couvert |
 | FR-019 | T012, T050, T052, T062 | Couvert (décisions explicites) |
 | FR-020 | T023, T028, T043, T087 | Couvert (traçabilité de bout en bout) |
-| FR-021 | T013, T018, T019, T030, T036 | Couvert (conversion Parquet → échange explicite, D-13) |
+| FR-021 | T013, T018, T019, T030, T036 | Couvert (D-13 : lecture directe Parquet, aucune conversion texte de production ; conversion = repli historique non retenu) |
 | FR-022 | T025, T026, T029, T081 | Couvert (couches et conditions de réconciliation) |
 | FR-023 | T019a (prérequis T016–T017) | Couvert (job pilote WordCount Java séparé, non analytique) |
 
@@ -87,3 +87,8 @@ Initialement sans tâche dédiée. **Remédiation :** T087 en Phase 7, complét�
 - **Mission 004 (2026-12-25)** : ingestion HDFS des 12 fichiers 2025 + lookup et job pilote WordCount Java réalisés/vérifiés ; T022, T023 et T019a cochées, T021 partiel ; preuves `reports/evidence/mission004_hdfs_ingestion_2025.txt`, rapport `docs/reviews/mission004-hdfs-ingestion-report.md`.
 - **Mission 005 (2026-12-28)** : socle B par lots sans règles de production (`src/quality/`, `pyproject.toml`, fixtures, 18 tests unitaires, échantillon HDFS borné 100 000 lignes, 5 répertoires HDFS dérivés créés et vides) ; T020, T021 et T025 cochées, T024/T029 partielles, T026/T027/T028/T030 bloquées ; **T008/T012/T013 remises non cochées** (cochées à tort dans `2296f0d`) ; quarantaine « Parquet/JSONL (D-13) » corrigée en Parquet recommandé indépendant de D-13 ; addendum de traçabilité Git sur les preuves Mission 004 ; preuves `reports/evidence/mission005_batch_quality_2026-12-28.txt` (+ 3 JSON), rapport `docs/reviews/mission005-batch-quality-report.md`.
 - **Convention de nommage projet** `nyc-mobility-*` (images/conteneurs cibles, non construits/tagués) répercutée ; distinction maintenue entre bases locales inspectées et tags projet cibles.
+
+## Constats de la Mission 010 (2026-12-30)
+- **Décisions D-01 à D-16 closes définitivement**, **T008 close** techniquement ; aucune condition académique externe ne conditionne les décisions.
+- **Mission 009 (2026-12-29)** : préparation B de production (48 722 602 lus, 48 720 153 valides, 2 449 rejetés, 13 710 295 flaggés), Job A/Job B `SUCCEEDED` (1 430 167 clés heure×zone, 4 349 888 clés OD, réconciliation `sum=48 720 153`), publication MongoDB idempotente (265 zones, 8 `explain` IXSCAN) ; étape A antérieure (Mission 004).
+- **Restent à implémenter** : API FastAPI, cache Redis applicatif/fallback, prévision, dashboard React/TypeScript/Recharts (étapes E/F) et tests d'intégration/JUnit ; voir `docs/10-open-decisions-and-risks.md` et `docs/reviews/mission010-*.md`.

@@ -1,7 +1,7 @@
 # ADR-006 — MongoDB pour les agrégats analytiques
 
 - **Status:** Accepted (2026-12-29, Mission 008-A — D-07 grains et `median_duration_min=null`, D-08 six collections et index ciblés à valider par `explain("executionStats")`, D-09 API FastAPI/dashboard React-Recharts) ; Mission 009 (2026-12-29) : collections `pipeline_runs`/`zones`/`demand_hourly_zone`/`performance_hourly_zone`/`od_flows` peuplées, index créés, publication idempotente, `explain("executionStats")` exécuté sur 8 requêtes représentatives (toutes IXSCAN) ; conditions résiduelles : `forecast_hourly_zone` lors de la prévision et revalidation `explain` sur requêtes API réelles
-- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, nommage projet ; révisé le 2026-12-25 : conteneur validé, persistance vérifiée ; révisé le 2026-12-29 : D-07/D-08/D-09 retenues, Mission 008-A)
+- **Date:** 2026-12-15 (révisé le 2026-12-22 : périmètre 2025, nommage projet ; révisé le 2026-12-25 : conteneur validé, persistance vérifiée ; révisé le 2026-12-29 : D-07/D-08/D-09 retenues, Mission 008-A ; révisé le 2026-12-30 : audit global, Mission 010)
 - **Décisions liées :** D-07 (grain/médiane), D-08 (index/requêtes), D-09 (API/UI), D-15 (sécurité locale)
 
 ## Contexte
@@ -34,7 +34,7 @@ Le nom canonique **`performance_hourly_zone`** est retenu (et non `performance_p
   - `zones` : `location_id` ; `pipeline_runs` : `run_id`.
 - Publication **idempotente par upsert** sur la clé logique ; ré-exécuter le même run/version ne crée pas de doublon.
 - **Versionnement des résultats** : `dataset_version` identifie le jeu de données ; `run_id` identifie l'exécution ; un nouveau `dataset_version` ou `model_version` coexiste ou remplace selon une politique explicite (ne pas écraser silencieusement une version publiée). Le dashboard expose la version active.
-- **D-08** : collections `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone` ; clés/index alignés sur les contrats et le versionnement existants, sans inventer de champs ; les index ciblés sont listés dans `docs/06-data-schemas-and-api.md` et devront être validés par `explain("executionStats")` sur les requêtes réelles (condition résiduelle).
+- **D-08** : collections `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows`, `forecast_hourly_zone` ; clés/index alignés sur les contrats et le versionnement existants, sans inventer de champs ; les index ciblés sont listés dans `docs/06-data-schemas-and-api.md` et ont été créés et validés par `explain("executionStats")` sur 8 requêtes représentatives (toutes IXSCAN, Mission 009) ; la revalidation sur les requêtes réelles de l'API reste à faire.
 - Les requêtes nécessaires au dashboard sont : overview période/filtre borough, séries horaires/jour par zone et borough, performance par zone/période, top flux OD, prévisions par zone/modèle, dernier run réussi et métadonnées de run.
 
 ### Médiane et rollups

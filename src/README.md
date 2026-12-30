@@ -1,18 +1,20 @@
 # Code source
 
-**Implémenté (Mission 004, 2026-12-25)** : `ingestion/` — étape A de l'architecture `docs/14`, chargement HDFS des 12 Parquet Yellow Taxi 2025 + Taxi Zone Lookup, contrôles d'intégrité, manifeste de run et vérification indépendante (`ingest_hdfs.py`, `verify_hdfs.py`). Voir `ingestion/README.md` et `docs/reviews/mission004-hdfs-ingestion-report.md`.
+État vérifié au 2026-12-30 (Mission 010). Chaque dossier correspond à une responsabilité identifiable ; les modules non encore implémentés sont listés comme tels.
 
-**Implémenté (Mission 005, 2026-12-28) — socle seulement** : `quality/` — étape B de l'architecture `docs/14` **sans règles qualité de production** : harmonisation variante C → `canonical_v1` (20 champs + 5 de provenance = 25 colonnes), profilage par lots (nulls/bornes/zones 264/265), lecture/écriture bornée PyArrow, téléchargement HDFS nettoyé, mécanique de partition/réconciliation pilotée par masques explicites, CLI d'échantillon borné (`prepare_batches.py`, `--max-rows` obligatoire en HDFS) et création idempotente des répertoires HDFS dérivés (`hdfs_layout.py`). 18 tests unitaires sur fixtures (`18 passed`), échantillon HDFS borné 100 000 lignes. **Aucune règle D-05/D-06/D-14, aucun `trip_id`/features, aucune écriture HDFS `staging/`/`clean/`/`quarantine/`, aucun traitement B de production.** Voir `quality/README.md`, `docs/reviews/mission005-batch-quality-report.md` et preuves `reports/evidence/mission005_batch_quality_2026-12-28.txt`.
+| Dossier / module | Rôle | État |
+|---|---|---|
+| `src/ingestion/` | Étape A — chargement HDFS 2025 + lookup, vérification indépendante, manifeste (`ingest_hdfs.py`, `verify_hdfs.py`, `hdfs_utils.py`, `contracts.py`) | Implémenté, testé, exécuté (Mission 004 ; réutilisé Mission 009) |
+| `src/quality/` | Étape B — socle par lots (harmonisation, profilage, partition/réconciliation, layout HDFS) et **règles de production D-05/D-06/D-14** (`policy.py`, `prepare_production.py`) ; `prepare_batches.py` = outil d'échantillon borné | Implémenté, testé, exécuté sur 2025 (Mission 009 : 48 722 602 lus, 48 720 153 valides, 2 449 rejetés, 13 710 295 flaggés) |
+| `jobs/analytics-mapreduce/` | Étape C — Job A Demande+Performance et Job B OD en Java 17 MapReduce natif Parquet (`ParquetInputFormat`, `parquet-hadoop 1.15.2`) | Implémenté, compilé, exécuté sur YARN (Mission 009 : 12 maps / 2 reduces par job) |
+| `src/analytics/` | Étape C/D/E — orchestration YARN (`run_analytics.py`), validation/réconciliation (`validate_outputs.py`), publication MongoDB idempotente (`publish_mongodb.py`) | Implémenté, testé, exécuté (Mission 009) ; `explain('executionStats')` sur 8 requêtes représentatives (IXSCAN) |
+| `src/features/` | — | Non créé : les features D-06 sont produites dans `src/quality/policy.py` avec `clean/` (choix documenté Mission 009, T027) |
+| `src/api/`, `src/cache/`, `src/forecasting/`, `src/dashboard/` | Étape F — API FastAPI, cache-aside Redis, prévision D-11, dashboard React/TypeScript | **Non implémentés** (D-09/D-10/D-11 décidées ; Mission 011+) |
+| `scripts/profile_data.py` | Profilage complet DuckDB (hors pipeline) | Exécuté 2026-12-20/22 ; dépendance optionnelle `profile` (`duckdb==2.0.1`) |
+| `poc/parquet-hadoop/`, `poc/wordcount/` | PoC Java de lecture Parquet et job pilote WordCount | Conservés (validation/expérimentation, catégorie C) |
 
-Le reste du pipeline n'est pas implémenté (décisions ouvertes D-03/D-05/D-06/D-13/D-14). Structure future proposée (adaptable à l'architecture D-03 retenue, sans nombre de jobs/mappers figé) :
-- `ingestion/` : chargement HDFS, manifest de run *(fait Mission 004)* ;
-- `quality/` : socle profilage/harmonisation/mécanique de quarantaine *(fait Mission 005, sans règles de production)* ; restent règles qualité D-05/D-06/D-14, écriture HDFS de production, features, `trip_id` et manifeste de préparation ;
-- `features/` : features temporelles/trajet et **conversion Parquet → format d'échange** (D-13) ;
-- `hadoop/` : transformations logiques de mapping, reducer(s) et orchestration (à structurer après décision D-03, par exemple `transforms/`, `jobs/`, `reducers/`) ;
-- `mongodb/` : publication idempotente, requêtes ;
-- `cache/` : cache-aside Redis (obligatoire en démonstration) ;
-- `api/` : endpoints, validation ;
-- `forecasting/` : séries, baseline, modèle candidat, évaluation ;
-- `dashboard/` : UI (framework D-09 ouvert).
+Les constantes réellement partagées entre modules (`DATASET_VERSION`, `DEFAULT_HDFS_ROOT`, `TIMEZONE`) sont centralisées dans `src/ingestion/contracts.py` ; les seuils qualité restent dans `QualityPolicy` et les ressources Hadoop dans les fichiers Compose/conf.
 
-Voir `specs/001-core-analytics/tasks.md` pour les tâches d'implémentation.
+Le code Java analytique n'est pas dans `src/` mais dans `jobs/analytics-mapreduce/` ; la publication MongoDB n'a pas de paquet `src/mongodb/` dédié (elle vit dans `src/analytics/publish_mongodb.py`). Les décisions D-01 à D-16 sont closes et justifiées dans `docs/10-open-decisions-and-risks.md` et `docs/adr/`.
+
+Voir les README de chaque dossier (`ingestion/README.md`, `quality/README.md`, `analytics/README.md`), `specs/001-core-analytics/tasks.md` et `docs/README.md` (index documentaire).

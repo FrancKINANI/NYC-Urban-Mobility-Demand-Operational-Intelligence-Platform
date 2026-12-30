@@ -15,27 +15,32 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from src.analytics.validate_outputs import (
     HdfsFileSource,
-    ValidationReport,
     recompute_sample_from_clean,
     validate_aggregates,
 )
-from src.ingestion.hdfs_utils import HdfsClient, HdfsError
+from src.ingestion.contracts import DATASET_VERSION, DEFAULT_HDFS_ROOT
+from src.ingestion.hdfs_utils import (
+    HdfsClient,
+    validate_dataset_version,
+    validate_hdfs_path,
+    validate_run_id,
+)
 
 RUNNER_VERSION = "analytics_runner_v1"
-DATASET_VERSION = "yellow_2025_v001"
-HDFS_ROOT = "/data/nyc_mobility"
-CONTAINER = "nyc-mobility-lab-master"
+HDFS_ROOT = DEFAULT_HDFS_ROOT
+CONTAINER = os.environ.get("NYC_HDFS_CONTAINER", "nyc-mobility-lab-master")
 RM_REST = "http://127.0.0.1:18088/ws/v1/cluster"
 WEBHDFS_URL = os.environ.get("NYC_WEBHDFS_URL", "http://127.0.0.1:19870/webhdfs/v1")
 LAB_CONTAINERS = (
@@ -269,6 +274,7 @@ def submit_hadoop_job(
     extra_conf: dict[str, str] | None = None,
     memory_floor_go_gib: float = 7.5,
     memory_no_go_gib: float = 6.5,
+    timeout_seconds: float | None = 7200,
 ) -> dict[str, Any]:
     started_at = utc_now()
     started_ms = int(time.time() * 1000)
@@ -304,12 +310,24 @@ def submit_hadoop_job(
 
     thread = threading.Thread(target=sampler, daemon=True)
     log_path.parent.mkdir(parents=True, exist_ok=True)
+    timed_out = False
     with open(log_path, "wb") as log_handle:
         proc = subprocess.Popen(cmd, stdout=log_handle, stderr=subprocess.STDOUT)
         thread.start()
-        rc = proc.wait()
-        stop.set()
-        thread.join(timeout=25)
+        try:
+            rc = proc.wait(timeout=timeout_seconds)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            rc = proc.returncode
+        finally:
+            stop.set()
+            thread.join(timeout=25)
     wall_seconds = round(time.perf_counter() - t0, 3)
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
     ids = parse_job_ids(log_text)
@@ -345,7 +363,9 @@ def submit_hadoop_job(
         "job_id": ids["job_id"],
         "application_id": ids["application_id"],
         "client_final_state": final_state,
-        "success": rc == 0 and final_state == "SUCCEEDED",
+        "timed_out": timed_out,
+        "timeout_seconds": timeout_seconds,
+        "success": rc == 0 and final_state == "SUCCEEDED" and not timed_out,
         "counters": counters,
         "yarn": yarn_info,
         "preflight_before_job": preflight,
@@ -365,19 +385,6 @@ def submit_hadoop_job(
     }
 
 
-def _hdfs_api_path(path: str) -> str:
-    return path
-
-
-def wait_for_hdfs_file(client: HdfsClient, path: str, timeout: int = 60) -> None:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        if client.exists(path):
-            return
-        time.sleep(2)
-    raise TimeoutError(f"Fichier HDFS absent après {timeout}s : {path}")
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", default=None)
@@ -388,7 +395,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--clean-input", default=None,
                         help="Répertoire HDFS clean (défaut /data/nyc_mobility/clean/yellow_taxi/year=2025)")
     parser.add_argument("--reducers", type=int, default=2)
-    parser.add_argument("--log-dir", type=Path, default=Path("/tmp/opencode"))
+    parser.add_argument(
+        "--log-dir",
+        type=Path,
+        default=None,
+        help="Répertoire des logs de job (défaut : répertoire temporaire privé)",
+    )
+    parser.add_argument("--job-timeout-seconds", type=float, default=7200.0,
+                        help="Délai maximal par job avant arrêt forcé (défaut 7200 s)")
     parser.add_argument("--manifest-local-out", type=Path, default=None)
     parser.add_argument("--clean-local-root", type=Path, default=None,
                         help="Racine locale clean/ conservée pour le contrôle indépendant")
@@ -403,7 +417,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    run_id = args.run_id or f"run_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_m009_c"
+    if args.log_dir is None:
+        args.log_dir = Path(tempfile.mkdtemp(prefix="nyc-mobility-analytics-"))
+    run_id = args.run_id or (
+        f"run_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_m009_c_"
+        f"{uuid.uuid4().hex[:6]}"
+    )
+    run_id = validate_run_id(run_id)
+    args.dataset_version = validate_dataset_version(args.dataset_version)
+    args.hdfs_root = validate_hdfs_path(args.hdfs_root)
+    if args.clean_input is not None:
+        args.clean_input = validate_hdfs_path(args.clean_input, "--clean-input")
     started_at = utc_now()
     t_global = time.perf_counter()
     errors: list[str] = []
@@ -523,18 +547,30 @@ def main(argv: list[str] | None = None) -> int:
             ("job_b", JOB_B_CLASS, JOB_B_NAME, job_b_out),
         ):
             log_path = args.log_dir / f"m009_{run_id}_{label}.log"
-            job = submit_hadoop_job(
-                job_class=job_class,
-                job_name=job_name,
-                jar_container_path=jar_container,
-                input_dir=clean_input,
-                output_dir=output_dir,
-                run_id=run_id,
-                dataset_version=args.dataset_version,
-                reducers=args.reducers,
-                log_path=log_path,
-                extra_conf=extra_conf,
-            )
+            try:
+                job = submit_hadoop_job(
+                    job_class=job_class,
+                    job_name=job_name,
+                    jar_container_path=jar_container,
+                    input_dir=clean_input,
+                    output_dir=output_dir,
+                    run_id=run_id,
+                    dataset_version=args.dataset_version,
+                    reducers=args.reducers,
+                    log_path=log_path,
+                    extra_conf=extra_conf,
+                    timeout_seconds=args.job_timeout_seconds,
+                )
+            except Exception as exc:  # noqa: BLE001
+                jobs_report[label] = {
+                    "job_class": job_class,
+                    "job_name": job_name,
+                    "success": False,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "log_path": str(log_path),
+                }
+                manifest["jobs"] = jobs_report
+                raise
             jobs_report[label] = job
             manifest["jobs"] = jobs_report
             if not job["success"]:
@@ -613,10 +649,13 @@ def main(argv: list[str] | None = None) -> int:
         args.manifest_local_out.parent.mkdir(parents=True, exist_ok=True)
         args.manifest_local_out.write_text(output_text, encoding="utf-8")
     # Persistance HDFS du manifeste de run (si HDFS accessible)
+    local_tmp: Path | None = None
     try:
         run_dir = f"{args.hdfs_root}/runs/{run_id}"
         client.hdfs_mkdir(run_dir)
-        local_tmp = Path(f"/tmp/opencode/m009_manifest_{run_id}.json")
+        fd, tmp_name = tempfile.mkstemp(prefix="analytics_manifest_", suffix=".json")
+        os.close(fd)
+        local_tmp = Path(tmp_name)
         local_tmp.write_text(output_text, encoding="utf-8")
         hdfs_manifest_path = f"{run_dir}/analytics_manifest.json"
         if client.exists(hdfs_manifest_path):
@@ -632,6 +671,9 @@ def main(argv: list[str] | None = None) -> int:
             )
     except Exception as exc:  # noqa: BLE001
         manifest["manifest_persisted"] = {"error": f"{type(exc).__name__}: {exc}"}
+    finally:
+        if local_tmp is not None:
+            local_tmp.unlink(missing_ok=True)
     print(json.dumps({
         "status": manifest["status"],
         "run_id": run_id,
