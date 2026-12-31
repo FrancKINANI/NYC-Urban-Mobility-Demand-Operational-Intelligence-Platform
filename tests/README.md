@@ -1,6 +1,6 @@
 # Tests — état actuel
 
-**État au 2026-12-30 (Mission 011)** : **108 tests unitaires Python** passent (`.venv/bin/python -m pytest -q` → `108 passed, 16 skipped`, dont 21 nouveaux tests API), **11 tests d'intégration MongoDB/API** passent sur une base éphémère isolée (`.venv/bin/python -m pytest` avec `NYC_RUN_MONGO_INTEGRATION=1`), **37 tests JUnit Java** passent via Maven (`35` dans `jobs/analytics-mapreduce`, `2` dans `poc/wordcount`), et **5 tests d'intégration HDFS** restent exécutables contre le Lab B réel (opt-in via `NYC_RUN_INTEGRATION=1` ; non relancés en Mission 011, aucun code HDFS modifié). Les tests utilisent des fixtures déterministes (`tests/fixtures/build_fixtures.py`, 12 lignes variante C, 2 row groups 7+5, anomalies contrôlées) et des fichiers Parquet temporaires.
+**État au 2026-12-31 (Mission 012)** : **129 tests unitaires Python** passent (`.venv/bin/python -m pytest -q` → `129 passed, 22 skipped`, dont 21 nouveaux tests cache/Redis/API en Mission 012), **11 tests d'intégration MongoDB/API** passent sur une base éphémère isolée (`NYC_RUN_MONGO_INTEGRATION=1`), **6 tests d'intégration Redis réel + MongoDB éphémère + API** passent sur préfixes Redis uniques (`NYC_RUN_REDIS_INTEGRATION=1`), **37 tests JUnit Java** passent via Maven (`35` dans `jobs/analytics-mapreduce`, `2` dans `poc/wordcount`), et **5 tests d'intégration HDFS** restent exécutables contre le Lab B réel (opt-in via `NYC_RUN_INTEGRATION=1` ; non relancés en Mission 012, aucun code HDFS modifié). Les tests utilisent des fixtures déterministes (`tests/fixtures/build_fixtures.py`, 12 lignes variante C, 2 row groups 7+5, anomalies contrôlées), des fichiers Parquet temporaires, et des faux clients Redis / faux dépôts en mémoire (`tests/cache_fakes.py`) pour les tests unitaires sans service.
 
 ## 1. Tests unitaires Python (`tests/unit/`)
 
@@ -18,6 +18,9 @@
 | `tests/unit/test_api_validation.py` | 6 | Mission 011 : dates ISO strictes, `from <= to`, plage max 31 jours, bornes zone/granularité/limit/page, normalisation borough, période précédente de même durée, règles D-12 (référence nulle, < 20, variation positive/négative) |
 | `tests/unit/test_api_services.py` | 9 | Mission 011 : run actif et 404 `NO_ACTIVE_RUN`, appels analytiques limités au couple `dataset_version`+`run_id`, filtre borough/zone, recalcul des moyennes depuis sommes/counts (jamais moyenne de moyennes), `median_duration_min=null`, overview et comparaison D-12, pagination OD, sérialisation d'enveloppe/avertissement |
 | `tests/unit/test_api_app_errors.py` | 6 | Mission 011 : erreurs JSON 400 sans trace/URI (URI MongoDB injoignable pour garantir l'absence de dépendance locale), borough invalide via référence injectée, 404/405/`forecast` non implémenté, inventaire des seules routes GET lecture seule, MongoDB indisponible → 503 structuré, CORS limité aux origines locales configurées |
+| `tests/unit/test_redis_cache.py` | 8 | Mission 012 (sans Redis réel, faux client `FakeRedisClient`) : clés déterministes triées/normalisées/isolées dataset+run+endpoint, valeurs par défaut, IDs sans zéros superflus, sérialisation JSON + TTL configurable, hit/miss, expiration TTL simulée, entrée corrompue/métadonnées divergentes/schéma invalide supprimée et comptée, erreurs GET/SET/DELETE/PING non bloquantes et métriques exactes, cache désactivé (`redis_url=""`), `close()` |
+| `tests/unit/test_cache_service.py` | 9 | Mission 012 (sans service) : miss puis hit avec un seul appel analytique MongoDB, `meta.cached` dynamique (`false` stocké, `true` renvoyé sur hit), défauts appliqués avant clé et URLs équivalentes, isolation paramètres/run/dataset, Redis indisponible → fallback MongoDB sans tentative `SET` ni double timeout, échec `SET` non bloquant, entrée corrompue ou schéma invalide récupérée et remplacée, 4xx/erreurs jamais mises en cache, cache désactivé |
+| `tests/unit/test_api_cache.py` | 4 | Mission 012 (API via `TestClient`, faux dépôts/cache, MongoDB/Redis injoignables par défaut) : payloads métier identiques entre miss/hit/fallback/sans cache avec `meta.cached` conforme, `/meta/runs` et `/zones` non cachés, `/health` `redis: "ok"|"unavailable"`, erreurs de validation sans accès cache |
 
 ## 2. Tests JUnit Java
 
@@ -69,7 +72,7 @@ Exercice réel de `src/api/` contre le MongoDB local (`127.0.0.1:27017`) sur une
 
 | Test | Vérification réelle |
 |---|---|
-| `test_health_connection_and_redis_not_implemented` | `GET /health` → `200`, MongoDB OK, Redis déclaré `not_implemented` |
+| `test_health_connection_and_redis_status` | `GET /health` → `200`, MongoDB OK, Redis `"ok"` ou `"unavailable"` (jamais `not_implemented`) ; fixture avec préfixe Redis unique nettoyé par `SCAN`+`DEL` ciblé |
 | `test_meta_runs_projection_excludes_internal_stage_metrics` | `meta/runs` trié, `limit`, projection sans `stage_metrics`/`_id` |
 | `test_zones_reference_is_sorted_and_complete` | référentiel trié et complet |
 | `test_overview_uses_latest_succeeded_run_for_dataset_and_previous_period` | run actif `SUCCEEDED` le plus récent, KPI recalculés, période précédente, D-12 |
@@ -90,18 +93,40 @@ NYC_RUN_MONGO_INTEGRATION=1 .venv/bin/python -m pytest -q \
 
 Dernier résultat observé : **11 passed**.
 
+### Tests d'intégration Redis réel + MongoDB + API (`tests/integration/test_redis_cache_integration.py`, opt-in)
+
+Exercice réel de la couche `src/cache/` et de l'API contre le **Redis local réel** (`NYC_REDIS_URL`, défaut `redis://127.0.0.1:6379/0`) et une base MongoDB **éphémère** `nyc_mobility_it_redis_<uuid>` créée/peuplée/supprimée en fin de module ; la base `nyc_mobility` n'est ni lue ni modifiée. Chaque test utilise un préfixe Redis unique `nyc-mob-it-redis-<uuid>` et supprime uniquement ses clés via `SCAN`+`DEL` (jamais `FLUSHDB`/`FLUSHALL`). Ignoré par défaut tant que `NYC_RUN_REDIS_INTEGRATION != 1`.
+
+| Test | Vérification réelle |
+|---|---|
+| `test_all_cached_endpoints_miss_then_hit_with_real_redis_and_mongo` | `/health` `redis=ok` ; les 4 endpoints cachés `overview`/`demand`/`performance`/`od-flows` : miss `cached=false` puis hit `cached=true`, payloads métier identiques, 4 clés préfixées `dataset_version`+`run_active`, TTL réel `0 < ttl <= 300`, payload stocké avec `meta.cached=false`, compteurs miss/hit/écriture/erreur |
+| `test_different_parameters_and_other_dataset_are_misses` | paramètre différent (`zone_id`) → miss et valeur différente ; autre `dataset_version`/`run_id` → espace de clés distinct, miss puis hit, aucune fuite inter-dataset |
+| `test_new_active_run_creates_new_keys_and_misses` | insertion d'un nouveau run `SUCCEEDED` + données → nouvel espace de clés (`run_new`), miss puis hit avec les nouvelles valeurs, ancienne clé `run_active` conservée séparément |
+| `test_ttl_expiration_on_real_redis` | TTL configuré à 2 s : miss, hit, attente 2,3 s, expiration → miss `cached=false`, recalcul puis hit |
+| `test_corrupted_entry_is_recovered_and_replaced` | valeur Redis corrompue `{not-json` → réponse MongoDB correcte `cached=false`, clé remplacée par un JSON valide avec TTL, hit suivant, compteurs erreur/miss/hit |
+| `test_redis_unavailable_falls_back_then_recovers` | Redis injoignable (`127.0.0.1:1`, timeout 100 ms) : `/health` `redis=unavailable`, réponse 200 `cached=false` identique au calcul MongoDB, `cache_error`/`cache_fallback`, aucune écriture ; puis Redis réel rétabli : `/health` `ok`, miss puis hit avec payload identique |
+
+Exécution :
+
+```bash
+NYC_RUN_REDIS_INTEGRATION=1 .venv/bin/python -m pytest -q \
+  tests/integration/test_redis_cache_integration.py -m integration
+```
+
+Dernier résultat observé : **6 passed**. Benchmark réel associé : `scripts/benchmark_redis_cache.py` → `reports/evidence/mission012-redis-benchmark.json` (rapport `docs/reviews/mission012-redis-cache-report.md`).
+
 ## 4. Limites (état réel, non masquées)
 
 - les codes `TEST_ONLY_*` des tests de partition ne sont pas des règles D-05 ;
-- tests d'intégration MongoDB/API couverts par 11 tests opt-in sur base éphémère (Mission 011) ; la publication réelle reste couverte par les tests unitaires et les preuves Mission 009 ;
+- tests d'intégration MongoDB/API couverts par 11 tests opt-in sur base éphémère (Mission 011, préfixe Redis unique depuis Mission 012) et Redis réel par 6 tests opt-in (Mission 012) ; la publication réelle reste couverte par les tests unitaires et les preuves Mission 009 ;
 - pas de test d'orchestration `run_analytics.py` avec faux YARN/WebHDFS ;
-- API FastAPI lecture seule couverte (unitaires + intégration MongoDB réelle isolée) ; restent sans tests automatisés le dashboard, le cache Redis applicatif et la prévision (non implémentés) ;
+- API FastAPI et cache Redis couverts (21 tests unitaires cache/API + intégrations MongoDB/Redis réelles isolées) ; restent sans tests automatisés le dashboard et la prévision (non implémentés), ainsi qu'un test de charge concurrente ;
 - pas de `tests/contract/` ni `tests/e2e/` complets ;
 - les tests d'intégration HDFS sont opt-in et **non exécutés par le workflow CI GitHub** (pas de cluster dans la CI) ; ils sont reproductibles localement avec le Lab B.
 
 ## 5. CI (`.github/workflows/ci.yml`)
 
-`compileall`, `pip check`, `pytest -q` (108 tests unitaires ; intégrations opt-in ignorées), `bash -n` des entrypoints, liens locaux du README, `docker compose config` dev + Lab B, et cycle Maven `verify` des trois modules Java (les 37 tests JUnit Java s'exécutent donc en CI). Le workflow **ne lance pas** les 5 tests d'intégration HDFS opt-in (pas de cluster en CI) et **ne lance aucun scan CVE** (`pip-audit`/Trivy absents de la CI). Dernier run observé avant Mission 011 sur `main` : **`success`** sur `539687acd3032c4b0d58450d24d65a47ea8b9ede`, run `52776410451` (event `push`) : job `Repository checks` (`87 passed, 5 skipped`) et job `Build Java jobs and PoCs` (`mvn verify` OK). Après Mission 011, la CI installe aussi `fastapi`/`uvicorn`/`pydantic`/`httpx` depuis `pyproject.toml` et exécute 108 tests unitaires + 16 intégrations opt-in ignorées ; le premier run Mission 011 (`52813452161`, commit `d947a02`) a échoué sur un test unitaire dépendant de MongoDB local, corrigé dans `fa755ac` (URI injoignable pour les tests sans service + référence zones injectée), puis relancé avec succès : run `52948134883`, `success` (`108 passed, 16 skipped`, `mvn verify` OK).
+`compileall`, `pip check`, `pytest -q` (129 tests unitaires ; intégrations opt-in ignorées), `bash -n` des entrypoints, liens locaux du README, `docker compose config` dev + Lab B, et cycle Maven `verify` des trois modules Java (les 37 tests JUnit Java s'exécutent donc en CI). Le workflow **ne lance pas** les intégrations opt-in HDFS (5), MongoDB/API (11) ni Redis (6) — pas de services en CI — et **ne lance aucun scan CVE** (`pip-audit`/Trivy absents de la CI). Dernier run observé avant Mission 012 sur `main` : run `52948134883`, `success` (commit `fa755ac`, `108 passed, 16 skipped`, `mvn verify` OK). Les 21 nouveaux tests unitaires Mission 012 utilisent des faux clients Redis / faux dépôts et des URI injoignables : aucun service local n'est requis. Le prochain run CI après commit de Mission 012 devra confirmer `129 passed, 22 skipped` ; aucun run CI n'a été observé pour Mission 012 avant commit/push (non autorisé à ce stade).
 
 ## 6. Structure cible
 

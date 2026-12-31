@@ -18,6 +18,10 @@ class Settings:
     mongodb_db: str = "nyc_mobility"
     dataset_version: str = DATASET_VERSION
     mongo_timeout_ms: int = 3000
+    redis_url: str = "redis://127.0.0.1:6379/0"
+    redis_cache_ttl_seconds: int = 300
+    redis_timeout_ms: int = 500
+    redis_key_prefix: str = "nyc-mob"
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
@@ -36,6 +40,12 @@ class Settings:
             mongodb_db=os.environ.get("NYC_MONGODB_DB", "nyc_mobility"),
             dataset_version=os.environ.get("NYC_DATASET_VERSION", DATASET_VERSION),
             mongo_timeout_ms=int(os.environ.get("NYC_MONGODB_TIMEOUT_MS", "3000")),
+            redis_url=os.environ.get("NYC_REDIS_URL", "redis://127.0.0.1:6379/0"),
+            redis_cache_ttl_seconds=int(
+                os.environ.get("NYC_REDIS_CACHE_TTL_SECONDS", "300")
+            ),
+            redis_timeout_ms=int(os.environ.get("NYC_REDIS_TIMEOUT_MS", "500")),
+            redis_key_prefix=os.environ.get("NYC_REDIS_KEY_PREFIX", "nyc-mob"),
             api_host=os.environ.get("NYC_API_HOST", "127.0.0.1"),
             api_port=int(os.environ.get("NYC_API_PORT", "8000")),
             cors_origins=origins,

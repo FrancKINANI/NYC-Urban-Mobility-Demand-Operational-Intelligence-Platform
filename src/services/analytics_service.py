@@ -1,9 +1,13 @@
-"""Logique métier analytique en lecture seule (run actif, agrégations, D-07/D-12)."""
+"""Logique métier analytique en lecture seule (run actif, agrégations, D-07/D-12, cache D-10)."""
 from __future__ import annotations
 
+import logging
 import math
+import time
 from datetime import date, timedelta
+from typing import Any, Callable
 
+from src.cache import RedisCache, build_cache_key
 from src.core.config import Settings
 from src.core.errors import AppError
 from src.ingestion.contracts import TIMEZONE
@@ -38,6 +42,8 @@ from src.services.validation import (
     validate_zone_id,
 )
 
+logger = logging.getLogger("nyc_mobility.services.analytics")
+
 
 def _start_iso(day: date) -> str:
     return f"{day.isoformat()}T00:00:00"
@@ -60,14 +66,23 @@ class AnalyticsService:
         runs_repository: RunsRepository,
         zones_repository: ZonesRepository,
         settings: Settings,
+        cache: RedisCache | None = None,
     ) -> None:
         self._analytics = analytics_repository
         self._runs = runs_repository
         self._zones = zones_repository
         self._settings = settings
+        self._cache = cache
 
     def _active_run(self) -> dict:
-        run = self._runs.find_active_run(self._settings.dataset_version)
+        started = time.perf_counter()
+        try:
+            run = self._runs.find_active_run(self._settings.dataset_version)
+        finally:
+            if self._cache is not None:
+                self._cache.metrics.record_mongo(
+                    (time.perf_counter() - started) * 1000.0
+                )
         if not run or not run.get("run_id") or not run.get("dataset_version"):
             raise AppError(
                 404,
@@ -78,7 +93,14 @@ class AnalyticsService:
         return run
 
     def _zones_reference(self) -> tuple[list[dict], set[int], dict[str, str]]:
-        zones = self._zones.list_zones()
+        started = time.perf_counter()
+        try:
+            zones = self._zones.list_zones()
+        finally:
+            if self._cache is not None:
+                self._cache.metrics.record_mongo(
+                    (time.perf_counter() - started) * 1000.0
+                )
         zone_ids = {int(zone["location_id"]) for zone in zones}
         borough_map: dict[str, str] = {}
         for zone in zones:
@@ -145,73 +167,162 @@ class AnalyticsService:
             pagination=pagination,
         )
 
+    def _cache_or_compute(
+        self,
+        endpoint: str,
+        run: dict,
+        params: dict[str, Any],
+        envelope_type: Any,
+        compute: Callable[[], Any],
+    ) -> Any:
+        if self._cache is None or not self._cache.enabled:
+            started = time.perf_counter()
+            envelope = compute()
+            if self._cache is not None:
+                self._cache.metrics.record_mongo(
+                    (time.perf_counter() - started) * 1000.0
+                )
+            envelope.meta.cached = False
+            return envelope
+
+        dataset_version = run["dataset_version"]
+        run_id = run["run_id"]
+        key = build_cache_key(
+            self._cache.key_prefix, dataset_version, run_id, endpoint, params
+        )
+        result = self._cache.get(key, dataset_version, run_id, defer_hit=True)
+        skip_write = result.status == "fallback"
+        if result.status == "hit" and result.payload is not None:
+            try:
+                envelope = envelope_type.model_validate(result.payload)
+                envelope.meta.cached = True
+                self._cache.metrics.record_hit()
+                logger.info("cache_hit endpoint=%s source=redis", endpoint)
+                return envelope
+            except Exception as exc:
+                self._cache.metrics.record_error("deserialize_schema")
+                self._cache.metrics.record_miss()
+                logger.warning(
+                    "cache_error operation=deserialize_schema endpoint=%s "
+                    "error_type=%s; invalid entry deleted and recovered from MongoDB",
+                    endpoint,
+                    type(exc).__name__,
+                )
+                self._cache.delete(key)
+                result_status = "invalid"
+        else:
+            result_status = result.status
+
+        if result_status == "fallback":
+            logger.info(
+                "cache_fallback endpoint=%s source=mongodb (Redis unavailable)",
+                endpoint,
+            )
+        elif result_status == "invalid":
+            logger.info(
+                "cache_miss endpoint=%s source=mongodb (invalid entry replaced)",
+                endpoint,
+            )
+        else:
+            logger.info("cache_miss endpoint=%s source=mongodb (computed)", endpoint)
+
+        started = time.perf_counter()
+        envelope = compute()
+        self._cache.metrics.record_mongo(
+            (time.perf_counter() - started) * 1000.0
+        )
+        envelope.meta.cached = False
+        if not skip_write:
+            self._cache.set(
+                key,
+                dataset_version,
+                run_id,
+                envelope.model_dump(mode="json", by_alias=True),
+            )
+        return envelope
+
     def overview(
         self, from_raw: str, to_raw: str, borough: str | None = None
     ) -> Envelope[OverviewData]:
         from_date, to_date = validate_period(from_raw, to_raw)
         zone_ids, normalized_borough = self._resolve_zone_filter(None, borough)
         run = self._active_run()
-        dataset_version = run["dataset_version"]
-        run_id = run["run_id"]
-        start_iso = _start_iso(from_date)
-        end_exclusive_iso = _end_exclusive_iso(to_date)
-
-        demand_totals = self._analytics.aggregate_demand_totals(
-            dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
-        )
-        performance_totals = self._analytics.aggregate_performance_totals(
-            dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
-        )
-
-        previous_from, previous_to = previous_period(from_date, to_date)
-        previous_totals = self._analytics.aggregate_demand_totals(
-            dataset_version,
-            run_id,
-            _start_iso(previous_from),
-            _end_exclusive_iso(previous_to),
-            zone_ids,
-        )
-
-        pickups_total = int(demand_totals.get("pickups_total", 0))
-        previous_pickups = int(previous_totals.get("pickups_total", 0))
-        trips_total = int(performance_totals.get("trips_total", 0))
-        speed_valid_count = int(performance_totals.get("speed_valid_count", 0))
-        variation = compute_period_variation(pickups_total, previous_pickups)
-
-        comparison = PeriodComparison(
-            reference_period=DataPeriod(
-                from_=previous_from.isoformat(), to=previous_to.isoformat()
-            ),
-            current_pickups=pickups_total,
-            previous_pickups=previous_pickups,
-            variation_pct=variation["variation_pct"],
-            variation_pct_masked=variation["variation_pct_masked"],
-            mask_reason=variation["mask_reason"],
-        )
-        data = OverviewData(
-            pickups_total=pickups_total,
-            trips_total=trips_total,
-            mean_duration_min=_mean(
-                performance_totals.get("sum_duration_min", 0.0), trips_total
-            ),
-            median_duration_min=None,
-            mean_distance_mi=_mean(
-                performance_totals.get("sum_distance_mi", 0.0), trips_total
-            ),
-            mean_speed_mph=_mean(
-                performance_totals.get("sum_speed_mph", 0.0), speed_valid_count
-            ),
-            speed_valid_count=speed_valid_count,
-            flagged_count=int(performance_totals.get("flagged_count", 0)),
-            comparison=comparison,
-        )
-        filters: dict = {"from": from_date.isoformat(), "to": to_date.isoformat()}
+        params: dict[str, Any] = {
+            "from": from_date.isoformat(),
+            "to": to_date.isoformat(),
+        }
         if normalized_borough is not None:
-            filters["borough"] = normalized_borough
-        return Envelope[OverviewData](
-            meta=self._meta(run, from_date, to_date),
-            filters=filters,
-            data=[data],
+            params["borough"] = normalized_borough
+
+        def compute() -> Envelope[OverviewData]:
+            dataset_version = run["dataset_version"]
+            run_id = run["run_id"]
+            start_iso = _start_iso(from_date)
+            end_exclusive_iso = _end_exclusive_iso(to_date)
+
+            demand_totals = self._analytics.aggregate_demand_totals(
+                dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
+            )
+            performance_totals = self._analytics.aggregate_performance_totals(
+                dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
+            )
+
+            previous_from, previous_to = previous_period(from_date, to_date)
+            previous_totals = self._analytics.aggregate_demand_totals(
+                dataset_version,
+                run_id,
+                _start_iso(previous_from),
+                _end_exclusive_iso(previous_to),
+                zone_ids,
+            )
+
+            pickups_total = int(demand_totals.get("pickups_total", 0))
+            previous_pickups = int(previous_totals.get("pickups_total", 0))
+            trips_total = int(performance_totals.get("trips_total", 0))
+            speed_valid_count = int(performance_totals.get("speed_valid_count", 0))
+            variation = compute_period_variation(pickups_total, previous_pickups)
+
+            comparison = PeriodComparison(
+                reference_period=DataPeriod(
+                    from_=previous_from.isoformat(), to=previous_to.isoformat()
+                ),
+                current_pickups=pickups_total,
+                previous_pickups=previous_pickups,
+                variation_pct=variation["variation_pct"],
+                variation_pct_masked=variation["variation_pct_masked"],
+                mask_reason=variation["mask_reason"],
+            )
+            data = OverviewData(
+                pickups_total=pickups_total,
+                trips_total=trips_total,
+                mean_duration_min=_mean(
+                    performance_totals.get("sum_duration_min", 0.0), trips_total
+                ),
+                median_duration_min=None,
+                mean_distance_mi=_mean(
+                    performance_totals.get("sum_distance_mi", 0.0), trips_total
+                ),
+                mean_speed_mph=_mean(
+                    performance_totals.get("sum_speed_mph", 0.0), speed_valid_count
+                ),
+                speed_valid_count=speed_valid_count,
+                flagged_count=int(performance_totals.get("flagged_count", 0)),
+                comparison=comparison,
+            )
+            filters: dict = {
+                "from": from_date.isoformat(),
+                "to": to_date.isoformat(),
+            }
+            if normalized_borough is not None:
+                filters["borough"] = normalized_borough
+            return Envelope[OverviewData](
+                meta=self._meta(run, from_date, to_date),
+                filters=filters,
+                data=[data],
+            )
+
+        return self._cache_or_compute(
+            "overview", run, params, Envelope[OverviewData], compute
         )
 
     def demand(
@@ -226,34 +337,53 @@ class AnalyticsService:
         granularity = validate_granularity(granularity)
         zone_ids, normalized_borough = self._resolve_zone_filter(zone_id, borough)
         run = self._active_run()
-        dataset_version = run["dataset_version"]
-        run_id = run["run_id"]
-        start_iso = _start_iso(from_date)
-        end_exclusive_iso = _end_exclusive_iso(to_date)
-
-        if granularity == "hour":
-            raw_rows = self._analytics.find_demand_hourly(
-                dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
-            )
-            data = [DemandHourlyRow(**row) for row in raw_rows]
-        else:
-            raw_rows = self._analytics.aggregate_demand_daily(
-                dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
-            )
-            data = [DemandDailyRow(**row) for row in raw_rows]
-        filters: dict = {
+        params: dict[str, Any] = {
             "from": from_date.isoformat(),
             "to": to_date.isoformat(),
             "granularity": granularity,
         }
         if zone_id is not None:
-            filters["zone_id"] = zone_id
+            params["zone_id"] = zone_id
         if normalized_borough is not None:
-            filters["borough"] = normalized_borough
-        return Envelope[DemandHourlyRow | DemandDailyRow](
-            meta=self._meta(run, from_date, to_date),
-            filters=filters,
-            data=data,
+            params["borough"] = normalized_borough
+
+        def compute() -> Envelope[DemandHourlyRow | DemandDailyRow]:
+            dataset_version = run["dataset_version"]
+            run_id = run["run_id"]
+            start_iso = _start_iso(from_date)
+            end_exclusive_iso = _end_exclusive_iso(to_date)
+
+            if granularity == "hour":
+                raw_rows = self._analytics.find_demand_hourly(
+                    dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
+                )
+                data = [DemandHourlyRow(**row) for row in raw_rows]
+            else:
+                raw_rows = self._analytics.aggregate_demand_daily(
+                    dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
+                )
+                data = [DemandDailyRow(**row) for row in raw_rows]
+            filters: dict = {
+                "from": from_date.isoformat(),
+                "to": to_date.isoformat(),
+                "granularity": granularity,
+            }
+            if zone_id is not None:
+                filters["zone_id"] = zone_id
+            if normalized_borough is not None:
+                filters["borough"] = normalized_borough
+            return Envelope[DemandHourlyRow | DemandDailyRow](
+                meta=self._meta(run, from_date, to_date),
+                filters=filters,
+                data=data,
+            )
+
+        return self._cache_or_compute(
+            "demand",
+            run,
+            params,
+            Envelope[DemandHourlyRow | DemandDailyRow],
+            compute,
         )
 
     @staticmethod
@@ -287,44 +417,63 @@ class AnalyticsService:
         granularity = validate_granularity(granularity)
         zone_ids, normalized_borough = self._resolve_zone_filter(zone_id, borough)
         run = self._active_run()
-        dataset_version = run["dataset_version"]
-        run_id = run["run_id"]
-        start_iso = _start_iso(from_date)
-        end_exclusive_iso = _end_exclusive_iso(to_date)
-
-        if granularity == "hour":
-            raw_rows = self._analytics.find_performance_hourly(
-                dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
-            )
-            data = [
-                PerformanceHourlyRow(
-                    **self._performance_model(row, "hour_start")
-                )
-                for row in raw_rows
-            ]
-        else:
-            raw_rows = self._analytics.aggregate_performance_daily(
-                dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
-            )
-            data = [
-                PerformanceDailyRow(
-                    **self._performance_model(row, "day_start")
-                )
-                for row in raw_rows
-            ]
-        filters: dict = {
+        params: dict[str, Any] = {
             "from": from_date.isoformat(),
             "to": to_date.isoformat(),
             "granularity": granularity,
         }
         if zone_id is not None:
-            filters["zone_id"] = zone_id
+            params["zone_id"] = zone_id
         if normalized_borough is not None:
-            filters["borough"] = normalized_borough
-        return Envelope[PerformanceHourlyRow | PerformanceDailyRow](
-            meta=self._meta(run, from_date, to_date),
-            filters=filters,
-            data=data,
+            params["borough"] = normalized_borough
+
+        def compute() -> Envelope[PerformanceHourlyRow | PerformanceDailyRow]:
+            dataset_version = run["dataset_version"]
+            run_id = run["run_id"]
+            start_iso = _start_iso(from_date)
+            end_exclusive_iso = _end_exclusive_iso(to_date)
+
+            if granularity == "hour":
+                raw_rows = self._analytics.find_performance_hourly(
+                    dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
+                )
+                data = [
+                    PerformanceHourlyRow(
+                        **self._performance_model(row, "hour_start")
+                    )
+                    for row in raw_rows
+                ]
+            else:
+                raw_rows = self._analytics.aggregate_performance_daily(
+                    dataset_version, run_id, start_iso, end_exclusive_iso, zone_ids
+                )
+                data = [
+                    PerformanceDailyRow(
+                        **self._performance_model(row, "day_start")
+                    )
+                    for row in raw_rows
+                ]
+            filters: dict = {
+                "from": from_date.isoformat(),
+                "to": to_date.isoformat(),
+                "granularity": granularity,
+            }
+            if zone_id is not None:
+                filters["zone_id"] = zone_id
+            if normalized_borough is not None:
+                filters["borough"] = normalized_borough
+            return Envelope[PerformanceHourlyRow | PerformanceDailyRow](
+                meta=self._meta(run, from_date, to_date),
+                filters=filters,
+                data=data,
+            )
+
+        return self._cache_or_compute(
+            "performance",
+            run,
+            params,
+            Envelope[PerformanceHourlyRow | PerformanceDailyRow],
+            compute,
         )
 
     def od_flows(
@@ -359,38 +508,53 @@ class AnalyticsService:
                 "Zone inexistante dans le référentiel.",
                 {"field": "dest_zone_id", "zone_id": dest_zone_id},
             )
-
-        rows, total = self._analytics.find_od_page(
-            run["dataset_version"],
-            run["run_id"],
-            _start_iso(from_date),
-            _end_exclusive_iso(to_date),
-            origin_zone_id,
-            dest_zone_id,
-            limit,
-            page,
-        )
-        total_pages = math.ceil(total / limit) if total > 0 else 0
-        pagination = Pagination(
-            page=page,
-            limit=limit,
-            total_items=total,
-            total_pages=total_pages,
-            has_next=page < total_pages,
-            has_previous=page > 1,
-        )
-        filters: dict = {
+        params: dict[str, Any] = {
             "from": from_date.isoformat(),
             "to": to_date.isoformat(),
             "limit": limit,
             "page": page,
         }
         if origin_zone_id is not None:
-            filters["origin_zone_id"] = origin_zone_id
+            params["origin_zone_id"] = origin_zone_id
         if dest_zone_id is not None:
-            filters["dest_zone_id"] = dest_zone_id
-        return Envelope[OdFlowRow](
-            meta=self._meta(run, from_date, to_date, pagination=pagination),
-            filters=filters,
-            data=[OdFlowRow(**row) for row in rows],
+            params["dest_zone_id"] = dest_zone_id
+
+        def compute() -> Envelope[OdFlowRow]:
+            rows, total = self._analytics.find_od_page(
+                run["dataset_version"],
+                run["run_id"],
+                _start_iso(from_date),
+                _end_exclusive_iso(to_date),
+                origin_zone_id,
+                dest_zone_id,
+                limit,
+                page,
+            )
+            total_pages = math.ceil(total / limit) if total > 0 else 0
+            pagination = Pagination(
+                page=page,
+                limit=limit,
+                total_items=total,
+                total_pages=total_pages,
+                has_next=page < total_pages,
+                has_previous=page > 1,
+            )
+            filters: dict = {
+                "from": from_date.isoformat(),
+                "to": to_date.isoformat(),
+                "limit": limit,
+                "page": page,
+            }
+            if origin_zone_id is not None:
+                filters["origin_zone_id"] = origin_zone_id
+            if dest_zone_id is not None:
+                filters["dest_zone_id"] = dest_zone_id
+            return Envelope[OdFlowRow](
+                meta=self._meta(run, from_date, to_date, pagination=pagination),
+                filters=filters,
+                data=[OdFlowRow(**row) for row in rows],
+            )
+
+        return self._cache_or_compute(
+            "od-flows", run, params, Envelope[OdFlowRow], compute
         )

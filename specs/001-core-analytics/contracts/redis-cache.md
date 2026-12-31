@@ -1,6 +1,6 @@
 # Contrat Redis — Cache-aside
 
-**Statut :** **D-10 retenue le 2026-12-29 (Mission 008-A)** — cache-aside Redis, **TTL initial 300 s**, clés avec `dataset_version` + `run_id` actif + endpoint + paramètres normalisés, MongoDB source de vérité, **fallback MongoDB** si Redis indisponible, Redis dérivé/volatil/non critique, **benchmark différé avec l'API et des requêtes réelles**. Redis reste **obligatoire pour la démonstration exigée par le professeur** ; service Docker `nyc-mobility-redis` avec l'image officielle `redis:8.8`, cache volatile sans persistance AOF/RDB (`--save "" --appendonly no`, volume historique `redis_data` conservé non monté ; volatilité approuvée le 2026-12-25 ; déployé/vérifié les 2026-12-23 et 2026-12-25). L'implémentation du cache/fallback et le benchmark restent à faire.
+**Statut :** **D-10 retenue le 2026-12-29 (Mission 008-A), implémentée, testée et mesurée en Mission 012 (2026-12-31)** — cache-aside Redis, **TTL initial 300 s configurable** (`NYC_REDIS_CACHE_TTL_SECONDS`), clés avec `dataset_version` + `run_id` actif + endpoint + paramètres normalisés, MongoDB source de vérité, **fallback MongoDB** si Redis indisponible, Redis dérivé/volatil/non critique, **benchmark réel exécuté avec l'API et des requêtes réelles** (`reports/evidence/mission012-redis-benchmark.json`, rapport `docs/reviews/mission012-redis-cache-report.md`). Redis reste **obligatoire pour la démonstration exigée par le professeur** ; service Docker `nyc-mobility-redis` avec l'image officielle `redis:8.8`, cache volatile sans persistance AOF/RDB (`--save "" --appendonly no`, volume historique `redis_data` conservé non monté ; volatilité approuvée le 2026-12-25 ; déployé/vérifié les 2026-12-23 et 2026-12-25). Implémentation : `src/cache/keys.py`, `src/cache/redis_cache.py`, orchestration `AnalyticsService._cache_or_compute`, endpoints cachés `overview`/`demand`/`performance`/`od-flows` ; `/health`, `/meta/runs`, `/zones` non cachés. Préfixe configurable `NYC_REDIS_KEY_PREFIX` (défaut `nyc-mob`).
 
 ## Pattern de clé
 
@@ -51,12 +51,23 @@ nyc-mob:yellow_2025_v001:run_20261215_001:forecast:from=2025-02-01:model_version
 9. **Obligation de démonstration :** Redis étant exigé par le professeur, le service Docker doit être déployé et les tests hit/miss/TTL/invalidation/fallback exécutés avec des résultats réels. Si le bénéfice mesuré est faible ou nul, le consigner honnêtement sans simuler de gain ; l'omission de Redis n'est pas une option.
 10. **Distinction :** Redis est requis pour la démonstration/le barème, pas pour la disponibilité des données ni pour toutes les requêtes.
 
+## Implémentation et comportement vérifiés (Mission 012)
+
+- **Miss** : `GET` → MongoDB → enveloppe Pydantic → `SET` JSON avec TTL → `meta.cached=false`.
+- **Hit** : désérialisation + validation Pydantic complète → `meta.cached=true` → aucune requête analytique MongoDB. Le payload stocké conserve `meta.cached=false` ; `cached=true` est forcé à la réponse.
+- **Entrée corrompue/invalide** (JSON illisible, métadonnées `dataset_version`/`run_id` divergentes, forme/schéma invalide) : supprimée, comptée `cache_error` + `cache_miss`, recalculée MongoDB et réécrite avec TTL.
+- **Redis indisponible** : statut `fallback`, `cache_error` + `cache_fallback`, pas de tentative d'écriture dans la même requête, réponse MongoDB `meta.cached=false`, aucune exception exposée ; retour de Redis → repeuplement paresseux miss puis hit.
+- **Cache désactivé** (`NYC_REDIS_URL=""` ou URL invalide) : aucun `GET`/`SET`, aucun compteur hit/miss/erreur, `/health` `redis="unavailable"`.
+- **Métriques** : `CacheMetrics` en mémoire par processus (`cache_hit`, `cache_miss`, `cache_error`, `cache_fallback`, moyennes latence Redis lecture/écriture et MongoDB), sans labels à cardinalité élevée ni endpoint d'administration ; logs `cache_hit`/`cache_miss`/`cache_fallback`/`cache_error` avec `endpoint`, `source` (`redis`, `mongodb` calculé ou fallback), `operation`, `error_type` — jamais d'URI, credentials ni payload.
+- **Sécurité** : clés/URL Redis uniquement via variables d'environnement ; Redis loopback ; nettoyage des tests/benchmark par `SCAN`+`DEL` du seul préfixe isolé (jamais `FLUSHDB`/`FLUSHALL`).
+
 ## Tests
 
-- Miss puis hit sur mêmes paramètres.
-- Clés différentes pour paramètres différents ; même clé pour paramètres équivalents normalisés.
-- Expiration TTL.
-- Invalidation/contournement après nouveau `dataset_version` ou nouveau `run_id` actif.
-- TTL 300 s vérifié.
-- Fallback si Redis arrêté ou inaccessible.
-- Benchmark reproductible cache vs MongoDB avec l'API réelle (méthodologie, répétitions, résultats réels).
+- [x] Miss puis hit sur mêmes paramètres (4 endpoints cachés, unitaire + intégration Redis réelle).
+- [x] Clés différentes pour paramètres différents ; même clé pour paramètres équivalents normalisés.
+- [x] Expiration TTL (TTL Redis réel 300 s vérifié ; expiration réelle avec TTL configuré à 2 s).
+- [x] Invalidation/contournement après nouveau `dataset_version` ou nouveau `run_id` actif.
+- [x] TTL 300 s vérifié.
+- [x] Fallback si Redis arrêté ou inaccessible (puis rétablissement miss/hit).
+- [x] Entrée corrompue supprimée/remplacée.
+- [x] Benchmark reproductible cache vs MongoDB avec l'API réelle (`scripts/benchmark_redis_cache.py`, `reports/evidence/mission012-redis-benchmark.json` : 5 catégories × 4 modes, 30 répétitions, p95, SHA-256 métier identique, métriques séparées Redis/MongoDB).

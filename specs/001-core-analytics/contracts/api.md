@@ -1,19 +1,19 @@
 # Contrat API
 
-**Statut :** **aligné sur les décisions D-09/D-10/D-11/D-12/D-15** : API **FastAPI** implémentée en lecture seule en **Mission 011 (2026-12-30)** pour les 7 endpoints hors prévision (`/health`, `meta/runs`, `zones`, `overview`, `demand`, `performance`, `od-flows`) ; `forecast` reste non implémenté (route absente → 404 `NOT_FOUND`). Dashboard **React/TypeScript + Recharts** (Streamlit exclu), cache Redis D-10 (TTL initial 300 s, clé avec `run_id` actif, fallback MongoDB) et prévision D-11 restent à implémenter (missions ultérieures). Variation D-12, validation, pagination et erreurs structurées implémentées/testées ; MVP local sans authentification sur `127.0.0.1` avec CORS limité et aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin. Détails, valeurs `TBD` résolues et exemples : `docs/06-data-schemas-and-api.md` §3 et `src/api/README.md`.
+**Statut :** **aligné sur les décisions D-09/D-10/D-11/D-12/D-15** : API **FastAPI** implémentée en lecture seule en **Mission 011 (2026-12-30)** pour les 7 endpoints hors prévision (`/health`, `meta/runs`, `zones`, `overview`, `demand`, `performance`, `od-flows`), **cache-aside Redis D-10 implémenté et testé en Mission 012 (2026-12-31)** (TTL 300 s, clé avec `run_id` actif, fallback MongoDB, `meta.cached` dynamique, `/health` `redis: "ok"|"unavailable"`) ; `forecast` reste non implémenté (route absente → 404 `NOT_FOUND`). Dashboard **React/TypeScript + Recharts** (Streamlit exclu) et prévision D-11 restent à implémenter (missions ultérieures). Variation D-12, validation, pagination et erreurs structurées implémentées/testées ; MVP local sans authentification sur `127.0.0.1` avec CORS limité et aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin. Détails, valeurs `TBD` résolues et exemples : `docs/06-data-schemas-and-api.md` §3 et `src/api/README.md`.
 
 ## Endpoints
 
 | Méthode | Endpoint | Paramètres | Cache |
 |---|---|---|---|
-| GET | `/health` | — | Non |
+| GET | `/health` | — | Non (`redis: "ok"|"unavailable"`, jamais `not_implemented`) |
 | GET | `/api/v1/meta/runs` | `limit` | Non |
-| GET | `/api/v1/zones` | — | Possible |
-| GET | `/api/v1/analytics/overview` | `from`, `to`, `borough` | Oui |
-| GET | `/api/v1/analytics/demand` | `from`, `to`, `zone_id`, `borough`, `granularity` | Oui |
-| GET | `/api/v1/analytics/performance` | `from`, `to`, `zone_id`, `borough`, `granularity` | Oui |
-| GET | `/api/v1/analytics/od-flows` | `from`, `to`, `origin_zone_id`, `dest_zone_id`, `limit`, `page` | Oui |
-| GET | `/api/v1/analytics/forecast` | `from`, `to`, `zone_id`, `model_version` | Oui |
+| GET | `/api/v1/zones` | — | Non (265 docs, `COLLSCAN` 0 ms ; non caché dans le MVP) |
+| GET | `/api/v1/analytics/overview` | `from`, `to`, `borough` | Oui (cache-aside Redis, fallback MongoDB) |
+| GET | `/api/v1/analytics/demand` | `from`, `to`, `zone_id`, `borough`, `granularity` | Oui (cache-aside Redis, fallback MongoDB) |
+| GET | `/api/v1/analytics/performance` | `from`, `to`, `zone_id`, `borough`, `granularity` | Oui (cache-aside Redis, fallback MongoDB) |
+| GET | `/api/v1/analytics/od-flows` | `from`, `to`, `origin_zone_id`, `dest_zone_id`, `limit`, `page` | Oui (cache-aside Redis, fallback MongoDB) |
+| GET | `/api/v1/analytics/forecast` | `from`, `to`, `zone_id`, `model_version` | Non implémenté (404) |
 
 ## Enveloppe de réponse
 
@@ -42,7 +42,7 @@
 - `granularity` : liste blanche (`hour`, `day`), défaut `hour` ; sinon 400. `day` agrège les heures par date locale avec sommes/counts.
 - `limit` (bornes résolues en Mission 011) : `/api/v1/meta/runs` **1..100** (défaut 20) ; `/api/v1/analytics/od-flows` **1..500** (défaut 100) ; `page` **1..100** (défaut 1) ; sinon 400. Tri déterministe OD `(period_start, pickup_location_id, dropoff_location_id)` ; `meta.pagination` exposé.
 - `borough` : valeur normalisée issue du référentiel (minuscules, insensible à la casse/espaces) ; sinon 400 ; résolue en `location_id` via `zones`.
-- Erreurs : JSON `{ "error": { "code": "...", "message": "...", "details": {} } }` avec HTTP 400 `INVALID_PARAMETER` (validation), 404 `ZONE_NOT_FOUND`/`NO_ACTIVE_RUN`/`NOT_FOUND` (ressource, run ou route inexistante, dont `forecast`), 405 `METHOD_NOT_ALLOWED` (écriture HTTP), 503 `MONGODB_UNAVAILABLE` (backend MongoDB indisponible), 500 générique sans trace/credentials. Une indisponibilité de Redis seule déclenche le fallback MongoDB ou une réponse `cached=false` sans 503 (périmètre cache ultérieur ; en Mission 011 `cached=false` toujours et Redis non utilisé).
+- Erreurs : JSON `{ "error": { "code": "...", "message": "...", "details": {} } }` avec HTTP 400 `INVALID_PARAMETER` (validation), 404 `ZONE_NOT_FOUND`/`NO_ACTIVE_RUN`/`NOT_FOUND` (ressource, run ou route inexistante, dont `forecast`), 405 `METHOD_NOT_ALLOWED` (écriture HTTP), 503 `MONGODB_UNAVAILABLE` (backend MongoDB indisponible), 500 générique sans trace/credentials. Une indisponibilité de Redis seule déclenche le fallback MongoDB avec `cached=false` sans 503 (**implémenté et testé en Mission 012** ; aucune erreur Redis exposée ; Redis désactivé via `NYC_REDIS_URL=""` → `cached=false`, `/health` `redis="unavailable"`).
 
 ## Règles
 

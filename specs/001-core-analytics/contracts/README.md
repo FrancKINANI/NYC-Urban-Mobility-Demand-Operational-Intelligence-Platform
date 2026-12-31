@@ -1,13 +1,13 @@
 # Contracts — Core NYC Mobility Analytics
 
-Contrats **alignés sur les décisions D-01 à D-16 closes définitivement (Mission 010, 2026-12-30)** : D-03/D-13 Java MapReduce natif Parquet, D-07 grains et `median_duration_min=null`, D-08 six collections/index/`explain`, D-09 FastAPI + React/TypeScript/Recharts, D-10 cache-aside TTL 300 s/clé `run_id` actif/fallback, D-15 sécurité locale. **Implémenté/exécuté en Mission 009** : contrats de sortie Job A/Job B et publication MongoDB (1 430 167 demand/performance, 4 349 888 od_flows, 265 zones, 8 `explain` IXSCAN). **Restent à implémenter** : API FastAPI, cache Redis applicatif, prévision, dashboard ; les valeurs encore non mesurées côté API (bornes de pagination) restent explicitement `TBD` et ne sont pas inventées. Aucune condition académique externe.
+Contrats **alignés sur les décisions D-01 à D-16 closes définitivement (Mission 010, 2026-12-30)** : D-03/D-13 Java MapReduce natif Parquet, D-07 grains et `median_duration_min=null`, D-08 six collections/index/`explain`, D-09 FastAPI + React/TypeScript/Recharts, D-10 cache-aside TTL 300 s/clé `run_id` actif/fallback, D-15 sécurité locale. **Implémenté/exécuté en Mission 009** : contrats de sortie Job A/Job B et publication MongoDB (1 430 167 demand/performance, 4 349 888 od_flows, 265 zones, 8 `explain` IXSCAN). **Implémenté/testé en Mission 011** : API FastAPI lecture seule (`api.md`), `explain` revalidé sur 9 requêtes API réelles ; **Mission 012** : cache-aside Redis D-10 (`redis-cache.md`) avec fallback MongoDB et benchmark réel. **Restent à implémenter** : prévision et dashboard. Les bornes de pagination/plage API sont résolues (`docs/06` §3.3, `src/api/README.md`). Aucune condition académique externe.
 
 | Fichier | Objet |
 |---|---|
 | `mapper-reducer-contracts.md` | Entrées/sorties des transformations logiques (Demande, Performance, OD) et de la réduction, lecture directe Parquet (D-13), invariants ; ne fixe aucun nombre de mappers/jobs/reducers |
-| `mongodb-collections.md` | Six collections (D-08), champs obligatoires, clés logiques, index créés et validés par `explain("executionStats")` (8 `IXSCAN` Mission 009 ; revalidation API à faire) |
-| `redis-cache.md` | Pattern de clé avec `run_id` actif, valeur, TTL initial 300 s, invalidation, fallback, métriques (D-10) |
-| `api.md` | Endpoints, validation, enveloppe de réponse, variation D-12, erreurs, sécurité locale D-15 |
+| `mongodb-collections.md` | Six collections (D-08), champs obligatoires, clés logiques, index créés et validés par `explain("executionStats")` (8 `IXSCAN` Mission 009 ; 9 requêtes API revalidées Mission 011 ; collection prévision différée) |
+| `redis-cache.md` | Pattern de clé avec `run_id` actif, valeur, TTL initial 300 s, invalidation, fallback, métriques (D-10) — implémenté, testé et benchmarké Mission 012 |
+| `api.md` | Endpoints, validation, enveloppe de réponse, variation D-12, erreurs, sécurité locale D-15 — API implémentée Mission 011, cache Redis Mission 012 |
 
 Les schémas détaillés et exemples JSON sont dans `docs/06-data-schemas-and-api.md`. En cas de divergence, corriger les deux documents dans le même changement.
 

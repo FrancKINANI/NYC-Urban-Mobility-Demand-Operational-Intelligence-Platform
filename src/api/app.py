@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.api.routes import router
+from src.cache import RedisCache
 from src.core.config import Settings
 from src.core.db import MongoConnection
 from src.core.errors import AppError, error_payload
@@ -28,6 +29,8 @@ async def lifespan(app: FastAPI):
     settings: Settings = app.state.settings
     mongo = MongoConnection(settings)
     app.state.mongo = mongo
+    cache = RedisCache(settings)
+    app.state.cache = cache
     database = mongo.database
     runs_repository = RunsRepository(database)
     zones_repository = ZonesRepository(database)
@@ -35,11 +38,16 @@ async def lifespan(app: FastAPI):
         runs_repository, zones_repository, settings
     )
     app.state.analytics_service = AnalyticsService(
-        AnalyticsRepository(database), runs_repository, zones_repository, settings
+        AnalyticsRepository(database),
+        runs_repository,
+        zones_repository,
+        settings,
+        cache=cache,
     )
     try:
         yield
     finally:
+        cache.close()
         mongo.close()
 
 
@@ -63,8 +71,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="NYC Urban Mobility Intelligence API",
         version="0.1.0",
         description=(
-            "API analytique en lecture seule — Mission 011. "
-            "Redis et prévision ne sont pas implémentés dans ce périmètre."
+            "API analytique en lecture seule — cache-aside Redis (D-10), "
+            "fallback MongoDB, prévision non implémentée."
         ),
         lifespan=lifespan,
     )

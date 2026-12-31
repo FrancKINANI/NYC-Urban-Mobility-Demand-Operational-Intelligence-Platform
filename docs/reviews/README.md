@@ -22,6 +22,7 @@ Chaque rapport est un **livrable daté** : il décrit l'état vérifié à la da
 | 010 | 2026-12-30 | [`mission010-global-audit-report.md`](mission010-global-audit-report.md) | Audit global A–G consolidé (état final unique) : clôture technique D-03/D-13/T008, corrections code/docs, 87 tests Python, 37 tests JUnit, 5 tests d'intégration HDFS, scans CVE, diagrammes 6/6, PDF v1.8 ; annexe historique séparée ; CI `success` sur `539687a` / run `52776410451` |
 | 010-C | 2026-12-30 | [`mission010c-final-closure-report.md`](mission010c-final-closure-report.md) | Clôture documentaire finale (A–I) : anomalies NULL/zéro corrigées, statuts CI exacts (HDFS opt-in et CVE hors CI), risque runtime Hadoop `snappy-java 1.1.10.4` tracé, décision Taxi Zone Lookup versionné, vérifications finales, verdict Mission 011 |
 | 011 | 2026-12-30 | [`mission011-api-foundation-report.md`](mission011-api-foundation-report.md) | API FastAPI lecture seule (7 endpoints GET, erreurs structurées, D-12, pagination bornée, sans Redis/écriture), 21 tests unitaires API + 11 tests d'intégration MongoDB/API isolés, `explain("executionStats")` sur 9 requêtes API réelles, verdict Mission 012 |
+| 012 | 2026-12-31 | [`mission012-redis-cache-report.md`](mission012-redis-cache-report.md) | Cache-aside Redis D-10 (TTL 300 s, clés normalisées `dataset_version`+`run_id`, fallback MongoDB, entrée corrompue récupérée, métriques/logs, `/health` `redis: ok|unavailable`), 21 tests unitaires + 6 tests d'intégration Redis réel isolés, benchmark réel 5 catégories × 4 modes (`mission012-redis-benchmark.json`), verdict Mission 013 (dashboard) |
 | Correctif runtime | 2026-12-30 | [`runtime-snappy-java-remediation-2026-12-30.md`](runtime-snappy-java-remediation-2026-12-30.md) | Remplacement de `snappy-java 1.1.10.4` par `1.1.10.9` dans les images Hadoop dev/Lab B (jar + WAR YARN), reconstruction, scan Trivy images (0 vuln `snappy-java`), non-régression Snappy/Parquet/Lab B, vulnérabilités résiduelles de l'image de base tracées |
 | Doc (historique) | 2026-12-15 | [`documentation-finalization-2026-12-15.md`](documentation-finalization-2026-12-15.md) | Revue et finalisation documentaire initiale |
 | Doc (historique) | 2026-12-15 | [`documentation-consistency-pass-2026-12-15.md`](documentation-consistency-pass-2026-12-15.md) | Passe de cohérence ciblée |
@@ -30,5 +31,5 @@ Chaque rapport est un **livrable daté** : il décrit l'état vérifié à la da
 ## Preuves associées
 
 - Profilages : `reports/data-profile-2026-12-22.md` (référence 2025), `reports/data-profile-2026-12-20.md` (étendu différé), `reports/evidence/data_profile_*.json`.
-- Missions : `reports/evidence/mission001_*` à `mission011_*` (voir [`../../reports/README.md`](../../reports/README.md)).
+- Missions : `reports/evidence/mission001_*` à `mission012_*` (voir [`../../reports/README.md`](../../reports/README.md)).
 - Index académique des sources : [`../README.md`](../README.md) section 2.

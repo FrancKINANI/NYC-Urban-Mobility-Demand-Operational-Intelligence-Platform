@@ -14,6 +14,7 @@ import os
 import uuid
 
 import pytest
+import redis
 from fastapi.testclient import TestClient
 from pymongo import MongoClient
 
@@ -22,6 +23,7 @@ from src.core.config import Settings
 
 DATASET_VERSION = "yellow_test_v001"
 MONGO_URI = os.environ.get("NYC_MONGO_TEST_URI", "mongodb://127.0.0.1:27017")
+REDIS_URI = os.environ.get("NYC_REDIS_URL", "redis://127.0.0.1:6379/0")
 
 pytestmark = [
     pytest.mark.integration,
@@ -157,12 +159,33 @@ def seeded_db():
 
 @pytest.fixture(scope="module")
 def settings(seeded_db):
-    return Settings(
+    prefix = f"nyc-mob-it-{uuid.uuid4().hex[:10]}"
+    resolved = Settings(
         mongo_uri=MONGO_URI,
         mongodb_db=seeded_db,
         dataset_version=DATASET_VERSION,
         mongo_timeout_ms=3000,
+        redis_url=REDIS_URI,
+        redis_key_prefix=prefix,
+        redis_timeout_ms=300,
     )
+    try:
+        yield resolved
+    finally:
+        # Nettoyage strictement limité aux clés de ce préfixe de test (jamais FLUSHDB).
+        try:
+            client = redis.Redis.from_url(
+                REDIS_URI,
+                decode_responses=True,
+                socket_connect_timeout=0.3,
+                socket_timeout=0.3,
+            )
+            keys = list(client.scan_iter(match=f"{prefix}:*"))
+            if keys:
+                client.delete(*keys)
+            client.close()
+        except redis.RedisError:
+            pass
 
 
 @pytest.fixture(scope="module")
@@ -187,12 +210,13 @@ def _stages(plan_node: dict) -> set[str]:
     return stages
 
 
-def test_health_connection_and_redis_not_implemented(api_client) -> None:
+def test_health_connection_and_redis_status(api_client) -> None:
     response = api_client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "ok", "mongodb": "ok", "redis": "not_implemented"
-    }
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["mongodb"] == "ok"
+    assert body["redis"] in {"ok", "unavailable"}
 
 
 def test_meta_runs_projection_excludes_internal_stage_metrics(api_client) -> None:

@@ -27,7 +27,8 @@ router = APIRouter()
 @router.get("/health", response_model=HealthResponse)
 def health(request: Request) -> HealthResponse:
     execute_mongo(request.app.state.mongo.ping)
-    return HealthResponse(status="ok", mongodb="ok", redis="not_implemented")
+    redis_status = "ok" if request.app.state.cache.ping() else "unavailable"
+    return HealthResponse(status="ok", mongodb="ok", redis=redis_status)
 
 
 @router.get("/api/v1/meta/runs", response_model=Envelope[RunInfo])
