@@ -71,6 +71,25 @@ describe("api client", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("construit l'URL forecast avec zone et modèle optionnels", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ meta: {}, filters: {}, data: [] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.forecast({
+      from: "2025-11-01",
+      to: "2025-11-01",
+      zone_id: 161,
+      model_version: "seasonal_blend_v1",
+    });
+
+    const [url] = fetchMock.mock.calls[0] as [string];
+    expect(url).toBe(
+      "http://127.0.0.1:8000/api/v1/analytics/forecast?from=2025-11-01&model_version=seasonal_blend_v1&to=2025-11-01&zone_id=161",
+    );
+  });
+
   it("mappe les erreurs HTTP structurées de l'API", async () => {
     vi.stubGlobal(
       "fetch",
@@ -166,6 +185,9 @@ describe("describeApiError", () => {
     expect(describeApiError(new ApiError(404, "NO_ACTIVE_RUN", "raw"))).toContain(
       "run",
     );
+    expect(
+      describeApiError(new ApiError(404, "FORECAST_NOT_FOUND", "raw")),
+    ).toContain("Aucune prévision publiée");
     expect(describeApiError(new ApiError(400, "INVALID_PARAMETER", "Paramètre invalide"))).toBe(
       "Paramètre invalide",
     );

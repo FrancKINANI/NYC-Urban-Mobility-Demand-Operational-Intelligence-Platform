@@ -9,6 +9,7 @@ from src.schemas.api import (
     DemandDailyRow,
     DemandHourlyRow,
     Envelope,
+    ForecastRow,
     HealthResponse,
     OdFlowRow,
     OverviewData,
@@ -115,4 +116,20 @@ def analytics_od_flows(
         dest_zone_id=dest_zone_id,
         limit=limit,
         page=page,
+    )
+
+
+@router.get("/api/v1/analytics/forecast", response_model=Envelope[ForecastRow])
+def analytics_forecast(
+    from_: str = Query(..., alias="from"),
+    to: str = Query(...),
+    zone_id: int | None = Query(None),
+    model_version: str | None = Query(None),
+    service: AnalyticsService = Depends(get_analytics_service),
+) -> Envelope[ForecastRow]:
+    return service.forecast(
+        from_raw=from_,
+        to_raw=to,
+        zone_id=zone_id,
+        model_version=model_version,
     )

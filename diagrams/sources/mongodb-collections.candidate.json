@@ -3,8 +3,8 @@
   "diagram_type": "erd",
   "meta": {
     "title": "NYC Urban Mobility — modèle MongoDB (périmètre 2025)",
-    "subtitle": "Collections analytiques, référentiel et métadonnées de run — publiées Mission 009 ; forecast_hourly_zone différée",
-    "output": ".archify/refresh-20261230/mongodb-collections.html",
+    "subtitle": "Collections analytiques, référentiel et métadonnées de run — publiées Missions 009 et 014 ; 6 collections dont forecast_hourly_zone (6 288 docs)",
+    "output": ".archify/refresh-20261231/mongodb-collections.html",
     "quality_profile": "standard",
     "locale": "fr",
     "translations": {
@@ -604,8 +604,8 @@
       "id": "zones",
       "label": "zones",
       "tag": "Référentiel & runs",
-      "row": 1,
-      "col": 0,
+      "row": 0,
+      "col": 1,
       "attributes": [
         {
           "name": "_id",
@@ -635,8 +635,8 @@
       "id": "demand_hourly_zone",
       "label": "demand_hourly_zone",
       "tag": "Agrégats analytiques",
-      "row": 0,
-      "col": 1,
+      "row": 1,
+      "col": 0,
       "attributes": [
         {
           "name": "_id",
@@ -681,8 +681,8 @@
       "id": "performance_hourly_zone",
       "label": "performance_hourly_zone",
       "tag": "Agrégats analytiques",
-      "row": 0,
-      "col": 2,
+      "row": 1,
+      "col": 1,
       "attributes": [
         {
           "name": "_id",
@@ -764,7 +764,7 @@
       "label": "od_flows",
       "tag": "Agrégats analytiques",
       "row": 1,
-      "col": 1,
+      "col": 2,
       "attributes": [
         {
           "name": "_id",
@@ -810,8 +810,8 @@
     {
       "id": "forecast_hourly_zone",
       "label": "forecast_hourly_zone",
-      "tag": "Agrégats analytiques",
-      "row": 1,
+      "tag": "Prévisions (publiées M014)",
+      "row": 0,
       "col": 2,
       "attributes": [
         {
@@ -850,6 +850,38 @@
         {
           "name": "predicted_pickups",
           "type": "double"
+        },
+        {
+          "name": "model_type",
+          "type": "string"
+        },
+        {
+          "name": "forecast_origin",
+          "type": "datetime"
+        },
+        {
+          "name": "forecast_timestamp",
+          "type": "datetime"
+        },
+        {
+          "name": "horizon_hour",
+          "type": "int"
+        },
+        {
+          "name": "generated_at",
+          "type": "datetime"
+        },
+        {
+          "name": "training_start",
+          "type": "datetime"
+        },
+        {
+          "name": "training_end",
+          "type": "datetime"
+        },
+        {
+          "name": "model_params",
+          "type": "object"
         }
       ]
     }
@@ -935,7 +967,7 @@
       "items": [
         "MongoDB n'impose pas les références : run_id et les LocationID sont des liens logiques contrôlés par le pipeline et l'API.",
         "Chaque agrégat porte run_id et dataset_version pour l'idempotence et la traçabilité.",
-        "Index ciblés créés par publish_mongodb.py (D-08), 8 explain(executionStats) en IXSCAN (Mission 009) ; revalidation sur requêtes API réelles à faire."
+        "Index ciblés créés par publish_mongodb.py (D-08), 8 explain(executionStats) en IXSCAN (Mission 009) ; revalidés sur 9 requêtes API réelles (Mission 011) et 3 requêtes forecast (Mission 014)."
       ]
     },
     {
@@ -953,7 +985,7 @@
       "items": [
         "demand_hourly_zone et performance_hourly_zone partagent le grain (hour_start, pickup_location_id).",
         "od_flows est au grain journalier (period_grain = day, D-07) : 4 349 888 clés publiées en Mission 009.",
-        "forecast_hourly_zone est identifiée par (model_version, target_hour, pickup_location_id) ; prévision D-11 non implémentée."
+        "forecast_hourly_zone est identifiée par (dataset_version, model_version, target_hour, pickup_location_id) ; 6 288 documents publiés en Mission 014 (262 zones × 24 h, rétrospective 2025), 3 index, politique insert/noop/refus explicite."
       ]
     }
   ]

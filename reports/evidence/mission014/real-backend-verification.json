@@ -1,0 +1,218 @@
+{
+  "generated_at": "2026-12-31T13:07:34.976Z",
+  "frontend_url": "http://127.0.0.1:5173",
+  "api_url": "http://127.0.0.1:8000",
+  "chromium": "/home/julius/.cache/ms-playwright/chromium_headless_shell-1194/chrome-linux/headless_shell",
+  "api_checks": {
+    "health": {
+      "status": "ok",
+      "mongodb": "ok",
+      "redis": "ok"
+    },
+    "latestRun": {
+      "run_id": "run_20261229T1842Z_m009_c",
+      "dataset_version": "yellow_2025_v001",
+      "started_at": "2026-12-29T18:38:55.316485+00:00",
+      "completed_at": "2026-12-29T19:21:08.467248+00:00",
+      "status": "SUCCEEDED",
+      "code_version": "git:e6671305b06b9bae74b05e81589763fbf271583b",
+      "config_hash": "22c95be3ababa7bc8cc9699ece1851d3c071e90f37c2c02ff4c4ae42ad7fd90e",
+      "input_files": 12,
+      "raw_rows": 48722602,
+      "valid_rows": 48720153,
+      "flagged_rows": 13710295,
+      "rejected_rows": 2449,
+      "notes": "Publication validée (comptages vérifiés par collection et par version) ; upserts idempotents sur _id logique."
+    },
+    "overview": {
+      "first_cached": false,
+      "second_cached": true,
+      "pickups_total": 624443,
+      "comparison": {
+        "reference_period": {
+          "from": "2024-12-25",
+          "to": "2024-12-31"
+        },
+        "current_pickups": 624443,
+        "previous_pickups": 0,
+        "variation_pct": null,
+        "variation_pct_masked": false,
+        "mask_reason": "REFERENCE_ZERO"
+      }
+    },
+    "forecast": {
+      "rows": 24,
+      "horizons": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "first_target_hour": "2025-11-01T00:00:00",
+      "last_target_hour": "2025-11-01T23:00:00",
+      "model_version": "seasonal_blend_v1",
+      "model_type": "seasonal_profile_blend",
+      "forecast_origin": "2025-10-31T23:00:00",
+      "dataset_version": "yellow_2025_v001",
+      "run_id": "run_20261229T1842Z_m009_c",
+      "warnings": [
+        "Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.",
+        "Les volumes représentent les courses enregistrées (demande observée), pas la demande non satisfaite."
+      ],
+      "first_cached": false,
+      "second_cached": true,
+      "unknown_model_status": 404,
+      "unknown_model_code": "FORECAST_NOT_FOUND"
+    }
+  },
+  "results": [
+    {
+      "check": "api-health-ok",
+      "passed": true,
+      "detail": "{\"status\":\"ok\",\"mongodb\":\"ok\",\"redis\":\"ok\"}"
+    },
+    {
+      "check": "api-redis-cache-hit-on-second-call",
+      "passed": true,
+      "detail": "first=false second=true"
+    },
+    {
+      "check": "api-forecast-available-24h",
+      "passed": true,
+      "detail": "rows=24 model=seasonal_blend_v1 origin=2025-10-31T23:00:00"
+    },
+    {
+      "check": "api-forecast-mandatory-warning",
+      "passed": true,
+      "detail": "[\"Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.\",\"Les volumes représentent les courses enregistrées (demande observée), pas la demande non satisfaite.\"]"
+    },
+    {
+      "check": "api-forecast-redis-cache-hit-on-second-call",
+      "passed": true,
+      "detail": "first=false second=true"
+    },
+    {
+      "check": "api-forecast-unknown-model-404",
+      "passed": true,
+      "detail": "status=404 code=FORECAST_NOT_FOUND"
+    },
+    {
+      "check": "overview-renders-kpis-and-run",
+      "passed": true,
+      "detail": "KPI, avertissement demande observée et indicateur cache présents"
+    },
+    {
+      "check": "overview-median-unavailable",
+      "passed": true,
+      "detail": "Médiane de durée affichée comme indisponible"
+    },
+    {
+      "check": "no-horizontal-overflow:overview-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "demand-renders-series-and-boroughs",
+      "passed": true,
+      "detail": "Série, top zones et répartition borough affichés"
+    },
+    {
+      "check": "demand-zone-filter-and-hourly-heatmap",
+      "passed": true,
+      "detail": "cellules heatmap=168"
+    },
+    {
+      "check": "no-horizontal-overflow:demand-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "performance-renders-metrics-and-comparison",
+      "passed": true,
+      "detail": "KPI durée/distance/vitesse et comparaison de périodes présents"
+    },
+    {
+      "check": "no-horizontal-overflow:performance-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "od-flows-pagination-real",
+      "passed": true,
+      "detail": "page1=1 / 520 (100 lignes), page2=2 / 520 (100 lignes)"
+    },
+    {
+      "check": "no-horizontal-overflow:od-flows-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "forecast-view-renders-24h-series-and-provenance",
+      "passed": true,
+      "detail": "lignes tableau=24 zone=161 modèle=seasonal_blend_v1"
+    },
+    {
+      "check": "forecast-view-mandatory-warning-2025-2026",
+      "passed": true,
+      "detail": "Mention obligatoire 2025 ≠ 2026 affichée dans la vue Forecast"
+    },
+    {
+      "check": "no-horizontal-overflow:forecast-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-horizontal-overflow:overview-tablet",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-horizontal-overflow:overview-mobile",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-horizontal-overflow:od-flows-mobile",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-horizontal-overflow:forecast-mobile",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-console-errors",
+      "passed": true,
+      "detail": "aucune"
+    },
+    {
+      "check": "no-page-errors",
+      "passed": true,
+      "detail": "aucune"
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "passed": true
+}

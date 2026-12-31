@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError, api } from "../services/api";
 import type {
   DemandParams,
+  ForecastParams,
   OdFlowParams,
   OverviewParams,
   PerformanceParams,
@@ -82,6 +83,16 @@ export function useOdFlows(params: OdFlowParams, enabled = true) {
   return useQuery({
     queryKey: ["od-flows", params],
     queryFn: ({ signal }) => api.odFlows(params, signal),
+    staleTime: 60_000,
+    enabled,
+    ...SHARED_QUERY_OPTIONS,
+  });
+}
+
+export function useForecast(params: ForecastParams, enabled = true) {
+  return useQuery({
+    queryKey: ["forecast", params],
+    queryFn: ({ signal }) => api.forecast(params, signal),
     staleTime: 60_000,
     enabled,
     ...SHARED_QUERY_OPTIONS,

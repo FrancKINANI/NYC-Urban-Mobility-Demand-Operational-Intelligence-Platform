@@ -1,0 +1,154 @@
+{
+  "collection": "forecast_hourly_zone",
+  "collections_present": [
+    "demand_hourly_zone",
+    "forecast_hourly_zone",
+    "od_flows",
+    "performance_hourly_zone",
+    "pipeline_runs",
+    "zones"
+  ],
+  "documents": 6288,
+  "indexes": [
+    {
+      "name": "_id_",
+      "key": [
+        [
+          "_id",
+          1
+        ]
+      ],
+      "unique": false
+    },
+    {
+      "name": "forecast_latest_model",
+      "key": [
+        [
+          "dataset_version",
+          1
+        ],
+        [
+          "run_id",
+          1
+        ],
+        [
+          "forecast_timestamp",
+          -1
+        ],
+        [
+          "model_version",
+          -1
+        ]
+      ],
+      "unique": false
+    },
+    {
+      "name": "forecast_query_by_run_target",
+      "key": [
+        [
+          "dataset_version",
+          1
+        ],
+        [
+          "run_id",
+          1
+        ],
+        [
+          "model_version",
+          1
+        ],
+        [
+          "target_hour",
+          1
+        ],
+        [
+          "pickup_location_id",
+          1
+        ]
+      ],
+      "unique": false
+    },
+    {
+      "name": "forecast_unique_logical_key",
+      "key": [
+        [
+          "dataset_version",
+          1
+        ],
+        [
+          "model_version",
+          1
+        ],
+        [
+          "pickup_location_id",
+          1
+        ],
+        [
+          "target_hour",
+          1
+        ]
+      ],
+      "unique": true
+    }
+  ],
+  "model_versions": [
+    "seasonal_blend_v1"
+  ],
+  "forecast_origins": [
+    "2025-10-31T23:00:00"
+  ],
+  "target_hours_count": 24,
+  "target_hours_min": "2025-11-01T00:00:00",
+  "target_hours_max": "2025-11-01T23:00:00",
+  "zones_count": 262,
+  "horizons": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "documents_missing_required_fields": 0,
+  "documents_negative_predicted": 0,
+  "sample_document": {
+    "dataset_version": "yellow_2025_v001",
+    "run_id": "run_20261229T1842Z_m009_c",
+    "model_version": "seasonal_blend_v1",
+    "model_type": "seasonal_profile_blend",
+    "forecast_origin": "2025-10-31T23:00:00",
+    "forecast_timestamp": "2026-12-31T13:01:35Z",
+    "horizon_hour": 1,
+    "target_hour": "2025-11-01T00:00:00",
+    "timezone": "America/New_York",
+    "pickup_location_id": 161,
+    "predicted_pickups": 118.429,
+    "generated_at": "2026-12-31T13:01:35Z",
+    "training_start": "2025-01-01T00:00:00",
+    "training_end": "2025-08-31T23:00:00",
+    "model_params": {
+      "alpha_zone_hour": 1.0,
+      "alpha_zone_hour_dow": 1.0,
+      "weekly_lag_weight": 0.3,
+      "lag_hours": 168
+    }
+  }
+}

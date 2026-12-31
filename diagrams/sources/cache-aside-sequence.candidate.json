@@ -4,7 +4,7 @@
   "meta": {
     "title": "Consultation analytique — cache-aside Redis",
     "subtitle": "Premier appel en miss, second appel servi par Redis dans le TTL",
-    "output": ".archify/refresh-20261230/cache-aside-sequence.html",
+    "output": ".archify/refresh-20261231/cache-aside-sequence.html",
     "quality_profile": "showcase",
     "locale": "fr",
     "translations": {
@@ -528,13 +528,13 @@
       "id": "dashboard",
       "type": "frontend",
       "label": "Dashboard",
-      "sublabel": "requête filtrée"
+      "sublabel": "5 vues · requête filtrée"
     },
     {
       "id": "api",
       "type": "backend",
       "label": "API FastAPI (D-09)",
-      "sublabel": "validation + agrégation · à implémenter"
+      "sublabel": "validation + agrégation · implémenté M011–M014"
     },
     {
       "id": "redis",
@@ -706,7 +706,7 @@
       "items": [
         "Les clés sont versionnées par dataset_version, run_id actif, endpoint et paramètres normalisés (D-10).",
         "Un hit retourne la réponse avec meta.cached=true ; un miss lit MongoDB puis remplit le cache.",
-        "Redis est obligatoire en démonstration (via Docker), jamais la source de vérité ; TTL initial 300 s configurable (D-10), benchmark différé avec l'API réelle."
+        "Redis est obligatoire en démonstration (via Docker), jamais la source de vérité ; TTL 300 s configurable (D-10) implémenté, testé et benchmarké avec l'API réelle (Mission 012)."
       ]
     },
     {
@@ -715,7 +715,7 @@
       "items": [
         "Si Redis est indisponible, l'API lit MongoDB et répond cached=false sans erreur 5xx.",
         "Un nouveau dataset_version produit de nouvelles clés ; les anciennes expirent ou sont supprimées.",
-        "Les métriques hit/miss et latences cache vs MongoDB sont mesurées sur un workload répétable."
+        "Les métriques hit/miss et latences cache vs MongoDB sont mesurées sur un workload répétable (benchmark réel Mission 012, 5 catégories × 4 modes)."
       ]
     },
     {
@@ -724,7 +724,7 @@
       "items": [
         "Toute réponse analytique inclut l'avertissement : courses enregistrées (demande observée), pas demande non satisfaite.",
         "Le dashboard n'accède jamais directement à MongoDB ni à Redis.",
-        "API FastAPI (D-09) et dashboard React/TypeScript/Recharts décidés ; cache applicatif, fallback et benchmark restent à implémenter (Mission 011)."
+        "API FastAPI (D-09) et dashboard React/TypeScript/Recharts (5 vues) implémentés et testés (Missions 011–014) ; l'endpoint forecast résout la dernière model_version publiée et met en cache cette version résolue."
       ]
     }
   ]

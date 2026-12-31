@@ -12,14 +12,17 @@ from src.core.config import Settings
 from src.core.errors import AppError
 from src.ingestion.contracts import TIMEZONE
 from src.repositories.analytics_repository import AnalyticsRepository
+from src.repositories.forecast_repository import ForecastRepository
 from src.repositories.runs_repository import RunsRepository
 from src.repositories.zones_repository import ZonesRepository
 from src.schemas.api import (
+    FORECAST_HISTORICAL_WARNING,
     OBSERVED_DEMAND_WARNING,
     DataPeriod,
     DemandDailyRow,
     DemandHourlyRow,
     Envelope,
+    ForecastRow,
     Meta,
     OdFlowRow,
     OverviewData,
@@ -37,6 +40,7 @@ from src.services.validation import (
     previous_period,
     validate_granularity,
     validate_limit,
+    validate_model_version,
     validate_page,
     validate_period,
     validate_zone_id,
@@ -67,12 +71,14 @@ class AnalyticsService:
         zones_repository: ZonesRepository,
         settings: Settings,
         cache: RedisCache | None = None,
+        forecast_repository: ForecastRepository | None = None,
     ) -> None:
         self._analytics = analytics_repository
         self._runs = runs_repository
         self._zones = zones_repository
         self._settings = settings
         self._cache = cache
+        self._forecast = forecast_repository
 
     def _active_run(self) -> dict:
         started = time.perf_counter()
@@ -153,6 +159,7 @@ class AnalyticsService:
         from_date: date,
         to_date: date,
         pagination: Pagination | None = None,
+        warnings: list[str] | None = None,
     ) -> Meta:
         return Meta(
             dataset_version=run["dataset_version"],
@@ -163,7 +170,7 @@ class AnalyticsService:
             data_period=DataPeriod(
                 from_=from_date.isoformat(), to=to_date.isoformat()
             ),
-            warnings=[OBSERVED_DEMAND_WARNING],
+            warnings=warnings if warnings is not None else [OBSERVED_DEMAND_WARNING],
             pagination=pagination,
         )
 
@@ -557,4 +564,110 @@ class AnalyticsService:
 
         return self._cache_or_compute(
             "od-flows", run, params, Envelope[OdFlowRow], compute
+        )
+
+    def forecast(
+        self,
+        from_raw: str,
+        to_raw: str,
+        zone_id: int | None = None,
+        model_version: str | None = None,
+    ) -> Envelope[ForecastRow]:
+        from_date, to_date = validate_period(from_raw, to_raw)
+        if model_version is not None:
+            model_version = validate_model_version(model_version)
+        zone_ids, _ = self._resolve_zone_filter(zone_id, None)
+        if self._forecast is None:
+            raise AppError(
+                503,
+                "FORECAST_UNAVAILABLE",
+                "Dépôt de prévisions non configuré.",
+                {},
+            )
+        run = self._active_run()
+        dataset_version = run["dataset_version"]
+        run_id = run["run_id"]
+        if model_version is None:
+            started = time.perf_counter()
+            try:
+                model_version = self._forecast.find_latest_model_version(
+                    dataset_version, run_id
+                )
+            finally:
+                if self._cache is not None:
+                    self._cache.metrics.record_mongo(
+                        (time.perf_counter() - started) * 1000.0
+                    )
+            if model_version is None:
+                raise AppError(
+                    404,
+                    "FORECAST_NOT_FOUND",
+                    "Aucune prévision publiée pour ce dataset et ce run.",
+                    {
+                        "dataset_version": dataset_version,
+                        "run_id": run_id,
+                        "reason": "NO_PUBLISHED_FORECAST",
+                    },
+                )
+        else:
+            started = time.perf_counter()
+            try:
+                exists = self._forecast.model_version_exists(
+                    dataset_version, run_id, model_version
+                )
+            finally:
+                if self._cache is not None:
+                    self._cache.metrics.record_mongo(
+                        (time.perf_counter() - started) * 1000.0
+                    )
+            if not exists:
+                raise AppError(
+                    404,
+                    "FORECAST_NOT_FOUND",
+                    "Version de modèle de prévision introuvable pour ce run.",
+                    {
+                        "dataset_version": dataset_version,
+                        "run_id": run_id,
+                        "model_version": model_version,
+                        "field": "model_version",
+                    },
+                )
+        resolved_model_version = model_version
+        params: dict[str, Any] = {
+            "from": from_date.isoformat(),
+            "to": to_date.isoformat(),
+            "model_version": resolved_model_version,
+        }
+        if zone_id is not None:
+            params["zone_id"] = zone_id
+
+        def compute() -> Envelope[ForecastRow]:
+            rows = self._forecast.find_forecast(
+                dataset_version,
+                run_id,
+                resolved_model_version,
+                _start_iso(from_date),
+                _end_exclusive_iso(to_date),
+                zone_id,
+            )
+            filters: dict = {
+                "from": from_date.isoformat(),
+                "to": to_date.isoformat(),
+                "model_version": resolved_model_version,
+            }
+            if zone_id is not None:
+                filters["zone_id"] = zone_id
+            return Envelope[ForecastRow](
+                meta=self._meta(
+                    run,
+                    from_date,
+                    to_date,
+                    warnings=[FORECAST_HISTORICAL_WARNING, OBSERVED_DEMAND_WARNING],
+                ),
+                filters=filters,
+                data=[ForecastRow(**row) for row in rows],
+            )
+
+        return self._cache_or_compute(
+            "forecast", run, params, Envelope[ForecastRow], compute
         )

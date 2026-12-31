@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from src.core.errors import AppError
 
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+MODEL_VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 
 MAX_RANGE_DAYS = 31
 RUNS_LIMIT_DEFAULT = 20
@@ -72,6 +73,16 @@ def validate_limit(value: int, maximum: int, field: str = "limit") -> int:
 def validate_page(value: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 1 or value > MAX_PAGE:
         raise _invalid("page", "page_out_of_range", min=1, max=MAX_PAGE)
+    return value
+
+
+def validate_model_version(value: str) -> str:
+    if not isinstance(value, str) or not MODEL_VERSION_RE.match(value):
+        raise _invalid(
+            "model_version",
+            "invalid_format",
+            pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,63}",
+        )
     return value
 
 

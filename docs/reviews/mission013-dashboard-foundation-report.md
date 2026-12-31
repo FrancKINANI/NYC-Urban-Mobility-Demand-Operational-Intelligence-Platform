@@ -20,7 +20,7 @@
 
 | Choix | Justification |
 |---|---|
-| React 19 + TypeScript 5.9 strict + Vite 7 | Stack imposée D-09 ; typage strict aligné sur les contrats Pydantic ; build rapide. |
+| React 19 + TypeScript 5.9 strict + Vite 7 | Stack imposée D-09 ; typage strict aligné sur les contrats Pydantic ; build rapide ; **découpage par routes via `React.lazy` + `Suspense`** (chaque vue et le moteur de graphiques sont chargés à la demande, fallback « Chargement de la vue… »). |
 | Recharts 3 | Graphiques déclaratifs : séries temporelles, barres horizontales, répartition, comparaisons. |
 | React Router 7 | URLs propres pour les 4 vues (`/overview`, `/demand`, `/performance`, `/od-flows`). |
 | TanStack Query 5 | Cache/déduplication, états `loading/error/success`, annulation par `AbortSignal`, retry limité (1 sur réseau/5xx, aucun sur 4xx). |
@@ -132,20 +132,27 @@ Captures générées contre l'API réelle (MongoDB + Redis) dans `reports/eviden
 ```
 npm run build
 vite v7.3.8 building client environment for production...
-✓ 718 modules transformed.
-dist/index.html                   0.59 kB │ gzip:   0.39 kB
-dist/assets/index-CYmg1Wqt.css   15.02 kB │ gzip:   3.09 kB
-dist/assets/index-CKMnPOuR.js   855.08 kB │ gzip: 250.47 kB
-✓ built in 5.56s
+✓ 719 modules transformed.
+dist/index.html                            0.59 kB │ gzip:   0.38 kB
+dist/assets/index-CYmg1Wqt.css            15.02 kB │ gzip:   3.09 kB
+dist/assets/OdFlowsPage-BR2L3PrR.js        6.31 kB │ gzip:   2.20 kB
+dist/assets/OverviewPage-TDYQjGfE.js       7.70 kB │ gzip:   2.77 kB
+dist/assets/DemandPage-BDe3WGvo.js         7.84 kB │ gzip:   3.07 kB
+dist/assets/series-ChSEdfBy.js             7.98 kB │ gzip:   2.49 kB
+dist/assets/PerformancePage-Dtzq6Gv0.js   22.11 kB │ gzip:   7.92 kB
+dist/assets/AreaChart-BYgKNp_A.js         50.41 kB │ gzip:  15.20 kB
+dist/assets/index-CpXueC61.js            309.35 kB │ gzip:  97.88 kB
+dist/assets/chart-qF25BqfN.js            448.22 kB │ gzip: 128.73 kB
+✓ built in 5.22s
 ```
 
-Avertissement non bloquant : chunk JS > 500 kB (Recharts inclus), aucun code-splitting ajouté dans cette mission.
+**Découpage par routes** : le chunk d'entrée passe de 855 kB (250 kB gzip) à 309 kB (98 kB gzip) ; chaque vue est un chunk séparé (6–22 kB) et le moteur de graphiques partagé (`chart`, 448 kB / 129 kB gzip, incluant Recharts) n'est chargé qu'avec la première vue. Plus aucun avertissement Vite de chunk > 500 kB. La somme initiale (shell + premier graphe) reste proche de l'ancien bundle, mais les vues suivantes et les mises à jour ne rechargent plus tout le code ; les chunks sont cachés séparément par le navigateur.
 
 ## 9. Vérification responsive et état Git/CI
 
 - **Responsive vérifié** : desktop 1440 px (4 vues), tablette 1024 px (Overview), mobile 390 px (Overview, OD Flows) — aucun débordement horizontal du document ; grilles KPI et cartes empilées, navigation défilante horizontalement sur mobile, tableaux et heatmap à défilement interne.
 - **Backend non-régression** : `pytest -q` → `129 passed, 22 skipped` ; `python3 .github/scripts/check_readme_links.py` → tous les liens locaux existent ; `compileall -q scripts src poc` OK ; `git diff --check` OK.
-- **État Git** : modifications Mission 013 **non commitées** (commit/push soumis à autorisation explicite de l'utilisateur). Dernier commit `main` : `0fa688a` (Mission 012). CI non encore observée pour Mission 013 ; le job `frontend` ajouté exécutera `npm ci`, lint, tests et build.
+- **État Git et CI** : Mission 013 initiale commitée et poussée sur `main` — commit `ad6eae5` (`feat: add React/TypeScript dashboard foundation (Mission 013)`), CI GitHub Actions **`success`** (run `52961861352`, jobs Python, Java et nouveau job `frontend` : `npm ci`, lint, 36 tests, build). Corrections post-CI (découpage par routes `React.lazy`/`Suspense` + mise à jour du présent rapport et des guides) **non encore commitées** (commit/push soumis à autorisation explicite) ; CI non encore observée pour ces corrections. Arbre de travail : seuls `frontend/src/app/App.tsx`, le test d'intégration, les guides et ce rapport sont modifiés.
 - **Fichiers ajoutés** : `frontend/` (code, tests, config, README, script de vérification), `docs/16-frontend-dashboard.md`, `docs/reviews/mission013-dashboard-foundation-report.md`, `reports/evidence/mission013/` (9 captures, JSON de vérification, sortie des checks).
 - **Fichiers modifiés** : `.env.example`, `.gitignore`, `.github/workflows/ci.yml`, `README.md`, `docs/README.md`, `docs/reviews/README.md`, `reports/README.md`, `specs/001-core-analytics/tasks.md` (statuts T070–T073/T075–T076).
 
@@ -156,7 +163,7 @@ Avertissement non bloquant : chunk JS > 500 kB (Recharts inclus), aucun code-spl
 - Pas de tri serveur OD Flows (contrat API inchangé) : tri limité à la page courante ; ordre natif de l'API par défaut.
 - Comparaison janvier 2025 vs décembre 2024 vide (aucune donnée 2024 dans le périmètre actif) : état vide explicite, pas de fausse référence.
 - Pas de service frontend/API dans `docker-compose.dev.yml` : démarrage local en deux processus loopback documenté.
-- Pas de découpage de bundle (avertissement Vite > 500 kB).
+- Bundle : découpage par routes et chargement paresseux de Recharts en place (plus d'avertissement > 500 kB) ; le chunk partagé de graphiques reste volumineux (~448 kB / 129 kB gzip) et devra être réévalué si d'autres dépendances graphiques sont ajoutées.
 - Pas d'authentification ni de rate limiting (API lecture seule sur loopback, D-15) ; ne pas exposer publiquement sans revue.
 - Vérification navigateur réelle (`test:real`) hors CI (nécessite API/MongoDB/Redis/Chromium locaux) ; la CI couvre lint, tests unitaires/intégration mockés et build.
 - Captures et vérifications réalisées sur le run actif `run_20261229T1842Z_m009_c` / dataset `yellow_2025_v001` ; les chiffres affichés dépendent des données publiées.
@@ -167,4 +174,4 @@ Avertissement non bloquant : chunk JS > 500 kB (Recharts inclus), aucun code-spl
 **GO WITH RESERVATIONS** pour la suite (prévision D-11 / extension du dashboard) :
 
 - **Go** : les 4 vues sont livrées et fonctionnelles contre l'API réelle ; contrat API strictement respecté et typé ; client centralisé avec timeout/erreurs/annulation ; états loading/empty/error/retry gérés ; D-12, « demande observée », dénominateurs de performance, `null` → indisponible et pagination OD bornée vérifiés ; 36 tests frontend verts, lint 0 problème, build production OK, 17/17 vérifications réelles passées ; responsive desktop/tablette/mobile sans débordement ; aucune régression backend ni modification de données.
-- **Réservations** : (1) ne pas présenter `forecast` ni la vue Forecast comme disponibles tant que D-11, la collection `forecast_hourly_zone` et l'endpoint ne sont pas implémentés et testés ; (2) conserver la règle D-12 et le libellé « demande observée » dans toute nouvelle vue ; (3) ne pas ajouter de tri serveur OD sans évolution explicite du contrat API ; (4) si la charge augmente, mesurer l'impact des lectures de métadonnées MongoDB signalé en Mission 012 avant d'optimiser ; (5) maintenir le bind loopback et réévaluer D-15 avant toute exposition ; (6) ajouter une vérification navigateur/E2E en CI ou une procédure documentée avant une démonstration finale ; (7) le chunk JS > 500 kB pourra être découpé si la performance de chargement devient un critère.
+- **Réservations** : (1) ne pas présenter `forecast` ni la vue Forecast comme disponibles tant que D-11, la collection `forecast_hourly_zone` et l'endpoint ne sont pas implémentés et testés ; (2) conserver la règle D-12 et le libellé « demande observée » dans toute nouvelle vue ; (3) ne pas ajouter de tri serveur OD sans évolution explicite du contrat API ; (4) si la charge augmente, mesurer l'impact des lectures de métadonnées MongoDB signalé en Mission 012 avant d'optimiser ; (5) maintenir le bind loopback et réévaluer D-15 avant toute exposition ; (6) ajouter une vérification navigateur/E2E en CI ou une procédure documentée avant une démonstration finale ; (7) le découpage par routes est en place ; surveiller la taille du chunk partagé de graphiques (~448 kB) lors des prochains ajouts de vues ou de dépendances.

@@ -160,3 +160,54 @@ ACTIVE_RUN = {
     "dataset_version": "yellow_2025_v001",
     "status": "SUCCEEDED",
 }
+
+
+@dataclass
+class FakeForecastRepository:
+    latest_model_version: str | None = "seasonal_blend_v1"
+    existing_model_versions: set[str] = field(
+        default_factory=lambda: {"seasonal_blend_v1"}
+    )
+    rows: list[dict] = field(default_factory=list)
+    calls: list[tuple] = field(default_factory=list)
+
+    def find_latest_model_version(self, dataset_version: str, run_id: str) -> str | None:
+        self.calls.append(("find_latest_model_version", dataset_version, run_id))
+        return self.latest_model_version
+
+    def model_version_exists(
+        self, dataset_version: str, run_id: str, model_version: str
+    ) -> bool:
+        self.calls.append(
+            ("model_version_exists", dataset_version, run_id, model_version)
+        )
+        return model_version in self.existing_model_versions
+
+    def find_forecast(
+        self,
+        dataset_version: str,
+        run_id: str,
+        model_version: str,
+        start_iso: str,
+        end_exclusive_iso: str,
+        zone_id: int | None,
+    ) -> list[dict]:
+        self.calls.append(
+            (
+                "find_forecast",
+                dataset_version,
+                run_id,
+                model_version,
+                start_iso,
+                end_exclusive_iso,
+                zone_id,
+            )
+        )
+        result = []
+        for row in self.rows:
+            if not (start_iso <= row["target_hour"] < end_exclusive_iso):
+                continue
+            if zone_id is not None and row["pickup_location_id"] != zone_id:
+                continue
+            result.append(dict(row))
+        return result

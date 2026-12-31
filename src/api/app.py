@@ -16,6 +16,7 @@ from src.core.config import Settings
 from src.core.db import MongoConnection
 from src.core.errors import AppError, error_payload
 from src.repositories.analytics_repository import AnalyticsRepository
+from src.repositories.forecast_repository import ForecastRepository
 from src.repositories.runs_repository import RunsRepository
 from src.repositories.zones_repository import ZonesRepository
 from src.services.analytics_service import AnalyticsService
@@ -43,6 +44,7 @@ async def lifespan(app: FastAPI):
         zones_repository,
         settings,
         cache=cache,
+        forecast_repository=ForecastRepository(database),
     )
     try:
         yield
@@ -72,7 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.1.0",
         description=(
             "API analytique en lecture seule — cache-aside Redis (D-10), "
-            "fallback MongoDB, prévision non implémentée."
+            "fallback MongoDB, prévisions horaires par zone (D-11)."
         ),
         lifespan=lifespan,
     )

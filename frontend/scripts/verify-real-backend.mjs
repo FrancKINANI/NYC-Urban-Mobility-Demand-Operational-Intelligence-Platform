@@ -11,7 +11,7 @@ const FRONTEND_URL = process.env.FRONTEND_URL ?? "http://127.0.0.1:5173";
 const API_URL = process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 const OUT_DIR = process.env.EVIDENCE_DIR
   ? resolve(process.env.EVIDENCE_DIR)
-  : join(ROOT, "reports", "evidence", "mission013");
+  : join(ROOT, "reports", "evidence", "mission014");
 
 async function findChromiumExecutable() {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) {
@@ -79,8 +79,29 @@ async function main() {
     pickups_total: first.data?.[0]?.pickups_total,
     comparison: first.data?.[0]?.comparison,
   };
-  const forecast = await fetch(`${API_URL}/api/v1/analytics/forecast`);
-  apiChecks.forecast_status = forecast.status;
+  const forecastUrl = `${API_URL}/api/v1/analytics/forecast?from=2025-11-01&to=2025-11-01&zone_id=161`;
+  const forecastFirst = await (await fetch(forecastUrl)).json();
+  const forecastSecond = await (await fetch(forecastUrl)).json();
+  const forecastMissing = await fetch(
+    `${API_URL}/api/v1/analytics/forecast?from=2025-11-01&to=2025-11-01&model_version=unknown_v9`,
+  );
+  const forecastMissingBody = await forecastMissing.json();
+  apiChecks.forecast = {
+    rows: forecastFirst.data?.length,
+    horizons: forecastFirst.data?.map((row) => row.horizon_hour),
+    first_target_hour: forecastFirst.data?.[0]?.target_hour,
+    last_target_hour: forecastFirst.data?.at(-1)?.target_hour,
+    model_version: forecastFirst.data?.[0]?.model_version,
+    model_type: forecastFirst.data?.[0]?.model_type,
+    forecast_origin: forecastFirst.data?.[0]?.forecast_origin,
+    dataset_version: forecastFirst.meta?.dataset_version,
+    run_id: forecastFirst.meta?.run_id,
+    warnings: forecastFirst.meta?.warnings,
+    first_cached: forecastFirst.meta?.cached,
+    second_cached: forecastSecond.meta?.cached,
+    unknown_model_status: forecastMissing.status,
+    unknown_model_code: forecastMissingBody.error?.code,
+  };
   results.push({
     check: "api-health-ok",
     passed: health.status === "ok" && health.mongodb === "ok",
@@ -92,9 +113,37 @@ async function main() {
     detail: `first=${first.meta?.cached} second=${second.meta?.cached}`,
   });
   results.push({
-    check: "api-forecast-absent-404",
-    passed: forecast.status === 404,
-    detail: `status=${forecast.status}`,
+    check: "api-forecast-available-24h",
+    passed:
+      forecastFirst.data?.length === 24 &&
+      forecastFirst.data?.[0]?.horizon_hour === 1 &&
+      forecastFirst.data?.at(-1)?.horizon_hour === 24 &&
+      forecastFirst.data?.[0]?.target_hour === "2025-11-01T00:00:00" &&
+      forecastFirst.data?.[0]?.forecast_origin === "2025-10-31T23:00:00" &&
+      forecastFirst.data?.[0]?.model_version === "seasonal_blend_v1",
+    detail: `rows=${forecastFirst.data?.length} model=${forecastFirst.data?.[0]?.model_version} origin=${forecastFirst.data?.[0]?.forecast_origin}`,
+  });
+  results.push({
+    check: "api-forecast-mandatory-warning",
+    passed: (forecastFirst.meta?.warnings ?? []).some((warning) =>
+      warning.includes(
+        "Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.",
+      ),
+    ),
+    detail: JSON.stringify(forecastFirst.meta?.warnings ?? []),
+  });
+  results.push({
+    check: "api-forecast-redis-cache-hit-on-second-call",
+    passed:
+      forecastFirst.meta?.cached === false && forecastSecond.meta?.cached === true,
+    detail: `first=${forecastFirst.meta?.cached} second=${forecastSecond.meta?.cached}`,
+  });
+  results.push({
+    check: "api-forecast-unknown-model-404",
+    passed:
+      forecastMissing.status === 404 &&
+      forecastMissingBody.error?.code === "FORECAST_NOT_FOUND",
+    detail: `status=${forecastMissing.status} code=${forecastMissingBody.error?.code}`,
   });
 
   const executablePath = await findChromiumExecutable();
@@ -211,7 +260,34 @@ async function main() {
   });
   await checkNoHorizontalOverflow(page, "od-flows-desktop", results);
 
-  // 5. Tablette
+  // 5. Forecast (5e vue)
+  await page.getByRole("link", { name: "Forecast" }).click();
+  await waitForText(page, "Prévision horaire sur 24 h");
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: join(OUT_DIR, "10-forecast-desktop.png"), fullPage: true });
+  const forecastTableRows = await page.locator(".data-table tbody tr").count();
+  results.push({
+    check: "forecast-view-renders-24h-series-and-provenance",
+    passed:
+      (await page.getByText("Prévision horaire sur 24 h").count()) > 0 &&
+      (await page.getByText("Origine de prévision").count()) > 0 &&
+      (await page.getByText("seasonal_blend_v1").count()) > 0 &&
+      forecastTableRows === 24 &&
+      (await page.getByLabel("Sélectionner la zone de prévision").inputValue()) === "161",
+    detail: `lignes tableau=${forecastTableRows} zone=161 modèle=seasonal_blend_v1`,
+  });
+  results.push({
+    check: "forecast-view-mandatory-warning-2025-2026",
+    passed:
+      (await page.getByText(
+        "Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.",
+        { exact: false },
+      ).count()) > 0,
+    detail: "Mention obligatoire 2025 ≠ 2026 affichée dans la vue Forecast",
+  });
+  await checkNoHorizontalOverflow(page, "forecast-desktop", results);
+
+  // 6. Tablette
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto(`${FRONTEND_URL}/overview`, { waitUntil: "domcontentloaded" });
   await waitForText(page, "Courses observées");
@@ -219,7 +295,7 @@ async function main() {
   await page.screenshot({ path: join(OUT_DIR, "07-overview-tablet.png"), fullPage: true });
   await checkNoHorizontalOverflow(page, "overview-tablet", results);
 
-  // 6. Mobile
+  // 7. Mobile
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${FRONTEND_URL}/overview`, { waitUntil: "domcontentloaded" });
   await waitForText(page, "Courses observées");
@@ -232,6 +308,12 @@ async function main() {
   await page.waitForTimeout(1000);
   await page.screenshot({ path: join(OUT_DIR, "09-od-flows-mobile.png"), fullPage: true });
   await checkNoHorizontalOverflow(page, "od-flows-mobile", results);
+
+  await page.goto(`${FRONTEND_URL}/forecast`, { waitUntil: "domcontentloaded" });
+  await waitForText(page, "Prévision horaire sur 24 h");
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: join(OUT_DIR, "11-forecast-mobile.png"), fullPage: true });
+  await checkNoHorizontalOverflow(page, "forecast-mobile", results);
 
   await context.close();
   await browser.close();

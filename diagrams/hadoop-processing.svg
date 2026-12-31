@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 810" role="img" lang="fr" aria-labelledby="hp-title hp-desc" width="1120" height="810">
   <title id="hp-title">Traitements Hadoop — Job A et Job B Java MapReduce natif Parquet, validation et publication MongoDB</title>
-  <desc id="hp-desc">Pipeline exécuté en Mission 009 : HDFS clean/ Parquet lu directement par deux jobs Java MapReduce natifs Parquet (Job A Demande+Performance sur hour_start et pickup_location_id, Job B Flux OD au grain jour), avec 12 maps et 2 reduces par job mesurés ; sorties JSONL réconciliées (sum=48 720 153) puis publiées dans MongoDB nyc_mobility (1 430 167 demand, 1 430 167 performance, 4 349 888 od_flows, 265 zones). Aucune conversion texte de production (D-03/D-13 closes). Job pilote WordCount Java séparé, exécuté en Mission 004, hors agrégats. API, prévision et dashboard restent à implémenter.</desc>
+  <desc id="hp-desc">Pipeline exécuté en Mission 009 : HDFS clean/ Parquet lu directement par deux jobs Java MapReduce natifs Parquet (Job A Demande+Performance sur hour_start et pickup_location_id, Job B Flux OD au grain jour), avec 12 maps et 2 reduces par job mesurés ; sorties JSONL réconciliées (sum=48 720 153) puis publiées dans MongoDB nyc_mobility (1 430 167 demand, 1 430 167 performance, 4 349 888 od_flows, 265 zones). Aucune conversion texte de production (D-03/D-13 closes). Job pilote WordCount Java séparé, exécuté en Mission 004, hors agrégats. API FastAPI, dashboard 5 vues, cache Redis et prévision 24 h sont implémentés et vérifiés en Missions 011–014 ; migration Kiri (URL publique de démo) à venir.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
@@ -119,8 +119,8 @@
 
   <!-- Footer -->
   <rect class="box-amber" x="28" y="680" width="1064" height="106"/>
-  <text x="44" y="706" class="box-title">État au 2026-12-30 (Mission 010) et suite</text>
+  <text x="44" y="706" class="box-title">État au 2026-12-31 (Missions 009–014) et suite</text>
   <text x="44" y="728" class="box-text">Fait : pipeline A–D exécuté en Mission 009 (48 722 602 lus, 48 720 153 valides) ; jobs Java natifs Parquet réconciliés ; MongoDB publié et indexé ; tests unitaires Python, JUnit Java et intégration HDFS ajoutés.</text>
-  <text x="44" y="748" class="box-text">Restent à implémenter (Mission 011+) : API FastAPI (D-09), dashboard React/TypeScript/Recharts, cache applicatif Redis TTL 300 s avec fallback MongoDB (D-10), prévision 24 h (D-11) et collection forecast_hourly_zone.</text>
+  <text x="44" y="748" class="box-text">Implémentés et vérifiés (M011–M014) : API FastAPI 8 endpoints (D-09), dashboard React/TS/Recharts 5 vues, cache Redis TTL 300 s avec fallback MongoDB (D-10), prévision 24 h seasonal_blend_v1 (D-11) et collection forecast_hourly_zone (6 288 docs, 3 index).</text>
   <text x="44" y="770" class="note">D-03/D-13 sont closes : aucune conversion texte de production, aucun nombre de mappers/reducers fixé a priori (12 maps / 2 reduces mesurés). La médiane reste null (D-07).</text>
 </svg>

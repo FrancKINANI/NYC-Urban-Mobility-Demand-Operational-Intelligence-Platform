@@ -14,6 +14,11 @@ OBSERVED_DEMAND_WARNING = (
     "pas la demande non satisfaite."
 )
 
+FORECAST_HISTORICAL_WARNING = (
+    "Les prévisions reposent sur les données historiques disponibles de 2025. "
+    "Elles ne représentent pas une estimation de la demande actuelle de 2026."
+)
+
 
 class DataPeriod(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
@@ -131,6 +136,20 @@ class OdFlowRow(BaseModel):
     pickup_location_id: int
     dropoff_location_id: int
     trip_count: int
+
+
+class ForecastRow(BaseModel):
+    target_hour: str
+    pickup_location_id: int
+    predicted_pickups: float = Field(ge=0)
+    horizon_hour: int = Field(ge=1)
+    forecast_origin: str
+    forecast_timestamp: str
+    model_version: str
+    model_type: str
+    dataset_version: str
+    run_id: str
+    generated_at: str
 
 
 class ErrorDetail(BaseModel):

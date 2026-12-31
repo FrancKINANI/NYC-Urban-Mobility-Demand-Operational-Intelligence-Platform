@@ -2,6 +2,8 @@ import type {
   DemandEnvelope,
   DemandParams,
   ErrorResponse,
+  ForecastEnvelope,
+  ForecastParams,
   HealthResponse,
   OdFlowEnvelope,
   OdFlowParams,
@@ -67,6 +69,12 @@ export function describeApiError(error: unknown): string {
     }
     if (error.code === "ZONE_NOT_FOUND") {
       return "La zone demandée n'existe pas dans le référentiel.";
+    }
+    if (error.code === "FORECAST_NOT_FOUND") {
+      return "Aucune prévision publiée n'est disponible pour ce dataset, ce run ou cette version de modèle.";
+    }
+    if (error.code === "FORECAST_UNAVAILABLE") {
+      return "Le service de prévision n'est pas configuré sur cette instance de l'API.";
     }
     if (error.code === "TIMEOUT") {
       return "L'API n'a pas répondu dans le délai imparti. Réessayez.";
@@ -193,6 +201,12 @@ export const api = {
   odFlows: (params: OdFlowParams, signal?: AbortSignal) =>
     request<OdFlowEnvelope>(
       "/api/v1/analytics/od-flows",
+      { ...params },
+      signal,
+    ),
+  forecast: (params: ForecastParams, signal?: AbortSignal) =>
+    request<ForecastEnvelope>(
+      "/api/v1/analytics/forecast",
       { ...params },
       signal,
     ),

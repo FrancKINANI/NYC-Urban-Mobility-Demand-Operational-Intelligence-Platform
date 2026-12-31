@@ -93,7 +93,7 @@ Le principe « le nombre de mappers/reducers/jobs découle de l'analyse et des c
 - `diagrams/sources/dataflow.candidate.json`
 - `diagrams/sources/mongodb-collections.candidate.json`
 - `diagrams/sources/cache-aside-sequence.candidate.json`
-- `docs/reviews/documentation-consistency-pass-2026-12-15.md` (présent rapport)
+- `documentation-consistency-pass-2026-12-15.md` (présent rapport)
 
 **Modifiés :**
 - `README.md`
@@ -112,7 +112,7 @@ Le principe « le nombre de mappers/reducers/jobs découle de l'analyse et des c
 - `docs/adr/ADR-007-redis-cache.md`
 - `docs/adr/ADR-009-execution-environment-and-orchestration.md`
 - `docs/cahier-des-charges.md`
-- `docs/reviews/documentation-finalization-2026-12-15.md`
+- `documentation-finalization-2026-12-15.md`
 - `diagrams/README.md`
 - `diagrams/docker-deployment.svg`
 - `specs/001-core-analytics/spec.md`

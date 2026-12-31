@@ -59,7 +59,7 @@
 |---|---|
 | `docs/12-docker-environment.md` | Inventaire réel des images locales, composants Hadoop nécessaires, architecture réseau/volumes/healthchecks envisagée, séparation dev/démo, vérifications restantes. |
 | `docs/13-processing-and-parquet-analysis.md` | Terminologie mapper/tâche/job, options Parquet→Streaming, traitements analytiques candidats détaillés, évaluation des architectures Hadoop, architecture candidate, réconciliation. |
-| `docs/reviews/documentation-finalization-2026-12-15.md` | Présent rapport. |
+| `documentation-finalization-2026-12-15.md` | Présent rapport. |
 | `diagrams/hadoop-processing.svg` | Diagramme de l'architecture Hadoop candidate (D-03 ouverte, pas de « 3 mappers »). |
 | `diagrams/docker-deployment.svg` | Diagramme du déploiement Docker envisagé (images présentes vs prévues/à confirmer, volumes, réseau, limites). |
 

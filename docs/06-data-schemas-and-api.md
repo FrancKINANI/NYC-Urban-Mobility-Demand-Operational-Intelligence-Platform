@@ -1,6 +1,6 @@
 # Schémas de données, clés Redis et contrat API
 
-Ce document définit les schémas et contrats **décidés** par D-06, D-07, D-08, D-09, D-10, D-11, D-12 (Mission 008-A, 2026-12-29). **État au 2026-12-31 (Missions 011–012) : collections `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows` créées/peuplées et index D-08 créés (Mission 009), publication validée et idempotente ; API FastAPI en lecture seule implémentée et testée (`src/api/`, 7 endpoints GET, erreurs structurées, D-12, pagination bornée), `explain("executionStats")` revalidé sur les requêtes réelles de l'API (`reports/evidence/mission011_mongodb_explain.json`) ; cache-aside Redis D-10 implémenté et testé (TTL 300 s, clés `dataset_version`+`run_id`, fallback MongoDB, entrées invalides récupérées, métriques/logs) et benchmark réel exécuté (`reports/evidence/mission012-redis-benchmark.json`, `docs/reviews/mission012-redis-cache-report.md`) ; restent dashboard React/TypeScript/Recharts et prévision/collection `forecast_hourly_zone` (D-11).** Les schémas de documents et clés logiques sont alignés sur les contrats existants sans champ inventé. Le rôle de MongoDB comme source de vérité analytique, la publication idempotente/versionnée depuis HDFS et le comportement Redis/API (cache-aside, fallback si Redis indisponible) sont détaillés dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) §4.E–4.F et §9. **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache volatile sans persistance (`redis:8.8`, `nyc-mobility-redis`) ; il n'est pas la source de vérité et le fonctionnement des requêtes n'en dépend pas (fallback MongoDB implémenté et testé). **Frameworks décidés (D-09)** : API **FastAPI**, dashboard **React/TypeScript + Recharts**, **Streamlit exclu**. **Sécurité locale décidée (D-15)** : MVP sans auth, API/frontend sur `127.0.0.1`, MongoDB/Redis non exposés, CORS limité, aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin.
+Ce document définit les schémas et contrats **décidés** par D-06, D-07, D-08, D-09, D-10, D-11, D-12 (Mission 008-A, 2026-12-29). **État au 2026-12-31 (Missions 011–014) : les 6 collections D-08 sont créées/peuplées — `pipeline_runs`, `zones`, `demand_hourly_zone`, `performance_hourly_zone`, `od_flows` (Mission 009) et `forecast_hourly_zone` (Mission 014, 6 288 documents, 3 index, publication idempotente/versionnée) ; API FastAPI en lecture seule implémentée et testée (`src/api/`, 8 endpoints GET dont `forecast`, erreurs structurées, D-12, pagination bornée), `explain("executionStats")` revalidé sur les requêtes réelles de l'API (`reports/evidence/mission011_mongodb_explain.json` + 3 requêtes forecast `reports/evidence/mission014/forecast-publication-manifest.json`) ; cache-aside Redis D-10 implémenté et testé (TTL 300 s, clés `dataset_version`+`run_id`, fallback MongoDB, entrées invalides récupérées, métriques/logs) et benchmark réel exécuté (`reports/evidence/mission012-redis-benchmark.json`, `docs/reviews/mission012-redis-cache-report.md`) ; dashboard React/TypeScript/Recharts 5 vues (Missions 013–014) et prévision D-11 (séries, baselines, modèle `seasonal_blend_v1`, évaluation sans fuite, publication, endpoint, vue Forecast) implémentés/testés (`docs/reviews/mission014-forecasting-report.md`).** Les schémas de documents et clés logiques sont alignés sur les contrats existants sans champ inventé. Le rôle de MongoDB comme source de vérité analytique, la publication idempotente/versionnée depuis HDFS et le comportement Redis/API (cache-aside, fallback si Redis indisponible) sont détaillés dans [`14-analytical-pipeline-architecture.md`](14-analytical-pipeline-architecture.md) §4.E–4.F et §9. **Redis est obligatoire pour la démonstration (exigence du professeur) et déployé via Docker** en cache volatile sans persistance (`redis:8.8`, `nyc-mobility-redis`) ; il n'est pas la source de vérité et le fonctionnement des requêtes n'en dépend pas (fallback MongoDB implémenté et testé). **Frameworks décidés (D-09)** : API **FastAPI**, dashboard **React/TypeScript + Recharts**, **Streamlit exclu**. **Sécurité locale décidée (D-15)** : MVP sans auth, API/frontend sur `127.0.0.1`, MongoDB/Redis non exposés, CORS limité, aucun endpoint navigateur de lancement arbitraire de jobs Hadoop/commandes admin.
 
 Schémas Archify associés :
 - Modèle documentaire MongoDB : [SVG](../diagrams/mongodb-collections.svg) · source JSON versionnée [`diagrams/sources/mongodb-collections.candidate.json`](../diagrams/sources/mongodb-collections.candidate.json) · HTML interactif local dans `.archify/` (ignoré par Git)
@@ -114,22 +114,41 @@ Schémas Archify associés :
 
 #### `forecast_hourly_zone`
 
+Schéma publié en Mission 014 (modèle `seasonal_blend_v1`, `model_type="seasonal_profile_blend"`) :
+
 ```json
 {
-  "_id": "yellow_2025_v001|model_v1|2025-02-01T08:00|161",
+  "_id": "yellow_2025_v001|seasonal_blend_v1|2025-11-01T00:00|161",
   "dataset_version": "yellow_2025_v001",
-  "run_id": "run_forecast_001",
-  "model_version": "model_v1",
-  "target_hour": "2025-02-01T08:00:00",
+  "run_id": "run_20261229T1842Z_m009_c",
+  "model_version": "seasonal_blend_v1",
+  "model_type": "seasonal_profile_blend",
+  "forecast_origin": "2025-10-31T23:00:00",
+  "forecast_timestamp": "2026-12-31T13:01:35Z",
+  "horizon_hour": 1,
+  "target_hour": "2025-11-01T00:00:00",
   "timezone": "America/New_York",
   "pickup_location_id": 161,
-  "predicted_pickups": 1180.5
+  "predicted_pickups": 118.429,
+  "generated_at": "2026-12-31T13:01:35Z",
+  "training_start": "2025-01-01T00:00:00",
+  "training_end": "2025-08-31T23:00:00",
+  "model_params": {
+    "alpha_zone_hour": 1.0,
+    "alpha_zone_hour_dow": 1.0,
+    "weekly_lag_weight": 0.3,
+    "lag_hours": 168
+  }
 }
 ```
 
+- Clé logique : `(dataset_version, model_version, pickup_location_id, target_hour)` ; `_id = "{dataset_version}|{model_version}|{target_hour[:16]}|{pickup_location_id}"`.
+- `forecast_origin` : dernière heure observée utilisée comme origine (ici `2025-10-31T23:00:00`) ; `forecast_timestamp` / `generated_at` : horodatage UTC `Z` de génération ; `horizon_hour` ∈ 1..24 ; `predicted_pickups` arrondi 3 décimales et ≥ 0 ; `training_start`/`training_end` = split d'entraînement (2025-01-01 → 2025-08-31).
+- **Politique de publication** : `plan_publication` → `insert` si la clé logique est vide ; `noop` si le contenu métier (`CORE_FIELDS`) est identique malgré des horodatages neufs ; sinon `ForecastPublicationError` sauf `replace_existing=True` explicite. Vérification d'intégrité après écriture (total, par run, zones, heures, horizons, unicité, champs requis, prédictions valides, index unique). Publication réelle : `origin=2025-10-31T23:00:00`, cibles `2025-11-01T00:00..23:00` (prévision rétrospective hors échantillon 2025, **pas** une prévision 2026), 262 zones × 24 h = 6 288 documents ; réexécution `noop` (0 écrit). Preuve : `reports/evidence/mission014/forecast-publication-manifest.json`.
+
 ### 1.3 Index décidés (D-08 — créés en Mission 009 ; `explain` représentatif validé, à rejouer sur requêtes API réelles)
 
-**D-08 (2026-12-29)** : collections et clés logiques alignées sur les contrats existants, sans inventer de champ ; index ciblés ci-dessous créés par `publish_mongodb.py` (Mission 009) et validés par `explain("executionStats")` sur 8 requêtes représentatives (toutes `IXSCAN`) ; **revalidation effectuée en Mission 011 (2026-12-30)** sur les requêtes réelles de l'API (`reports/evidence/mission011_mongodb_explain.json`, 9 requêtes : `IXSCAN`, `nReturned == totalKeysExamined == totalDocsExamined` sauf référence `zones` de 265 documents en `COLLSCAN` assumée) ; reste l'index de `forecast_hourly_zone` lors de la prévision.
+**D-08 (2026-12-29)** : collections et clés logiques alignées sur les contrats existants, sans inventer de champ ; index ciblés ci-dessous créés par `publish_mongodb.py` (Mission 009) et validés par `explain("executionStats")` sur 8 requêtes représentatives (toutes `IXSCAN`) ; **revalidation effectuée en Mission 011 (2026-12-30)** sur les requêtes réelles de l'API (`reports/evidence/mission011_mongodb_explain.json`, 9 requêtes : `IXSCAN`, `nReturned == totalKeysExamined == totalDocsExamined` sauf référence `zones` de 265 documents en `COLLSCAN` assumée) ; la collection `forecast_hourly_zone` et ses 3 index sont créés et validés en Mission 014 (`reports/evidence/mission014/forecast-publication-manifest.json`, `mongodb-forecast-verification.json`) : requêtes zone/jour (24 docs) et toutes zones (6 288 docs) en `IXSCAN`.
 
 | Collection | Index ciblé | Usage |
 |---|---|---|
@@ -138,7 +157,9 @@ Schémas Archify associés :
 | `performance_hourly_zone` | `{dataset_version: 1, pickup_location_id: 1, hour_start: 1}` unique | filtre zone + période |
 | `performance_hourly_zone` | `{dataset_version: 1, hour_start: 1}` | agrégation toutes zones |
 | `od_flows` | `{dataset_version: 1, period_grain: 1, period_start: 1, pickup_location_id: 1, dropoff_location_id: 1}` unique | top flux / filtre OD |
-| `forecast_hourly_zone` | `{dataset_version: 1, model_version: 1, pickup_location_id: 1, target_hour: 1}` unique | prévisions par zone |
+| `forecast_hourly_zone` | `forecast_unique_logical_key` : `{dataset_version: 1, model_version: 1, pickup_location_id: 1, target_hour: 1}` unique | clé logique / prévisions par zone |
+| `forecast_hourly_zone` | `forecast_query_by_run_target` : `{dataset_version: 1, run_id: 1, model_version: 1, target_hour: 1, pickup_location_id: 1}` | lecture API par run, modèle et cible |
+| `forecast_hourly_zone` | `forecast_latest_model` : `{dataset_version: 1, run_id: 1, forecast_timestamp: -1, model_version: -1}` | résolution de la dernière version publiée |
 | `pipeline_runs` | `{status: 1, started_at: -1}` | dernier run réussi |
 | `zones` | `{borough: 1}` | filtre borough |
 
@@ -232,7 +253,7 @@ Valeur JSON contenant la réponse API et des métadonnées :
 | GET | `/api/v1/analytics/demand?from=&to=&zone_id=&borough=&granularity=hour\|day` | série de pickups observés | **Oui** (cache-aside Redis, fallback MongoDB) ; implémenté |
 | GET | `/api/v1/analytics/performance?from=&to=&zone_id=&borough=&granularity=hour\|day` | durée/distance/vitesse | **Oui** (cache-aside Redis, fallback MongoDB) ; implémenté |
 | GET | `/api/v1/analytics/od-flows?from=&to=&origin_zone_id=&dest_zone_id=&limit=&page=` | flux OD | **Oui** (cache-aside Redis, fallback MongoDB) ; implémenté paginé |
-| GET | `/api/v1/analytics/forecast?from=&to=&zone_id=&model_version=` | prévisions de pickups | **Non implémenté** (Mission ultérieure, D-11) — route absente, `404 NOT_FOUND` |
+| GET | `/api/v1/analytics/forecast?from=&to=&zone_id=&model_version=` | prévisions horaires de pickups par zone (24 h) | **Oui** (cache-aside Redis, fallback MongoDB) ; implémenté Mission 014 : résolution dernière version publiée, 404 `FORECAST_NOT_FOUND`, avertissements 2025≠2026 + demande observée |
 
 Guide de démarrage, exemples et architecture backend : [`../src/api/README.md`](../src/api/README.md).
 
@@ -243,7 +264,8 @@ Guide de démarrage, exemples et architecture backend : [`../src/api/README.md`]
 - `granularity` : liste blanche `hour`, `day`, défaut `hour` ; sinon 400. `day` agrège les documents horaires par préfixe de date locale (`day_start = YYYY-MM-DD`) avec sommes/counts.
 - `limit` (résolu) : `meta/runs` **1..100** (défaut 20) ; `od-flows` **1..500** (défaut 100) ; `page` **1..100** (défaut 1) ; hors bornes → 400. Tri OD déterministe `(period_start, pickup_location_id, dropoff_location_id)`.
 - `borough` : liste blanche issue du référentiel, normalisée en minuscules (`manhattan`, `staten island`, `ewr`, `unknown`, `n/a`, etc.) ; comparaison insensible à la casse et aux espaces ; hors référentiel → 400 ; filtre résolu en `location_id` via `zones`.
-- Réponses d'erreur : JSON structuré `{error: {code, message, details}}` ; codes 400 `INVALID_PARAMETER` (validation), 404 `ZONE_NOT_FOUND` / `NO_ACTIVE_RUN` / `NOT_FOUND` (ressource ou route inexistante, dont `forecast`), 405 `METHOD_NOT_ALLOWED` (écriture HTTP), 503 `MONGODB_UNAVAILABLE` (backend MongoDB indisponible), 500 `INTERNAL_ERROR` générique sans trace ni credentials. Une indisponibilité de Redis seule ne produit pas 503 (fallback MongoDB, `cached=false`) — **implémenté et testé en Mission 012**.
+- Réponses d'erreur : JSON structuré `{error: {code, message, details}}` ; codes 400 `INVALID_PARAMETER` (validation), 404 `ZONE_NOT_FOUND` / `NO_ACTIVE_RUN` / `NOT_FOUND` (ressource ou route inexistante) / `FORECAST_NOT_FOUND` (aucune prévision publiée pour le dataset/run ou le `model_version` demandé, `details.reason` = `NO_PUBLISHED_FORECAST` ou `model_version`), 405 `METHOD_NOT_ALLOWED` (écriture HTTP), 503 `MONGODB_UNAVAILABLE` (backend MongoDB indisponible) ou `FORECAST_UNAVAILABLE` (service de prévision non configuré), 500 `INTERNAL_ERROR` générique sans trace ni credentials. Une indisponibilité de Redis seule ne produit pas 503 (fallback MongoDB, `cached=false`) — **implémenté et testé en Mission 012**.
+- `forecast` (Mission 014) : `from`/`to` mêmes règles (dates ISO, `from <= to`, max 31 jours) ; `zone_id` optionnel 1..265 (404 `ZONE_NOT_FOUND` si absent du référentiel) ; `model_version` optionnel, regex `[A-Za-z0-9][A-Za-z0-9_.-]{0,63}` (400 si invalide) ; sans `model_version`, résolution de la dernière version publiée pour `(dataset_version, run_id)` ; période sans cible → `200 data: []` ; `meta.warnings` contient toujours l'avertissement historique 2025≠2026 et l'avertissement demande observée ; `filters` = `{from, to, model_version[, zone_id]}` avec `model_version` résolu.
 - Aucun paramètre n'est interpolé directement dans une requête sans validation/typage.
 - Run actif : dernier `pipeline_runs` `status="SUCCEEDED"` pour `NYC_DATASET_VERSION` (tri `started_at` décroissant) ; toutes les lectures analytiques filtrent `dataset_version` **et** `run_id` ; absence de run → 404 `NO_ACTIVE_RUN` documenté dans `details.dataset_version`.
 
@@ -274,7 +296,7 @@ Guide de démarrage, exemples et architecture backend : [`../src/api/README.md`]
 }
 ```
 
-## 4. Modèle de prévision (contrat de données, D-11 décidée)
+## 4. Modèle de prévision (contrat de données, D-11 — implémenté en Mission 014)
 
 - Grain : `target_hour` × `pickup_location_id` ; **horizon 24 h** (prévision horaire des pickups par zone, D-11).
 - Cible : `predicted_pickups` (float >= 0).
@@ -284,3 +306,4 @@ Guide de démarrage, exemples et architecture backend : [`../src/api/README.md`]
 - **Modèle complexe retenu seulement s'il est justifié** par l'évaluation par rapport aux baselines (D-11).
 - Les prévisions publiées portent `model_version`, `run_id`, `dataset_version`, et la période d'entraînement dans les métadonnées du run.
 - Les limites d'interprétation sont exposées dans l'API/dashboard : prévision de pickups observés, pas de demande totale.
+- **Implémentation Mission 014** : `src/forecasting/series.py` (grille murale `America/New_York`, DST, heure absente = `NaN` jamais zéro), `evaluation.py` (splits train 2025-01→2025-08 / validation 2025-09→2025-10 / test 2025-11→2025-12, lags t-24 h et t-168 h, masque commun, métriques MAE/RMSE, profil saisonnier hiérarchique zone×heure×jour, blend lag hebdomadaire, sélection d'hyperparamètres sur validation, contrôles anti-leakage), `publish.py` (documents, planification, index, vérification, `explain`), `run_forecast.py` (CLI). Modèle retenu `seasonal_blend_v1` (`seasonal_profile_blend`, poids lag hebdomadaire 0,3, lissages 1,0) : validation MAE 7,925703 vs baseline t-168 h 9,837008 et t-24 h 13,520315 ; test MAE 11,021532 vs 12,986692 et 12,973309 ; `leakage_checks.all_passed=true` ; zones faible volume documentées ; prévision publiée **rétrospective 2025** (origine 2025-10-31T23:00, cibles 2025-11-01), **aucune prévision 2026**. Preuves : `reports/evidence/mission014/` (`phase-a-audit.json`, `forecast-evaluation.json`, `forecast-publication-manifest.json`, `forecast-api-sample.json`, `mongodb-forecast-verification.json`, `real-backend-verification.json`).

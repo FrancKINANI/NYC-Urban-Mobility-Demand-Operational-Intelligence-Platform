@@ -118,6 +118,20 @@ export interface OdFlowRow {
   trip_count: number;
 }
 
+export interface ForecastRow {
+  target_hour: string;
+  pickup_location_id: number;
+  predicted_pickups: number;
+  horizon_hour: number;
+  forecast_origin: string;
+  forecast_timestamp: string;
+  model_version: string;
+  model_type: string;
+  dataset_version: string;
+  run_id: string;
+  generated_at: string;
+}
+
 export interface ErrorDetail {
   code: string;
   message: string;
@@ -164,9 +178,15 @@ export interface OdFlowParams extends PeriodParams {
   page: number;
 }
 
+export interface ForecastParams extends PeriodParams {
+  zone_id?: number;
+  model_version?: string;
+}
+
 export type OverviewEnvelope = Envelope<OverviewData>;
 export type DemandEnvelope = Envelope<DemandRow>;
 export type PerformanceEnvelope = Envelope<PerformanceRow>;
 export type OdFlowEnvelope = Envelope<OdFlowRow>;
+export type ForecastEnvelope = Envelope<ForecastRow>;
 export type RunsEnvelope = Envelope<RunInfo>;
 export type ZonesEnvelope = Envelope<ZoneInfo>;

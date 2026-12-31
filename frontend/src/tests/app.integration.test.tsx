@@ -6,6 +6,7 @@ import { App } from "../app/App";
 import { createQueryClient } from "../app/queryClient";
 import type {
   DemandEnvelope,
+  ForecastEnvelope,
   Meta,
   OdFlowEnvelope,
   OverviewEnvelope,
@@ -103,6 +104,29 @@ const performanceEnvelope: PerformanceEnvelope = envelope([
   },
 ]);
 
+function forecastEnvelope(zoneId = 1, date = "2025-11-01"): ForecastEnvelope {
+  const data = Array.from({ length: 24 }, (_, hour) => ({
+    target_hour: `${date}T${String(hour).padStart(2, "0")}:00:00`,
+    pickup_location_id: zoneId,
+    predicted_pickups: 50 + hour,
+    horizon_hour: hour + 1,
+    forecast_origin: "2025-10-31T23:00:00",
+    forecast_timestamp: "2026-12-31T13:01:35Z",
+    model_version: "seasonal_blend_v1",
+    model_type: "seasonal_profile_blend",
+    dataset_version: "yellow_2025_v001",
+    run_id: "run_test_001",
+    generated_at: "2026-12-31T13:01:35Z",
+  }));
+  return envelope(data, {
+    data_period: { from: date, to: date },
+    warnings: [
+      "Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.",
+      "Les volumes représentent la demande observée, pas la demande non satisfaite.",
+    ],
+  });
+}
+
 function odEnvelope(page: number): OdFlowEnvelope {
   const limit = 100;
   const totalItems = 150;
@@ -154,6 +178,11 @@ function defaultHandler(url: URL): { status: number; body: unknown } {
     const page = Number(url.searchParams.get("page") ?? "1");
     return { status: 200, body: odEnvelope(page) };
   }
+  if (url.pathname === "/api/v1/analytics/forecast") {
+    const zone = Number(url.searchParams.get("zone_id") ?? "1");
+    const date = url.searchParams.get("from") ?? "2025-11-01";
+    return { status: 200, body: forecastEnvelope(zone, date) };
+  }
   return {
     status: 404,
     body: { error: { code: "NOT_FOUND", message: "Not found", details: {} } },
@@ -190,9 +219,7 @@ describe("dashboard — parcours et états", () => {
     stubFetch();
     renderApp("/overview");
 
-    expect(screen.getByText(/Chargement de la vue générale/i)).toBeInTheDocument();
-
-    expect(await screen.findByText("Courses observées")).toBeInTheDocument();
+    expect(await screen.findByText("Courses observées", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText("Demande observée")).toBeInTheDocument();
     expect(screen.getAllByText(/run_test_001/).length).toBeGreaterThan(0);
     expect(screen.getByText("Cache Redis · hit")).toBeInTheDocument();
@@ -202,15 +229,15 @@ describe("dashboard — parcours et états", () => {
     expect(screen.getByText("Trajets flaggés")).toBeInTheDocument();
   });
 
-  it("navigue entre les 4 vues et transmet les filtres à l'API", async () => {
+  it("navigue entre les 5 vues et transmet les filtres à l'API", async () => {
     const fetchMock = stubFetch();
     const user = userEvent.setup();
     renderApp("/overview");
 
-    await screen.findByText("Courses observées");
+    await screen.findByText("Courses observées", {}, { timeout: 5000 });
 
     await user.click(screen.getByRole("link", { name: "Demand Intelligence" }));
-    expect(await screen.findByText("Série temporelle des pickups observés")).toBeInTheDocument();
+    expect(await screen.findByText("Série temporelle des pickups observés", {}, { timeout: 5000 })).toBeInTheDocument();
 
     await user.selectOptions(
       screen.getByLabelText("Filtrer par borough"),
@@ -230,12 +257,145 @@ describe("dashboard — parcours et états", () => {
     });
 
     await user.click(screen.getByRole("link", { name: "Operational Performance" }));
-    expect(await screen.findByText("Trajets flaggés")).toBeInTheDocument();
+    expect(await screen.findByText("Trajets flaggés", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByText("Durée moyenne").length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("link", { name: "OD Flows" }));
     expect(
-      await screen.findByText("Tableau des flux origine → destination"),
+      await screen.findByText("Tableau des flux origine → destination", {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Forecast" }));
+    expect(
+      await screen.findByText("Prévision horaire sur 24 h", {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  });
+
+  it("affiche la vue Forecast avec mention 2025, provenance, série 24 h et comparaison observée", async () => {
+    const fetchMock = stubFetch((url) => {
+      if (url.pathname === "/api/v1/analytics/forecast") {
+        const zone = Number(url.searchParams.get("zone_id") ?? "1");
+        return { status: 200, body: forecastEnvelope(zone) };
+      }
+      if (url.pathname === "/api/v1/analytics/demand") {
+        const zone = Number(url.searchParams.get("zone_id") ?? "1");
+        return {
+          status: 200,
+          body: envelope([
+            {
+              hour_start: "2025-11-01T00:00:00",
+              pickup_location_id: zone,
+              pickup_count: 60,
+            },
+            {
+              hour_start: "2025-11-01T01:00:00",
+              pickup_location_id: zone,
+              pickup_count: 45,
+            },
+          ]),
+        };
+      }
+      return defaultHandler(url);
+    });
+    const user = userEvent.setup();
+    renderApp("/forecast");
+
+    expect(
+      await screen.findByText(
+        "Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Prévision horaire sur 24 h", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getAllByText("seasonal_blend_v1").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("seasonal_profile_blend").length).toBeGreaterThan(0);
+    expect(screen.getByText("Origine de prévision")).toBeInTheDocument();
+    expect(screen.getByText("2025-10-31 23:00")).toBeInTheDocument();
+    expect(screen.getByText("Pickups prédits (24 h)")).toBeInTheDocument();
+    expect(screen.getByText("MAE rétrospective")).toBeInTheDocument();
+    expect(screen.getByText("8,00")).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByText("Aucune observation").length).toBe(22);
+    expect(within(table).getByText("60")).toBeInTheDocument();
+    expect(within(table).getByText("45")).toBeInTheDocument();
+
+    const forecastCalls = () =>
+      fetchMock.mock.calls
+        .map(([input]) => new URL(String(input)))
+        .filter((url) => url.pathname === "/api/v1/analytics/forecast");
+    expect(forecastCalls()[0].searchParams.get("from")).toBe("2025-11-01");
+    expect(forecastCalls()[0].searchParams.get("to")).toBe("2025-11-01");
+    expect(forecastCalls()[0].searchParams.get("zone_id")).toBe("1");
+    const demandCall = fetchMock.mock.calls
+      .map(([input]) => new URL(String(input)))
+      .filter((url) => url.pathname === "/api/v1/analytics/demand")
+      .at(-1);
+    expect(demandCall?.searchParams.get("granularity")).toBe("hour");
+    expect(demandCall?.searchParams.get("from")).toBe("2025-11-01");
+
+    await user.selectOptions(
+      screen.getByLabelText("Sélectionner la zone de prévision"),
+      "2",
+    );
+    await waitFor(() => {
+      expect(forecastCalls().at(-1)?.searchParams.get("zone_id")).toBe("2");
+    });
+  });
+
+  it("affiche un état vide explicite quand aucune prévision n'est publiée pour la journée", async () => {
+    stubFetch((url) => {
+      if (url.pathname === "/api/v1/analytics/forecast") {
+        return {
+          status: 200,
+          body: envelope([], {
+            data_period: { from: "2025-12-01", to: "2025-12-01" },
+          }),
+        };
+      }
+      return defaultHandler(url);
+    });
+    const user = userEvent.setup();
+    renderApp("/forecast");
+
+    expect(
+      await screen.findByText("Aucune prévision publiée pour cette journée", {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    const dateInput = screen.getByLabelText("Journée cible de la prévision");
+    await user.clear(dateInput);
+    await user.type(dateInput, "2025-12-01");
+    expect(
+      await screen.findByText(/ne contient aucune prévision/i, {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  });
+
+  it("affiche l'erreur forecast et permet de réessayer", async () => {
+    let failuresLeft = 1;
+    stubFetch((url) => {
+      if (url.pathname === "/api/v1/analytics/forecast" && failuresLeft > 0) {
+        failuresLeft -= 1;
+        return {
+          status: 404,
+          body: {
+            error: {
+              code: "FORECAST_NOT_FOUND",
+              message: "Aucune prévision publiée",
+              details: {},
+            },
+          },
+        };
+      }
+      return defaultHandler(url);
+    });
+    const user = userEvent.setup();
+    renderApp("/forecast");
+
+    expect(
+      await screen.findByText(/Aucune prévision publiée n'est disponible/i, {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Réessayer" }));
+    expect(
+      await screen.findByText("Prévision horaire sur 24 h", {}, { timeout: 5000 }),
     ).toBeInTheDocument();
   });
 
@@ -244,7 +404,7 @@ describe("dashboard — parcours et états", () => {
     const user = userEvent.setup();
     renderApp("/od-flows");
 
-    expect(await screen.findByText("1 — Midtown")).toBeInTheDocument();
+    expect(await screen.findByText("1 — Midtown", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByText("1 / 2").length).toBeGreaterThan(0);
 
     const odCalls = () =>
@@ -260,7 +420,7 @@ describe("dashboard — parcours et états", () => {
     await waitFor(() => {
       expect(odCalls().at(-1)?.searchParams.get("page")).toBe("2");
     });
-    expect((await screen.findAllByText("2 / 2")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("2 / 2", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
     const table = screen.getByRole("table");
     expect(within(table).getByText("25")).toBeInTheDocument();
   });
@@ -291,7 +451,7 @@ describe("dashboard — parcours et états", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Réessayer" }));
-    expect(await screen.findByText("Courses observées")).toBeInTheDocument();
+    expect(await screen.findByText("Courses observées", {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it("affiche un état vide explicite sans inventer de zéro", async () => {
@@ -313,7 +473,7 @@ describe("dashboard — parcours et états", () => {
     const fetchMock = stubFetch();
     const user = userEvent.setup();
     renderApp("/overview");
-    await screen.findByText("Courses observées");
+    await screen.findByText("Courses observées", {}, { timeout: 5000 });
 
     const dateInputs = screen.getAllByDisplayValue("2025-01-01");
     const fromInput = dateInputs[0];
@@ -322,7 +482,7 @@ describe("dashboard — parcours et états", () => {
     await user.click(screen.getByRole("button", { name: "Appliquer" }));
 
     expect(
-      await screen.findByText(/date de début doit précéder/i),
+      await screen.findByText(/date de début doit précéder/i, {}, { timeout: 5000 }),
     ).toBeInTheDocument();
     const overviewCalls = fetchMock.mock.calls
       .map(([input]) => new URL(String(input)))

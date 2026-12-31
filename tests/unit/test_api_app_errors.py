@@ -80,11 +80,18 @@ def test_unknown_route_and_write_method_are_structured_errors() -> None:
         assert not_found.status_code == 404
         assert not_found.json()["error"]["code"] == "NOT_FOUND"
 
-        forecast = client.get(
+        forecast_invalid = client.get(
+            "/api/v1/analytics/forecast?from=2025-01-01&to=2025-01-02"
+            "&model_version=bad%20version"
+        )
+        assert forecast_invalid.status_code == 400
+        assert forecast_invalid.json()["error"]["code"] == "INVALID_PARAMETER"
+
+        forecast_unreachable = client.get(
             "/api/v1/analytics/forecast?from=2025-01-01&to=2025-01-02"
         )
-        assert forecast.status_code == 404
-        assert forecast.json()["error"]["code"] == "NOT_FOUND"
+        assert forecast_unreachable.status_code == 503
+        assert forecast_unreachable.json()["error"]["code"] == "MONGODB_UNAVAILABLE"
 
         write = client.post("/api/v1/zones", json={})
         assert write.status_code == 405
@@ -106,11 +113,12 @@ def test_only_read_only_api_routes_exist() -> None:
         "/api/v1/analytics/demand",
         "/api/v1/analytics/performance",
         "/api/v1/analytics/od-flows",
+        "/api/v1/analytics/forecast",
     }
     for path, operations in paths.items():
         assert set(operations) == {"get"}
         lowered = path.lower()
-        for forbidden in ("admin", "pipeline", "ingest", "publish", "forecast", "write"):
+        for forbidden in ("admin", "pipeline", "ingest", "publish", "write"):
             assert forbidden not in lowered
 
 
@@ -124,6 +132,7 @@ def test_mongodb_unavailable_returns_structured_503_for_health_and_analytics() -
         for url in (
             "/health",
             "/api/v1/analytics/overview?from=2025-01-01&to=2025-01-02",
+            "/api/v1/analytics/forecast?from=2025-01-01&to=2025-01-02",
             "/api/v1/meta/runs?limit=5",
         ):
             response = client.get(url)

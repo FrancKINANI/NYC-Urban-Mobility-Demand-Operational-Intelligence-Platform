@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "dataset_version": "yellow_2025_v001",
+    "run_id": "run_20261229T1842Z_m009_c",
+    "generated_at": "2026-12-31T13:07:06Z",
+    "cached": true,
+    "timezone": "America/New_York",
+    "data_period": {
+      "from": "2025-11-01",
+      "to": "2025-11-01"
+    },
+    "warnings": [
+      "Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.",
+      "Les volumes représentent les courses enregistrées (demande observée), pas la demande non satisfaite."
+    ],
+    "pagination": null
+  },
+  "filters": {
+    "from": "2025-11-01",
+    "model_version": "seasonal_blend_v1",
+    "to": "2025-11-01",
+    "zone_id": 161
+  },
+  "data": [
+    {
+      "target_hour": "2025-11-01T00:00:00",
+      "pickup_location_id": 161,
+      "predicted_pickups": 118.429,
+      "horizon_hour": 1,
+      "forecast_origin": "2025-10-31T23:00:00",
+      "forecast_timestamp": "2026-12-31T13:01:35Z",
+      "model_version": "seasonal_blend_v1",
+      "model_type": "seasonal_profile_blend",
+      "dataset_version": "yellow_2025_v001",
+      "run_id": "run_20261229T1842Z_m009_c",
+      "generated_at": "2026-12-31T13:01:35Z"
+    },
+    {
+      "target_hour": "2025-11-01T01:00:00",
+      "pickup_location_id": 161,
+      "predicted_pickups": 44.343,
+      "horizon_hour": 2,
+      "forecast_origin": "2025-10-31T23:00:00",
+      "forecast_timestamp": "2026-12-31T13:01:35Z",
+      "model_version": "seasonal_blend_v1",
+      "model_type": "seasonal_profile_blend",
+      "dataset_version": "yellow_2025_v001",
+      "run_id": "run_20261229T1842Z_m009_c",
+      "generated_at": "2026-12-31T13:01:35Z"
+    },
+    {
+      "target_hour": "2025-11-01T02:00:00",
+      "pickup_location_id": 161,
+      "predicted_pickups": 20.257,
+      "horizon_hour": 3,
+      "forecast_origin": "2025-10-31T23:00:00",
+      "forecast_timestamp": "2026-12-31T13:01:35Z",
+      "model_version": "seasonal_blend_v1",
+      "model_type": "seasonal_profile_blend",
+      "dataset_version": "yellow_2025_v001",
+      "run_id": "run_20261229T1842Z_m009_c",
+      "generated_at": "2026-12-31T13:01:35Z"
+    }
+  ]
+}

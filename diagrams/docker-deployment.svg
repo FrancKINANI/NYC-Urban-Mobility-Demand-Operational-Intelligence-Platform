@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 910" role="img" lang="fr" aria-labelledby="dk-title dk-desc" width="1180" height="910">
-  <title id="dk-title">Déploiement Docker — stack de développement et Lab B permanent (état 2026-12-30)</title>
-  <desc id="dk-desc">Schéma du déploiement Docker : stack de développement docker-compose.dev.yml (nyc-mobility-hadoop:3.5.0 mono-nœud, nyc-mobility-mongodb:8.0, nyc-mobility-redis redis:8.8 volatile, ports loopback, volumes persistants) et cluster Lab B permanent docker-compose.lab-multinode.yml (master + worker1 + worker2, 2 DataNodes LIVE, 2 NodeManagers RUNNING, RF=2 logique sur un hôte physique unique) utilisé pour le pipeline Mission 009 (48 722 602 lignes lues, MongoDB nyc_mobility publié). API FastAPI, dashboard React/TypeScript/Recharts, cache applicatif Redis TTL 300 s et prévision restent à implémenter. Aucune exposition publique ; secrets hors Git.</desc>
+  <title id="dk-title">Déploiement Docker — stack de développement et Lab B permanent (état 2026-12-31)</title>
+  <desc id="dk-desc">Schéma du déploiement Docker : stack de développement docker-compose.dev.yml (nyc-mobility-hadoop:3.5.0 mono-nœud, nyc-mobility-mongodb:8.0, nyc-mobility-redis redis:8.8 volatile, ports loopback, volumes persistants) et cluster Lab B permanent docker-compose.lab-multinode.yml (master + worker1 + worker2, 2 DataNodes LIVE, 2 NodeManagers RUNNING, RF=2 logique sur un hôte physique unique) utilisé pour le pipeline Mission 009 (48 722 602 lignes lues, MongoDB nyc_mobility publié). API FastAPI, dashboard React/TypeScript/Recharts 5 vues, cache applicatif Redis TTL 300 s et prévision 24 h sont implémentés et vérifiés (Missions 011–014). Migration Kiri (URL publique de démo, docs/17) à venir. Aucune exposition publique aujourd'hui ; secrets hors Git.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
@@ -26,14 +26,14 @@
 
   <rect class="bg" width="1180" height="910"/>
   <text x="28" y="42" class="title">Déploiement Docker — stack de développement et Lab B permanent</text>
-  <text x="28" y="64" class="subtitle">État 2026-12-30 · ports sur 127.0.0.1 uniquement · Lab B (1 master + 2 workers) healthy et utilisé par le pipeline Mission 009 · API/dashboard/prévision à implémenter</text>
+  <text x="28" y="64" class="subtitle">État 2026-12-31 · ports sur 127.0.0.1 uniquement · Lab B healthy (pipeline Mission 009) · API, dashboard 5 vues, Redis et prévision implémentés (M011–M014) · migration Kiri à venir</text>
 
   <!-- Legend -->
   <rect x="28" y="82" width="860" height="58" fill="#ffffff" stroke="#cbd5e1" rx="8"/>
   <rect x="42" y="94" width="16" height="16" class="box"/>
-  <text x="66" y="106" class="legend-text">Composant validé et en place (images/volumes/conteneurs) — pipeline A–D exécuté en Mission 009</text>
+  <text x="66" y="106" class="legend-text">Composant validé et en place (images/volumes/conteneurs) — pipeline A–D (M009) et services applicatifs (M011–M014)</text>
   <rect x="42" y="114" width="16" height="16" class="box-planned"/>
-  <text x="66" y="126" class="legend-text">Prévu / non implémenté (API FastAPI, dashboard, cache applicatif, prévision) ou à durcir en production</text>
+  <text x="66" y="126" class="legend-text">Évolution à venir (migration Kiri pour la démo publique) ou à durcir en production</text>
 
   <!-- Dev stack zone -->
   <rect class="zone" x="28" y="158" width="1124" height="276"/>
@@ -56,17 +56,17 @@
   <text x="436" y="284" class="box-small">Volume mongo_data → /data/db</text>
   <text x="436" y="302" class="box-small">Healthcheck mongosh ping</text>
   <text x="436" y="320" class="box-small">Collections : pipeline_runs, zones, demand_hourly_zone,</text>
-  <text x="436" y="336" class="box-small">performance_hourly_zone, od_flows</text>
-  <text x="436" y="354" class="box-small">forecast_hourly_zone différée (D-11)</text>
+  <text x="436" y="336" class="box-small">performance_hourly_zone, od_flows, forecast_hourly_zone</text>
+  <text x="436" y="354" class="box-small">forecast_hourly_zone : 6 288 docs, 3 index (M014)</text>
 
-  <rect class="box-planned" x="770" y="202" width="356" height="170"/>
+  <rect class="box" x="770" y="202" width="356" height="170"/>
   <text x="786" y="228" class="box-title">nyc-mobility-redis — redis:8.8 (démo obligatoire)</text>
   <text x="786" y="248" class="box-text">Cache-aside dérivé, volatile, sans AOF/RDB</text>
   <text x="786" y="266" class="box-small">Port 6379 sur 127.0.0.1 · volume redis_data non monté</text>
-  <text x="786" y="284" class="box-small">D-10 décidée : TTL initial 300 s, clés versionnées</text>
+  <text x="786" y="284" class="box-small">D-10 : TTL 300 s, clés versionnées</text>
   <text x="786" y="302" class="box-small">(dataset_version, run_id actif, endpoint, paramètres)</text>
   <text x="786" y="320" class="box-small">Fallback MongoDB si Redis indisponible</text>
-  <text x="786" y="338" class="box-small">Code applicatif, fallback et benchmark à implémenter</text>
+  <text x="786" y="338" class="box-small">Code, fallback et benchmark implémentés (M012)</text>
   <text x="786" y="356" class="box-small">Redis n'est jamais source de vérité ni critique</text>
 
   <!-- Lab B zone -->
@@ -107,13 +107,13 @@
   <text x="786" y="674" class="box-small">MongoDB nyc_mobility publiée depuis ce cluster</text>
 
   <!-- Future services -->
-  <rect class="box-planned" x="28" y="742" width="1124" height="98"/>
-  <text x="46" y="768" class="box-title">À implémenter (Mission 011+) — API, dashboard, cache applicatif, prévision</text>
-  <text x="46" y="790" class="box-text">API FastAPI (D-09) : validation, lecture MongoDB, cache-aside Redis TTL 300 s avec fallback MongoDB (D-10), variation période précédente / seuil 20 (D-12), local sans auth sur 127.0.0.1 (D-15).</text>
-  <text x="46" y="810" class="box-small">Dashboard React/TypeScript/Recharts (D-09) : consommation exclusive de l'API, avertissement demande observée. Prévision 24 h par zone (D-11) : baselines naïve t-24 h et saisonnière t-168 h, évaluation chronologique, collection forecast_hourly_zone.</text>
-  <text x="46" y="830" class="box-small">Aucun endpoint de lancement arbitraire de jobs Hadoop ; MongoDB et Redis non exposés publiquement ; secrets hors Git.</text>
+  <rect class="box-ever" x="28" y="742" width="1124" height="98"/>
+  <text x="46" y="768" class="box-title">Implémenté et vérifié (Missions 011–014) — API, dashboard 5 vues, cache Redis, prévision ; à venir : Kiri</text>
+  <text x="46" y="790" class="box-text">API FastAPI (D-09) : 8 endpoints, validation, lecture MongoDB, cache-aside Redis TTL 300 s + fallback MongoDB (D-10), local sans auth sur 127.0.0.1 (D-15).</text>
+  <text x="46" y="810" class="box-small">Dashboard React/TS/Recharts (D-09) : 5 vues dont Forecast, avertissement demande observée et mention 2025≠2026. Prévision 24 h (D-11) : seasonal_blend_v1, 6 288 docs, API /forecast, cache Redis vérifié (M014).</text>
+  <text x="46" y="830" class="box-small">Aucun endpoint de lancement de jobs Hadoop ; MongoDB et Redis non exposés publiquement ; secrets hors Git. À venir : migration Kiri (URL publique de démo, docs/17).</text>
 
   <!-- Footer note -->
-  <text x="28" y="870" class="note">Limites connues : Lab B = un seul hôte physique et un disque (RF=2 logique, pas de HA physique) · images aux tags mutables (S-08, épingler par digest avant production) · l'image hadoop embarque snappy-java 1.1.10.4 (CVE runtime documentée, snapshot TLC considéré de confiance).</text>
-  <text x="28" y="892" class="box-small">Références : docs/12-docker-environment.md · docs/15-lab-b-reference-and-experimentation.md · docs/reviews/mission009-production-pipeline-report.md · docs/reviews/mission010-global-audit-report.md · tests d'intégration HDFS (tests/integration/).</text>
+  <text x="28" y="870" class="note">Limites connues : Lab B = un seul hôte physique et un disque (RF=2 logique, pas de HA physique) · images aux tags mutables (S-08, épingler par digest avant production) · l'image hadoop embarque snappy-java 1.1.10.9 (jar et WAR YARN ; snapshot TLC considéré de confiance).</text>
+  <text x="28" y="892" class="box-small">Références : docs/12-docker-environment.md · docs/15-lab-b-reference-and-experimentation.md · docs/17-migration-kiri-demonstration-publique.md · docs/reviews/mission014-forecasting-report.md · tests d'intégration HDFS (tests/integration/).</text>
 </svg>

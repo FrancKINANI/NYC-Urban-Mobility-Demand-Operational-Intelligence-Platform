@@ -63,4 +63,4 @@ Le nom canonique **`performance_hourly_zone`** est retenu (et non `performance_p
 
 ## Questions ouvertes
 
-**Aucune décision ouverte D-07/D-08/D-09/D-15** (closes le 2026-12-29). Conditions résiduelles : collection/index `forecast_hourly_zone` (prévision non implémentée) et revalidation `explain("executionStats")` sur les requêtes réelles de l'API ; la publication idempotente/versionnée et `explain` sur requêtes représentatives sont validés (Mission 009).
+**Aucune décision ouverte D-07/D-08/D-09/D-15** (closes le 2026-12-29). Conditions résiduelles satisfaites : collection/index `forecast_hourly_zone` créés/publiés/validés en Mission 014 (6 288 documents, 3 index, `explain` IXSCAN) et `explain("executionStats")` revalidé sur les requêtes réelles de l'API (Missions 011 et 014) ; la publication idempotente/versionnée et `explain` sur requêtes représentatives sont validés (Mission 009).

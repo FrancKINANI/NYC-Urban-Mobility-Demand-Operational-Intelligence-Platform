@@ -1,9 +1,9 @@
 # Frontend — NYC Urban Mobility Intelligence
 
-Dashboard React / TypeScript strict / Vite / Recharts consommant l'API FastAPI en lecture seule du projet. Quatre vues : **Overview**, **Demand Intelligence**, **Operational Performance**, **OD Flows**.
+Dashboard React / TypeScript strict / Vite / Recharts consommant l'API FastAPI en lecture seule du projet. Cinq vues : **Overview**, **Demand Intelligence**, **Operational Performance**, **OD Flows**, **Forecast**.
 
 > **Demande observée** : les volumes affichés sont les courses enregistrées, jamais la demande non satisfaite.
-> **Prévisions** : non disponibles dans ce MVP (D-11 non implémentée) ; `GET /api/v1/analytics/forecast` renvoie `404` et n'est pas présenté comme disponible.
+> **Prévisions** : prévisions horaires 2025 rétrospectives (D-11, Mission 014), publiées pour une fenêtre hors échantillon (origine `2025-10-31T23:00`, cibles `2025-11-01`). **Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.**
 
 ## 1. Prérequis
 
@@ -57,7 +57,7 @@ npm run build     # tsc --noEmit && vite build -> dist/
 npm run preview   # sert dist/ sur 127.0.0.1:5173
 ```
 
-Le build de production a été exécuté avec succès (`dist/index.html`, CSS ~14,9 kB, JS ~855 kB / 250 kB gzip — Recharts inclus). Un avertissement de taille de chunk (> 500 kB) subsiste ; aucune optimisation de découpage n'a été ajoutée dans cette mission.
+Le build de production a été exécuté avec succès avec **découpage par routes** (`React.lazy` + `Suspense`) : chunk d'entrée ~309 kB (98 kB gzip), vues 6–22 kB chacune, chunk partagé de graphiques Recharts ~448 kB (129 kB gzip) chargé à la demande avec la première vue, CSS ~15 kB. Plus d'avertissement Vite de chunk > 500 kB ; le fallback de chargement affiche « Chargement de la vue… ».
 
 ## 3. Variables d'environnement
 
@@ -81,7 +81,7 @@ frontend/
 │   └── verify-real-backend.mjs  # vérification navigateur + captures contre API réelle
 └── src/
     ├── app/
-    │   ├── App.tsx             # shell, navigation 4 vues, routes React Router
+    │   ├── App.tsx             # shell, navigation 5 vues, routes React Router
     │   ├── queryClient.ts      # QueryClient TanStack Query
     │   ├── GlobalPeriodProvider.tsx / PeriodContext.ts
     │   └── ErrorBoundary.tsx
@@ -91,7 +91,8 @@ frontend/
     │   ├── overview/OverviewPage.tsx
     │   ├── demand/DemandPage.tsx
     │   ├── performance/PerformancePage.tsx
-    │   └── od-flows/OdFlowsPage.tsx
+    │   ├── od-flows/OdFlowsPage.tsx
+    │   └── forecast/ForecastPage.tsx
     ├── hooks/
     │   ├── useApiQueries.ts    # hooks TanStack Query par endpoint
     │   └── useGlobalPeriod.ts
@@ -101,6 +102,7 @@ frontend/
     │   ├── dates.ts            # validation période, période précédente
     │   ├── format.ts           # formatage FR, null -> « Indisponible », D-12
     │   ├── series.ts           # agrégations additives/pondérées, heatmap
+    │   ├── forecast.ts         # série 24 h + comparaison observée (null ≠ 0), mention 2025≠2026
     │   └── chart.ts            # palette et constantes Recharts
     ├── styles/global.css       # tokens CSS, responsive, thème sobre
     └── tests/                  # setup + tests Vitest / Testing Library
@@ -110,7 +112,7 @@ frontend/
 
 - **React 19 + TypeScript 5.9 strict + Vite 7** : stack imposée D-09, typage explicite des contrats réels, build rapide.
 - **Recharts 3** : graphiques déclaratifs pour séries temporelles, barres, répartition et comparaisons.
-- **React Router 7** : navigation entre les 4 vues avec URL propres (`/overview`, `/demand`, `/performance`, `/od-flows`).
+- **React Router 7** : navigation entre les 5 vues avec URL propres (`/overview`, `/demand`, `/performance`, `/od-flows`, `/forecast`), découpage par routes `React.lazy` + `Suspense`.
 - **TanStack Query 5** : cache de requêtes, déduplication, états `loading/error/success`, annulation via `AbortSignal`, retry limité (1 tentative sur erreurs réseau/5xx, aucune sur 4xx).
 - **Aucune bibliothèque de composants** : CSS maison avec tokens, composants légers.
 - **Aucun calcul analytique dupliqué** : les KPI et moyennes viennent de l'API ; le frontend ne fait que des sommes additives et des moyennes pondérées à partir des champs `sum_*`, `trip_count`, `speed_valid_count` exposés par l'API (jamais de moyenne de moyennes). `median_duration_min` reste `null` et s'affiche « Indisponible ».
@@ -134,15 +136,14 @@ frontend/
 | `GET /api/v1/analytics/demand` | Vue Demand (série, zones, borough, heatmap) |
 | `GET /api/v1/analytics/performance` | Vue Performance (courante + période précédente) |
 | `GET /api/v1/analytics/od-flows` | Vue OD Flows (tableau paginé, `limit` 1..500, `page` 1..100) |
-
-`forecast` n'est pas appelé : l'endpoint n'existe pas (404) et la vue Forecast est hors périmètre de cette mission.
+| `GET /api/v1/analytics/forecast` | Vue Forecast (série horaire 24 h par zone, `zone_id`, journée cible, `model_version` optionnel, provenance, avertissements 2025≠2026) |
 
 ## 5. Vues et fonctionnalités
 
 ### Layout global
 
 - En-tête : titre, statut API/MongoDB/Redis et run actif (`meta/runs`) ;
-- navigation 4 vues ;
+- navigation 5 vues ;
 - filtre global de période (`from`/`to` ISO `YYYY-MM-DD`, max 31 jours inclus, validation locale avant appel) ;
 - barre de provenance sur chaque vue : `dataset_version`, `run_id`, période, `generated_at`, fuseau, indicateur discret `meta.cached` (`Cache Redis · hit` / `MongoDB · cache miss` / `MongoDB · cache indisponible`) ;
 - bandeau « Demande observée » reprenant `meta.warnings` et rappelant que les courses ne sont pas la demande non satisfaite.
@@ -176,6 +177,15 @@ frontend/
 - tableau période / origine / destination / volume et KPI de page (lignes affichées, volume de la page, total de flux, page courante) ;
 - état vide explicite si aucun flux.
 
+### Forecast (`/forecast`)
+
+- sélection de la zone (défaut 161) et de la journée cible de 24 h (défaut `2025-11-01`, fenêtre publiée ; `min`/`max` = bornes du dataset 2025) ; le filtre de période globale n'est pas appliqué ;
+- série Recharts 24 h : pickups prédits vs demande observée de la même journée ; une heure sans observation reste vide (« Aucune observation »), jamais zéro ;
+- KPI : total prédit sur 24 h, pic horaire prédit, nombre d'heures, MAE rétrospective calculée sur les seules heures observées ;
+- provenance : `model_version`, `model_type`, `forecast_origin`, `forecast_timestamp`, horizon 1→24 h, `dataset_version`, `run_id` ;
+- mention obligatoire affichée en tête de vue : « Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026. » ;
+- états : chargement, vide explicite si aucune prévision publiée pour la journée/zone, erreur avec « Réessayer », comparaison observée indisponible sans masquer la prévision.
+
 ### États et erreurs
 
 Chaque vue gère : chargement, succès, erreur avec bouton « Réessayer », état vide explicite, valeurs nulles/partielles. Les erreurs sont affichées en clair (jamais de page vide silencieuse). Un `ErrorBoundary` couvre les erreurs de rendu.
@@ -190,25 +200,25 @@ npm run build       # TypeScript strict + build production
 npm run test:real   # vérification navigateur contre API + MongoDB + Redis réels
 ```
 
-- **Tests unitaires et d'intégration frontend** : 5 fichiers, **36 tests** — client API (sérialisation, erreurs, timeout, annulation), formatage (null → indisponible, dates, D-12), validation de période, agrégations pondérées (dénominateurs, pas de moyenne de moyennes, heatmap), parcours intégré (navigation 4 vues, filtres transmis, pagination OD, erreur + retry, état vide, période invalide).
-- **Vérification réelle** (`npm run test:real`, `scripts/verify-real-backend.mjs`) : nécessite l'API sur `127.0.0.1:8000`, le frontend sur `127.0.0.1:5173` et Chromium Playwright dans `~/.cache/ms-playwright` (ou `PLAYWRIGHT_CHROMIUM_EXECUTABLE`). Le script vérifie `/health`, le cache Redis (`meta.cached=true` au second appel), `forecast` 404, les 4 vues, le filtre zone + heatmap horaire, la pagination OD réelle, l'absence de débordement horizontal desktop/tablette/mobile et l'absence d'erreurs console/page ; il produit les captures et `reports/evidence/mission013/real-backend-verification.json`.
+- **Tests unitaires et d'intégration frontend** : 6 fichiers, **45 tests** — client API (sérialisation, erreurs, timeout, annulation, URL forecast), formatage (null → indisponible, dates, D-12), validation de période, agrégations pondérées (dénominateurs, pas de moyenne de moyennes, heatmap), utilitaires forecast (mention 2025≠2026, jointure sans zéro inventé, MAE sur heures observées, provenance), parcours intégré (navigation 5 vues, filtres transmis, pagination OD, erreur + retry, état vide, période invalide, vue Forecast avec provenance/zone/état vide/erreur).
+- **Vérification réelle** (`npm run test:real`, `scripts/verify-real-backend.mjs`) : nécessite l'API sur `127.0.0.1:8000`, le frontend sur `127.0.0.1:5173` et Chromium Playwright dans `~/.cache/ms-playwright` (ou `PLAYWRIGHT_CHROMIUM_EXECUTABLE`). Le script vérifie `/health`, le cache Redis (`meta.cached=true` au second appel), l'endpoint `forecast` réel (24 lignes, horizons 1..24, origine `2025-10-31T23:00`, modèle `seasonal_blend_v1`, avertissement 2025≠2026, cache hit, modèle inconnu → 404 `FORECAST_NOT_FOUND`), les 5 vues, le filtre zone + heatmap horaire, la pagination OD réelle, la vue Forecast (série 24 h, provenance, zone 161, tableau 24 lignes), l'absence de débordement horizontal desktop/tablette/mobile et l'absence d'erreurs console/page ; il produit les captures et `reports/evidence/mission014/real-backend-verification.json`.
 
-Résultats observés au 2026-12-31 : lint 0 problème, 36/36 tests, build production OK, 17/17 vérifications réelles passées, captures dans `reports/evidence/mission013/`.
+Résultats observés au 2026-12-31 (Mission 014) : lint 0 problème, 45/45 tests, build production OK, 25/25 vérifications réelles passées, 11 captures dans `reports/evidence/mission014/`.
 
 ## 7. Limites connues
 
-- `forecast` absent (D-11 non implémentée) : aucune vue Forecast ni prévision ;
+- prévisions **rétrospectives 2025 uniquement** (fenêtre publiée : cibles `2025-11-01`, origine `2025-10-31T23:00`) : aucune prévision 2026, la mention obligatoire 2025≠2026 est affichée ; zones à faible volume et mois de décembre moins précis (voir rapport Mission 014) ;
 - `median_duration_min` toujours `null` (D-07) : affiché « Indisponible », jamais inventé ;
 - pas de tri serveur sur OD Flows (l'API n'expose pas de paramètre `sort`) : le tri s'applique à la page courante, l'ordre natif de l'API est conservé par défaut ;
 - données 2024 absentes du périmètre actif : les comparaisons avec la période précédente sur janvier 2025 affichent un état vide explicite ;
 - pas de service frontend/API dans Docker Compose (démarrage local en deux processus loopback) ;
-- pas de découpage de bundle (avertissement Vite > 500 kB) ;
+- chunk partagé de graphiques Recharts encore volumineux (~448 kB / 129 kB gzip) malgré le découpage par routes : à surveiller si d'autres dépendances graphiques sont ajoutées ;
 - pas d'authentification (l'API est en lecture seule sur loopback, D-15) ;
 - CI : job frontend ajouté (lint, tests, build) sans services externes ; la vérification réelle navigateur reste locale et opt-in.
 
 ## 8. Documentation liée
 
-- Rapport de mission : `../docs/reviews/mission013-dashboard-foundation-report.md`
+- Rapports de mission : `../docs/reviews/mission013-dashboard-foundation-report.md`, `../docs/reviews/mission014-forecasting-report.md`
 - Architecture frontend et démarrage : `../docs/16-frontend-dashboard.md`
 - Contrats API : `../docs/06-data-schemas-and-api.md`, `../src/api/README.md`
-- Preuves et captures : `../reports/evidence/mission013/`
+- Preuves et captures : `../reports/evidence/mission013/`, `../reports/evidence/mission014/`

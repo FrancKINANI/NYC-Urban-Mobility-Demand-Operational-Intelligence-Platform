@@ -1,0 +1,314 @@
+{
+  "dataset_version": "yellow_2025_v001",
+  "run_id": "run_20261229T1842Z_m009_c",
+  "documents_loaded": 1430167,
+  "zero_observations": 0,
+  "zones": 262,
+  "hours": 8759,
+  "first_hour": "2025-01-01T00:00:00",
+  "last_hour": "2025-12-31T23:00:00",
+  "days": 365,
+  "expected_cells": 2294858,
+  "observed_cells": 1430167,
+  "missing_cells": 864691,
+  "coverage_ratio": 0.623205,
+  "missing_policy": "NaN (heure absente jamais assimilée à zéro)",
+  "hours_per_day_min": 23,
+  "hours_per_day_max": 24,
+  "non_standard_days": [
+    {
+      "date": "2025-03-09",
+      "hours": 23,
+      "missing_hours": [
+        "02:00"
+      ]
+    }
+  ],
+  "dst_spring_forward_2025_03_09": {
+    "hours": 23,
+    "missing_hours": [
+      "02:00"
+    ]
+  },
+  "dst_fall_back_2025_11_02": {
+    "hours": 24,
+    "note": "heure 01:00 répétée fusionnée dans un seul bucket mural (D-06)"
+  },
+  "zone_observed_hours": {
+    "min": 6,
+    "median": 5842.0,
+    "max": 8759
+  },
+  "low_volume_threshold_total_pickups": 100,
+  "low_volume_zones": [
+    {
+      "pickup_location_id": 2,
+      "observed_hours": 64,
+      "total_pickups": 69.0
+    },
+    {
+      "pickup_location_id": 5,
+      "observed_hours": 20,
+      "total_pickups": 20.0
+    },
+    {
+      "pickup_location_id": 44,
+      "observed_hours": 36,
+      "total_pickups": 40.0
+    },
+    {
+      "pickup_location_id": 84,
+      "observed_hours": 26,
+      "total_pickups": 30.0
+    },
+    {
+      "pickup_location_id": 99,
+      "observed_hours": 6,
+      "total_pickups": 7.0
+    },
+    {
+      "pickup_location_id": 105,
+      "observed_hours": 7,
+      "total_pickups": 7.0
+    },
+    {
+      "pickup_location_id": 109,
+      "observed_hours": 75,
+      "total_pickups": 79.0
+    },
+    {
+      "pickup_location_id": 187,
+      "observed_hours": 69,
+      "total_pickups": 73.0
+    },
+    {
+      "pickup_location_id": 199,
+      "observed_hours": 16,
+      "total_pickups": 18.0
+    },
+    {
+      "pickup_location_id": 204,
+      "observed_hours": 28,
+      "total_pickups": 29.0
+    }
+  ],
+  "top_zones": [
+    {
+      "pickup_location_id": 237,
+      "observed_hours": 8738,
+      "total_pickups": 2125547.0
+    },
+    {
+      "pickup_location_id": 161,
+      "observed_hours": 8758,
+      "total_pickups": 2089729.0
+    },
+    {
+      "pickup_location_id": 132,
+      "observed_hours": 8755,
+      "total_pickups": 2062424.0
+    },
+    {
+      "pickup_location_id": 236,
+      "observed_hours": 8692,
+      "total_pickups": 1874788.0
+    },
+    {
+      "pickup_location_id": 186,
+      "observed_hours": 8759,
+      "total_pickups": 1543143.0
+    },
+    {
+      "pickup_location_id": 230,
+      "observed_hours": 8753,
+      "total_pickups": 1516351.0
+    },
+    {
+      "pickup_location_id": 162,
+      "observed_hours": 8756,
+      "total_pickups": 1508151.0
+    },
+    {
+      "pickup_location_id": 142,
+      "observed_hours": 8734,
+      "total_pickups": 1387591.0
+    },
+    {
+      "pickup_location_id": 170,
+      "observed_hours": 8751,
+      "total_pickups": 1294352.0
+    },
+    {
+      "pickup_location_id": 234,
+      "observed_hours": 8745,
+      "total_pickups": 1293593.0
+    }
+  ],
+  "hourly_profile": [
+    {
+      "hour": 0,
+      "observed_cells": 55371,
+      "mean_pickups": 27.815083708078237
+    },
+    {
+      "hour": 1,
+      "observed_cells": 47230,
+      "mean_pickups": 21.475608723269108
+    },
+    {
+      "hour": 2,
+      "observed_cells": 40560,
+      "mean_pickups": 16.478303747534518
+    },
+    {
+      "hour": 3,
+      "observed_cells": 40032,
+      "mean_pickups": 11.41744104716227
+    },
+    {
+      "hour": 4,
+      "observed_cells": 48487,
+      "mean_pickups": 7.443520943758121
+    },
+    {
+      "hour": 5,
+      "observed_cells": 56202,
+      "mean_pickups": 6.858225685918651
+    },
+    {
+      "hour": 6,
+      "observed_cells": 65010,
+      "mean_pickups": 11.671681279803106
+    },
+    {
+      "hour": 7,
+      "observed_cells": 68946,
+      "mean_pickups": 20.06146839555594
+    },
+    {
+      "hour": 8,
+      "observed_cells": 69484,
+      "mean_pickups": 26.90091244027402
+    },
+    {
+      "hour": 9,
+      "observed_cells": 66906,
+      "mean_pickups": 29.873240068155322
+    },
+    {
+      "hour": 10,
+      "observed_cells": 64512,
+      "mean_pickups": 32.29180617559524
+    },
+    {
+      "hour": 11,
+      "observed_cells": 64048,
+      "mean_pickups": 34.88617911566325
+    },
+    {
+      "hour": 12,
+      "observed_cells": 64311,
+      "mean_pickups": 37.86422229478627
+    },
+    {
+      "hour": 13,
+      "observed_cells": 64946,
+      "mean_pickups": 39.320189080158904
+    },
+    {
+      "hour": 14,
+      "observed_cells": 65892,
+      "mean_pickups": 41.596142172039094
+    },
+    {
+      "hour": 15,
+      "observed_cells": 64861,
+      "mean_pickups": 44.00286767086539
+    },
+    {
+      "hour": 16,
+      "observed_cells": 63141,
+      "mean_pickups": 46.48108202277442
+    },
+    {
+      "hour": 17,
+      "observed_cells": 62957,
+      "mean_pickups": 52.27564845847166
+    },
+    {
+      "hour": 18,
+      "observed_cells": 61188,
+      "mean_pickups": 56.762584166830095
+    },
+    {
+      "hour": 19,
+      "observed_cells": 59053,
+      "mean_pickups": 52.01417370836367
+    },
+    {
+      "hour": 20,
+      "observed_cells": 58260,
+      "mean_pickups": 48.50866803982149
+    },
+    {
+      "hour": 21,
+      "observed_cells": 57892,
+      "mean_pickups": 50.11098251917363
+    },
+    {
+      "hour": 22,
+      "observed_cells": 60152,
+      "mean_pickups": 45.38743516425057
+    },
+    {
+      "hour": 23,
+      "observed_cells": 60726,
+      "mean_pickups": 35.48345025195139
+    }
+  ],
+  "weekday_profile": [
+    {
+      "weekday": "Monday",
+      "observed_cells": 200526,
+      "mean_pickups": 29.66996798420155
+    },
+    {
+      "weekday": "Tuesday",
+      "observed_cells": 195997,
+      "mean_pickups": 34.48778807838895
+    },
+    {
+      "weekday": "Wednesday",
+      "observed_cells": 201681,
+      "mean_pickups": 36.15814082635449
+    },
+    {
+      "weekday": "Thursday",
+      "observed_cells": 199850,
+      "mean_pickups": 37.413885414060545
+    },
+    {
+      "weekday": "Friday",
+      "observed_cells": 206782,
+      "mean_pickups": 35.077656662572174
+    },
+    {
+      "weekday": "Saturday",
+      "observed_cells": 210640,
+      "mean_pickups": 35.77688473224459
+    },
+    {
+      "weekday": "Sunday",
+      "observed_cells": 214691,
+      "mean_pickups": 30.052512681015973
+    }
+  ],
+  "source_collection": "demand_hourly_zone",
+  "run": {
+    "run_id": "run_20261229T1842Z_m009_c",
+    "dataset_version": "yellow_2025_v001",
+    "status": "SUCCEEDED",
+    "started_at": "2026-12-29T18:38:55.316485+00:00",
+    "completed_at": "2026-12-29T19:21:08.467248+00:00"
+  }
+}

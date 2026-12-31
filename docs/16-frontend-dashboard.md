@@ -1,6 +1,6 @@
 # Dashboard frontend — architecture, démarrage et périmètre
 
-**État au 2026-12-31 (Mission 013)** — dashboard React/TypeScript/Recharts implémenté dans `frontend/`, consommant l'API FastAPI en lecture seule. Guide opérationnel détaillé : [`../frontend/README.md`](../frontend/README.md). Rapport de mission : [`reviews/mission013-dashboard-foundation-report.md`](reviews/mission013-dashboard-foundation-report.md).
+**État au 2026-12-31 (Missions 013–014)** — dashboard React/TypeScript/Recharts implémenté dans `frontend/`, 5 vues (Overview, Demand Intelligence, Operational Performance, OD Flows, Forecast), consommant l'API FastAPI en lecture seule. Guide opérationnel détaillé : [`../frontend/README.md`](../frontend/README.md). Rapports : [`reviews/mission013-dashboard-foundation-report.md`](reviews/mission013-dashboard-foundation-report.md), [`reviews/mission014-forecasting-report.md`](reviews/mission014-forecasting-report.md).
 
 ## 1. Position dans l'architecture
 
@@ -9,26 +9,26 @@ flowchart LR
     MONGO[(MongoDB\nagrégats analytiques)] --> API["API FastAPI\n127.0.0.1:8000"]
     REDIS[(Redis\ncache-aside)] <--> API
     API -->|"GET /health\nGET /api/v1/meta/runs\nGET /api/v1/zones\nGET /api/v1/analytics/*"| FE["Dashboard React/TS\n127.0.0.1:5173"]
-    FE --> V["4 vues\nOverview · Demand · Performance · OD Flows"]
+    FE --> V["5 vues\nOverview · Demand · Performance · OD Flows · Forecast"]
 ```
 
-- Le frontend ne contacte **jamais** MongoDB ni Redis directement ; il consomme uniquement les 7 endpoints GET de l'API.
-- Aucun changement de contrat API n'a été nécessaire ; les types TypeScript (`frontend/src/types/api.ts`) reflètent `src/schemas/api.py`.
+- Le frontend ne contacte **jamais** MongoDB ni Redis directement ; il consomme uniquement les endpoints GET de l'API (8 endpoints, dont `forecast` depuis la Mission 014).
+- Les types TypeScript (`frontend/src/types/api.ts`) reflètent `src/schemas/api.py`, y compris `ForecastRow`/`ForecastEnvelope` (Mission 014) ; aucune évolution silencieuse de contrat.
 - CORS backend déjà limité à `http://127.0.0.1:5173` et `http://localhost:5173` (méthodes `GET`/`OPTIONS`, en-tête `Content-Type`, sans credentials).
-- `forecast` n'est pas implémenté (`404 NOT_FOUND`) et n'est pas présenté comme disponible.
+- `forecast` est implémenté depuis la Mission 014 (`GET /api/v1/analytics/forecast`, cache Redis, 404 `FORECAST_NOT_FOUND` si aucune prévision publiée) et présenté avec la mention obligatoire 2025 ≠ 2026.
 
 ## 2. Organisation du code
 
 | Couche | Chemin | Responsabilité |
 |---|---|---|
 | Shell applicatif | `frontend/src/app/` | `App.tsx` (routes, navigation, header/footer), `GlobalPeriodProvider` (période globale), `queryClient.ts` (TanStack Query), `ErrorBoundary` |
-| Vues métier | `frontend/src/features/{overview,demand,performance,od-flows}/` | Une page par vue, filtres locaux, graphiques Recharts, états |
+| Vues métier | `frontend/src/features/{overview,demand,performance,od-flows,forecast}/` | Une page par vue, filtres locaux, graphiques Recharts, états ; `ForecastPage` (série 24 h + comparaison observée, provenance, mention 2025≠2026) |
 | Composants | `frontend/src/components/` | KpiCard, ChartCard, Notice, Badge, ProvenanceBar, PeriodFilter, SystemStatus, StatePanel |
 | Accès données | `frontend/src/services/api.ts`, `frontend/src/hooks/useApiQueries.ts` | Client HTTP centralisé (URL, params triés, timeout 15 s, `ApiError`, annulation) et hooks TanStack Query |
-| Types | `frontend/src/types/api.ts` | Enveloppe `{meta, filters, data}`, lignes analytiques, `Pagination`, `PeriodComparison`, erreurs, `/health` |
-| Utilitaires | `frontend/src/utils/` | Validation période (`dates.ts`), formatage FR et D-12 (`format.ts`), agrégations pondérées/heatmap (`series.ts`), palette (`chart.ts`) |
+| Types | `frontend/src/types/api.ts` | Enveloppe `{meta, filters, data}`, lignes analytiques dont `ForecastRow`, `Pagination`, `PeriodComparison`, erreurs, `/health` |
+| Utilitaires | `frontend/src/utils/` | Validation période (`dates.ts`), formatage FR et D-12 (`format.ts`), agrégations pondérées/heatmap (`series.ts`), série de prévision + comparaison sans zéro inventé et mention 2025≠2026 (`forecast.ts`), palette (`chart.ts`) |
 | Styles | `frontend/src/styles/global.css` | Tokens CSS, grille responsive, thème sobre, aucun framework UI |
-| Tests | `frontend/src/tests/` | 5 fichiers Vitest / Testing Library (jsdom) |
+| Tests | `frontend/src/tests/` | 6 fichiers Vitest / Testing Library (jsdom), 45 tests |
 
 ### Règles de calcul
 
@@ -38,6 +38,7 @@ flowchart LR
 - `null` n'est jamais converti en zéro (formatage « Indisponible »).
 - D-12 : `variation_pct_masked=true` → pourcentage masqué, valeurs absolues conservées ; `REFERENCE_ZERO` → aucun pourcentage ; le détail est affiché dans la carte de comparaison.
 - OD Flows : une seule page chargée (`limit` 1..500, `page` 1..100) ; le tri s'applique aux lignes de la page courante car l'API n'expose pas de paramètre de tri.
+- Forecast : journée cible de 24 h (défaut `2025-11-01`, fenêtre publiée), zone sélectionnée (défaut 161), jointure prévision + demande observée de la même journée ; une heure sans observation reste `null`/« Aucune observation », jamais zéro ; MAE rétrospective calculée uniquement sur les heures observées ; provenance modèle/type/origine/horizon/dataset/run ; mention obligatoire « Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026. » ; le filtre de période globale ne s'applique pas à cette vue.
 
 ## 3. Démarrage
 
@@ -67,17 +68,17 @@ Configuration : `frontend/.env.local` (optionnel) avec `VITE_API_BASE_URL=http:/
 | Commande | Portée | Résultat attendu |
 |---|---|---|
 | `npm run lint` | ESLint 9 + TypeScript + React Hooks | 0 problème |
-| `npm test` | Vitest + Testing Library | 36 tests / 5 fichiers |
+| `npm test` | Vitest + Testing Library | 45 tests / 6 fichiers |
 | `npm run build` | `tsc --noEmit && vite build` | `dist/` production |
-| `npm run test:real` | Playwright headless contre API/MongoDB/Redis réels | 17 vérifications + captures `reports/evidence/mission013/` |
+| `npm run test:real` | Playwright headless contre API/MongoDB/Redis réels | 25 vérifications + 11 captures `reports/evidence/mission014/` |
 
 La CI GitHub Actions ajoute un job `frontend` (`npm ci`, `npm run lint`, `npm test`, `npm run build`) sans service externe. La vérification navigateur réelle (`test:real`) reste locale/opt-in.
 
 ## 5. Limites et évolutions hors périmètre
 
-- Prévision (D-11) et vue Forecast non implémentées ;
+- Prévisions D-11 publiées **rétrospectives 2025** uniquement (origine 2025-10-31T23:00, cibles 2025-11-01) : aucune prévision 2026, mention obligatoire affichée ; une journée sans prévision publiée affiche un état vide explicite ;
 - pas de service Docker frontend/API dans Compose ;
 - pas de tri serveur OD (contrat API inchangé) ;
-- pas de code-splitting du bundle (avertissement Vite > 500 kB) ;
+- découpage par routes (`React.lazy` + `Suspense`) en place ; le chunk partagé Recharts reste volumineux (~448 kB / 129 kB gzip) et devra être surveillé ;
 - pas d'authentification ; l'API reste en lecture seule sur loopback ;
 - aucune donnée fictive, aucun calcul analytique dupliqué, aucune écriture MongoDB/Redis/HDFS.

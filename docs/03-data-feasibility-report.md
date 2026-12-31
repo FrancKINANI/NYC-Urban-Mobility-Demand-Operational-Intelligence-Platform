@@ -61,7 +61,7 @@ Téléchargement et inspection du CSV :
   - `1` : Newark Airport, Borough `EWR`, service_zone `EWR` ;
   - `264` : Borough `Unknown`, Zone `N/A`, service_zone `N/A` ;
   - `265` : Borough `N/A`, Zone `Outside of NYC`, service_zone `N/A`.
-- Les valeurs nulles/vides de type `N/A` ne doivent pas être jointes comme des zones NYC ordinaires sans règle dédiée ; **D-05 (2026-12-29)** : zones invalides rejetées, 264/265 conservées avec flag et exclues des métriques exigeant une zone connue (règle à implémenter).
+- Les valeurs nulles/vides de type `N/A` ne doivent pas être jointes comme des zones NYC ordinaires sans règle dédiée ; **D-05 (2026-12-29)** : zones invalides rejetées, 264/265 conservées avec flag et exclues des métriques exigeant une zone connue (règle implémentée en Mission 009).
 
 ## 5. Qualité — profilage complet 2025 (mesures réelles)
 
@@ -132,7 +132,7 @@ Les lignes peuvent cumuler plusieurs anomalies ; ces scénarios ne s'additionnen
 - Pickup hors 2025 : **29** lignes ; pickup hors mois du fichier : **214** lignes.
 - Fenêtre locale du **fall-back** (heure répétée, novembre 2025) : **11 687** pickups (heure ambiguë).
 - Fenêtre locale du **spring-forward** (heure inexistante, mars 2025) : **0** pickup.
-- **D-06 (2026-12-29)** : fuseau métier `America/New_York`, timestamps naïfs conservés, buckets horaires en heure locale, les deux occurrences du fall-back (11 687 pickups) fusionnées dans le même bucket mural, aucune reconstruction d'instant UTC exact ; aucune ligne synthétique créée (règle à implémenter).
+- **D-06 (2026-12-29)** : fuseau métier `America/New_York`, timestamps naïfs conservés, buckets horaires en heure locale, les deux occurrences du fall-back (11 687 pickups) fusionnées dans le même bucket mural, aucune reconstruction d'instant UTC exact ; aucune ligne synthétique créée (règle implémentée en Mission 009).
 
 ### 5.5 Doublons (2025)
 
@@ -200,4 +200,4 @@ Avant de figer les seuils et le dimensionnement :
 - ~~déployer et tester réellement la stack Docker~~ **fait le 2026-12-25 (Mission 001, 10 tests réels)** ; ~~charger les données 2025 dans HDFS et exécuter le job pilote WordCount Java~~ **fait le 2026-12-25 (Mission 004)** ; ~~socle B par lots sans règles de production~~ **fait le 2026-12-28 (Mission 005 : 18 tests, échantillon HDFS borné 100 000 lignes, répertoires dérivés créés vides)** ; **règles qualité de production implémentées/exécutées et couches dérivées mesurées par la Mission 009 (2026-12-29)** : 48 720 153 valides, 2 449 rejetés, staging 1,06 GB / clean 1,51 GB / quarantine 2,17 MB, agrégats 1,86 GB ; restent API/dashboard/cache/prévision ;
 - ~~benchmarker la conversion Parquet → format d'échange Hadoop Streaming~~ **D-13 décidée le 2026-12-29 : Option A Java MapReduce natif Parquet retenue, aucune conversion texte de production** ; le benchmark de parsing Streaming n'est requis qu'en repli historique non retenu (`docs/reviews/parquet-hadoop-ingestion-study.md`) ;
 - **D-03/D-13 closes définitivement (Mission 010, 2026-12-30)** sur critères techniques ; aucune validation externe requise.
-- **fait en Mission 009 (2026-12-29)** : règles de production D-05/D-06/D-14, jobs Java natifs Job A/Job B, collections/index MongoDB, publication idempotente, couches dérivées mesurées. **Fait en Missions 011–012 (2026-12-30/31)** : API FastAPI lecture seule, variation D-12 côté API, cache Redis applicatif avec fallback et benchmark réel. **Restent à implémenter** : dashboard React/TypeScript/Recharts (D-09), prévision (D-11) ; tests JUnit, d'intégration HDFS, MongoDB/API et Redis réels faits (37 + 5 + 11 + 6 opt-in).
+- **fait en Mission 009 (2026-12-29)** : règles de production D-05/D-06/D-14, jobs Java natifs Job A/Job B, collections/index MongoDB, publication idempotente, couches dérivées mesurées. **Fait en Missions 011–012 (2026-12-30/31)** : API FastAPI lecture seule, variation D-12 côté API, cache Redis applicatif avec fallback et benchmark réel. **Fait en Missions 013–014 (2026-12-31)** : dashboard React/TypeScript/Recharts 5 vues (D-09) et prévision horaire 24 h par zone avec publication `forecast_hourly_zone` et vue Forecast (D-11) ; tests JUnit, d'intégration HDFS, MongoDB/API, Redis et forecast réels faits (37 + 5 + 11 + 6 + 3 opt-in).
