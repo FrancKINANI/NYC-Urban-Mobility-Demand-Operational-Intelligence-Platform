@@ -1,0 +1,275 @@
+import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { chromium } from "playwright-core";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, "..", "..");
+const FRONTEND_URL = process.env.FRONTEND_URL ?? "http://127.0.0.1:5173";
+const API_URL = process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
+const OUT_DIR = process.env.EVIDENCE_DIR
+  ? resolve(process.env.EVIDENCE_DIR)
+  : join(ROOT, "reports", "evidence", "mission013");
+
+async function findChromiumExecutable() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) {
+    return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  }
+  const cache = join(homedir(), ".cache", "ms-playwright");
+  const entries = await readdir(cache);
+  const headless = entries
+    .filter((entry) => entry.startsWith("chromium_headless_shell-"))
+    .sort()
+    .reverse();
+  if (headless.length > 0) {
+    return join(cache, headless[0], "chrome-linux", "headless_shell");
+  }
+  const full = entries
+    .filter((entry) => entry.startsWith("chromium-"))
+    .sort()
+    .reverse();
+  for (const entry of full) {
+    const candidate = join(cache, entry, "chrome-linux", "chrome");
+    try {
+      await readdir(dirname(candidate));
+      return candidate;
+    } catch {
+      // continue
+    }
+  }
+  throw new Error("Aucun Chromium Playwright trouvé dans ~/.cache/ms-playwright.");
+}
+
+async function waitForText(page, text, timeout = 20_000) {
+  await page.getByText(text, { exact: false }).first().waitFor({ timeout });
+}
+
+async function checkNoHorizontalOverflow(page, label, results) {
+  const overflow = await page.evaluate(() => {
+    const doc = document.documentElement;
+    return doc.scrollWidth - window.innerWidth;
+  });
+  results.push({
+    check: `no-horizontal-overflow:${label}`,
+    passed: overflow <= 1,
+    detail: `scrollWidth - innerWidth = ${overflow}px`,
+  });
+}
+
+async function main() {
+  await mkdir(OUT_DIR, { recursive: true });
+  const results = [];
+  const consoleErrors = [];
+  const pageErrors = [];
+  const apiChecks = {};
+
+  // Vérifications directes de l'API réelle (sans navigateur)
+  const health = await (await fetch(`${API_URL}/health`)).json();
+  apiChecks.health = health;
+  const runs = await (await fetch(`${API_URL}/api/v1/meta/runs?limit=5`)).json();
+  apiChecks.latestRun = runs.data?.[0] ?? null;
+  const overviewUrl = `${API_URL}/api/v1/analytics/overview?from=2025-01-01&to=2025-01-07`;
+  const first = await (await fetch(overviewUrl)).json();
+  const second = await (await fetch(overviewUrl)).json();
+  apiChecks.overview = {
+    first_cached: first.meta?.cached,
+    second_cached: second.meta?.cached,
+    pickups_total: first.data?.[0]?.pickups_total,
+    comparison: first.data?.[0]?.comparison,
+  };
+  const forecast = await fetch(`${API_URL}/api/v1/analytics/forecast`);
+  apiChecks.forecast_status = forecast.status;
+  results.push({
+    check: "api-health-ok",
+    passed: health.status === "ok" && health.mongodb === "ok",
+    detail: JSON.stringify(health),
+  });
+  results.push({
+    check: "api-redis-cache-hit-on-second-call",
+    passed: second.meta?.cached === true,
+    detail: `first=${first.meta?.cached} second=${second.meta?.cached}`,
+  });
+  results.push({
+    check: "api-forecast-absent-404",
+    passed: forecast.status === 404,
+    detail: `status=${forecast.status}`,
+  });
+
+  const executablePath = await findChromiumExecutable();
+  const browser = await chromium.launch({ executablePath, headless: true });
+
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    locale: "fr-FR",
+  });
+  const page = await context.newPage();
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      consoleErrors.push(message.text());
+    }
+  });
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  // 1. Overview desktop
+  await page.goto(`${FRONTEND_URL}/overview`, { waitUntil: "domcontentloaded" });
+  await waitForText(page, "Courses observées");
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: join(OUT_DIR, "01-overview-desktop.png"), fullPage: true });
+  results.push({
+    check: "overview-renders-kpis-and-run",
+    passed:
+      (await page.getByText("Courses observées").count()) > 0 &&
+      (await page.getByText("Demande observée").count()) > 0 &&
+      (await page.getByText("Cache Redis · hit").count()) > 0,
+    detail: "KPI, avertissement demande observée et indicateur cache présents",
+  });
+  results.push({
+    check: "overview-median-unavailable",
+    passed: (await page.getByText("Indisponible").count()) > 0,
+    detail: "Médiane de durée affichée comme indisponible",
+  });
+  await checkNoHorizontalOverflow(page, "overview-desktop", results);
+
+  // 2. Demand
+  await page.getByRole("link", { name: "Demand Intelligence" }).click();
+  await waitForText(page, "Série temporelle des pickups observés");
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: join(OUT_DIR, "02-demand-desktop.png"), fullPage: true });
+  results.push({
+    check: "demand-renders-series-and-boroughs",
+    passed:
+      (await page.getByText("Série temporelle des pickups observés").count()) > 0 &&
+      (await page.getByText("Répartition par borough").count()) > 0,
+    detail: "Série, top zones et répartition borough affichés",
+  });
+
+  // Filtre zone + granularité horaire pour la heatmap
+  await page.getByLabel("Filtrer par zone de pickup").selectOption("161");
+  await page.getByLabel("Granularité").selectOption("hour");
+  await waitForText(page, "Heatmap date × heure");
+  await page.waitForTimeout(1500);
+  await page.screenshot({
+    path: join(OUT_DIR, "03-demand-heatmap-desktop.png"),
+    fullPage: true,
+  });
+  results.push({
+    check: "demand-zone-filter-and-hourly-heatmap",
+    passed:
+      (await page.locator(".heatmap__cell").count()) > 0 &&
+      (await page.getByLabel("Filtrer par zone de pickup").inputValue()) === "161",
+    detail: `cellules heatmap=${await page.locator(".heatmap__cell").count()}`,
+  });
+  await checkNoHorizontalOverflow(page, "demand-desktop", results);
+
+  // 3. Performance
+  await page.getByRole("link", { name: "Operational Performance" }).click();
+  await waitForText(page, "Trajets flaggés");
+  await page.waitForTimeout(1500);
+  await page.screenshot({
+    path: join(OUT_DIR, "04-performance-desktop.png"),
+    fullPage: true,
+  });
+  results.push({
+    check: "performance-renders-metrics-and-comparison",
+    passed:
+      (await page.getByText("Durée moyenne").count()) > 0 &&
+      (await page.getByText("Comparaison entre périodes").count()) > 0,
+    detail: "KPI durée/distance/vitesse et comparaison de périodes présents",
+  });
+  await checkNoHorizontalOverflow(page, "performance-desktop", results);
+
+  // 4. OD Flows + pagination réelle
+  await page.getByRole("link", { name: "OD Flows" }).click();
+  await waitForText(page, "Tableau des flux origine → destination");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: join(OUT_DIR, "05-od-flows-desktop.png"), fullPage: true });
+  const rowsPage1 = await page.locator(".data-table tbody tr").count();
+  const pageLabel1 = await page.locator(".pagination__label").innerText();
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await page.waitForFunction(
+    () => document.querySelector(".pagination__label")?.textContent?.trim().startsWith("2"),
+    null,
+    { timeout: 15_000 },
+  );
+  await page.waitForTimeout(800);
+  const rowsPage2 = await page.locator(".data-table tbody tr").count();
+  const pageLabel2 = await page.locator(".pagination__label").innerText();
+  await page.screenshot({
+    path: join(OUT_DIR, "06-od-flows-page2-desktop.png"),
+    fullPage: true,
+  });
+  results.push({
+    check: "od-flows-pagination-real",
+    passed:
+      rowsPage1 > 0 &&
+      rowsPage2 > 0 &&
+      pageLabel1.trim().startsWith("1") &&
+      pageLabel2.trim().startsWith("2"),
+    detail: `page1=${pageLabel1.trim()} (${rowsPage1} lignes), page2=${pageLabel2.trim()} (${rowsPage2} lignes)`,
+  });
+  await checkNoHorizontalOverflow(page, "od-flows-desktop", results);
+
+  // 5. Tablette
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto(`${FRONTEND_URL}/overview`, { waitUntil: "domcontentloaded" });
+  await waitForText(page, "Courses observées");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: join(OUT_DIR, "07-overview-tablet.png"), fullPage: true });
+  await checkNoHorizontalOverflow(page, "overview-tablet", results);
+
+  // 6. Mobile
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${FRONTEND_URL}/overview`, { waitUntil: "domcontentloaded" });
+  await waitForText(page, "Courses observées");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: join(OUT_DIR, "08-overview-mobile.png"), fullPage: true });
+  await checkNoHorizontalOverflow(page, "overview-mobile", results);
+
+  await page.goto(`${FRONTEND_URL}/od-flows`, { waitUntil: "domcontentloaded" });
+  await waitForText(page, "Tableau des flux origine → destination");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: join(OUT_DIR, "09-od-flows-mobile.png"), fullPage: true });
+  await checkNoHorizontalOverflow(page, "od-flows-mobile", results);
+
+  await context.close();
+  await browser.close();
+
+  results.push({
+    check: "no-console-errors",
+    passed: consoleErrors.length === 0,
+    detail: consoleErrors.join(" | ") || "aucune",
+  });
+  results.push({
+    check: "no-page-errors",
+    passed: pageErrors.length === 0,
+    detail: pageErrors.join(" | ") || "aucune",
+  });
+
+  const summary = {
+    generated_at: new Date().toISOString(),
+    frontend_url: FRONTEND_URL,
+    api_url: API_URL,
+    chromium: executablePath,
+    api_checks: apiChecks,
+    results,
+    console_errors: consoleErrors,
+    page_errors: pageErrors,
+    passed: results.every((result) => result.passed),
+  };
+  await writeFile(
+    join(OUT_DIR, "real-backend-verification.json"),
+    `${JSON.stringify(summary, null, 2)}\n`,
+    "utf8",
+  );
+  console.log(JSON.stringify(summary, null, 2));
+  if (!summary.passed) {
+    process.exitCode = 1;
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

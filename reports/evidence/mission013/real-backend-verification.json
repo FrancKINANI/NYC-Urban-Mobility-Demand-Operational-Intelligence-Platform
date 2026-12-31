@@ -1,0 +1,140 @@
+{
+  "generated_at": "2026-12-31T12:02:59.143Z",
+  "frontend_url": "http://127.0.0.1:5173",
+  "api_url": "http://127.0.0.1:8000",
+  "chromium": "/home/julius/.cache/ms-playwright/chromium_headless_shell-1194/chrome-linux/headless_shell",
+  "api_checks": {
+    "health": {
+      "status": "ok",
+      "mongodb": "ok",
+      "redis": "ok"
+    },
+    "latestRun": {
+      "run_id": "run_20261229T1842Z_m009_c",
+      "dataset_version": "yellow_2025_v001",
+      "started_at": "2026-12-29T18:38:55.316485+00:00",
+      "completed_at": "2026-12-29T19:21:08.467248+00:00",
+      "status": "SUCCEEDED",
+      "code_version": "git:e6671305b06b9bae74b05e81589763fbf271583b",
+      "config_hash": "22c95be3ababa7bc8cc9699ece1851d3c071e90f37c2c02ff4c4ae42ad7fd90e",
+      "input_files": 12,
+      "raw_rows": 48722602,
+      "valid_rows": 48720153,
+      "flagged_rows": 13710295,
+      "rejected_rows": 2449,
+      "notes": "Publication validée (comptages vérifiés par collection et par version) ; upserts idempotents sur _id logique."
+    },
+    "overview": {
+      "first_cached": true,
+      "second_cached": true,
+      "pickups_total": 624443,
+      "comparison": {
+        "reference_period": {
+          "from": "2024-12-25",
+          "to": "2024-12-31"
+        },
+        "current_pickups": 624443,
+        "previous_pickups": 0,
+        "variation_pct": null,
+        "variation_pct_masked": false,
+        "mask_reason": "REFERENCE_ZERO"
+      }
+    },
+    "forecast_status": 404
+  },
+  "results": [
+    {
+      "check": "api-health-ok",
+      "passed": true,
+      "detail": "{\"status\":\"ok\",\"mongodb\":\"ok\",\"redis\":\"ok\"}"
+    },
+    {
+      "check": "api-redis-cache-hit-on-second-call",
+      "passed": true,
+      "detail": "first=true second=true"
+    },
+    {
+      "check": "api-forecast-absent-404",
+      "passed": true,
+      "detail": "status=404"
+    },
+    {
+      "check": "overview-renders-kpis-and-run",
+      "passed": true,
+      "detail": "KPI, avertissement demande observée et indicateur cache présents"
+    },
+    {
+      "check": "overview-median-unavailable",
+      "passed": true,
+      "detail": "Médiane de durée affichée comme indisponible"
+    },
+    {
+      "check": "no-horizontal-overflow:overview-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "demand-renders-series-and-boroughs",
+      "passed": true,
+      "detail": "Série, top zones et répartition borough affichés"
+    },
+    {
+      "check": "demand-zone-filter-and-hourly-heatmap",
+      "passed": true,
+      "detail": "cellules heatmap=168"
+    },
+    {
+      "check": "no-horizontal-overflow:demand-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "performance-renders-metrics-and-comparison",
+      "passed": true,
+      "detail": "KPI durée/distance/vitesse et comparaison de périodes présents"
+    },
+    {
+      "check": "no-horizontal-overflow:performance-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "od-flows-pagination-real",
+      "passed": true,
+      "detail": "page1=1 / 520 (100 lignes), page2=2 / 520 (100 lignes)"
+    },
+    {
+      "check": "no-horizontal-overflow:od-flows-desktop",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-horizontal-overflow:overview-tablet",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-horizontal-overflow:overview-mobile",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-horizontal-overflow:od-flows-mobile",
+      "passed": true,
+      "detail": "scrollWidth - innerWidth = 0px"
+    },
+    {
+      "check": "no-console-errors",
+      "passed": true,
+      "detail": "aucune"
+    },
+    {
+      "check": "no-page-errors",
+      "passed": true,
+      "detail": "aucune"
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "passed": true
+}

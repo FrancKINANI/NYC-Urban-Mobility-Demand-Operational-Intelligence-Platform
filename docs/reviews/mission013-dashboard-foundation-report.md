@@ -1,0 +1,170 @@
+# Mission 013 — Dashboard React/TypeScript : rapport de clôture
+
+**Date :** 2026-12-31
+**Périmètre :** frontend React/TypeScript/Recharts consommant l'API FastAPI en lecture seule (4 vues), sans modification de contrat API, sans écriture MongoDB/Redis/HDFS, sans ajout d'authentification, sans données fictives.
+**Preuves :** `reports/evidence/mission013/` (captures PNG, `real-backend-verification.json`, `frontend-checks.txt`).
+
+---
+
+## 1. État initial (Phase A, audit lecture seule)
+
+- **Aucun frontend existant** : `frontend/` absent, aucun `package.json`, aucun `docs/09-frontend-design.md`.
+- **Backend disponible et inchangé** : API FastAPI (`src/api/`), MongoDB `nyc_mobility` (run actif `run_20261229T1842Z_m009_c`, dataset `yellow_2025_v001`, 2025), Redis cache-aside (Mission 012).
+- **Contrats réels** dans `src/schemas/api.py` : enveloppe `{meta, filters, data}`, `meta` (`dataset_version`, `run_id`, `generated_at`, `cached`, `timezone`, `data_period`, `warnings`, `pagination`), `OverviewData` avec `comparison` D-12, lignes Demand/Performance/OD, `median_duration_min` toujours `null`, erreurs `{error:{code,message,details}}`.
+- **Endpoints disponibles** : `GET /health`, `/api/v1/meta/runs`, `/api/v1/zones`, `/api/v1/analytics/overview`, `/demand`, `/performance`, `/od-flows` ; `forecast` → `404 NOT_FOUND`.
+- **CORS déjà prêt** : `http://127.0.0.1:5173` et `http://localhost:5173`, `GET`/`OPTIONS`, `Content-Type`, sans credentials ; bind loopback D-15.
+- **Aucune modification de contrat API nécessaire** ; aucune évolution d'architecture backend.
+- **Environnement** : Node `v26.15.1`, npm `12.2.3`, Chromium headless Playwright en cache ; MongoDB/Redis réels healthy ; API lancée localement pour la validation.
+
+## 2. Choix techniques
+
+| Choix | Justification |
+|---|---|
+| React 19 + TypeScript 5.9 strict + Vite 7 | Stack imposée D-09 ; typage strict aligné sur les contrats Pydantic ; build rapide. |
+| Recharts 3 | Graphiques déclaratifs : séries temporelles, barres horizontales, répartition, comparaisons. |
+| React Router 7 | URLs propres pour les 4 vues (`/overview`, `/demand`, `/performance`, `/od-flows`). |
+| TanStack Query 5 | Cache/déduplication, états `loading/error/success`, annulation par `AbortSignal`, retry limité (1 sur réseau/5xx, aucun sur 4xx). |
+| Aucune bibliothèque UI | CSS maison avec tokens ; composants légers, pas de sur-abstraction. |
+| Vitest 3 + Testing Library + jsdom | Tests unitaires et d'intégration frontend sans backend. |
+| ESLint 9 flat config + typescript-eslint + React Hooks | Qualité statique ; 0 problème au final. |
+| Playwright (`playwright-core`) + Chromium headless local | Vérification navigateur réelle et captures, sans dépendance à un service externe. |
+
+## 3. Architecture implémentée
+
+```
+frontend/
+├── package.json, package-lock.json, vite.config.ts, tsconfig.json, eslint.config.js, index.html
+├── .env.example, README.md
+├── scripts/verify-real-backend.mjs
+└── src/
+    ├── app/          App.tsx, queryClient.ts, GlobalPeriodProvider.tsx, PeriodContext.ts, ErrorBoundary.tsx
+    ├── components/   Badge, ChartCard, KpiCard, Notice, PeriodFilter, ProvenanceBar, StatePanel, SystemStatus
+    ├── features/     overview/OverviewPage.tsx, demand/DemandPage.tsx,
+    │                 performance/PerformancePage.tsx, od-flows/OdFlowsPage.tsx
+    ├── hooks/        useApiQueries.ts, useGlobalPeriod.ts
+    ├── services/     api.ts
+    ├── types/        api.ts
+    ├── utils/        dates.ts, format.ts, series.ts, chart.ts
+    ├── styles/       global.css
+    └── tests/        setup.ts + 5 fichiers de tests
+```
+
+- **Client API centralisé** (`services/api.ts`) : `VITE_API_BASE_URL` (défaut `http://127.0.0.1:8000`), paramètres triés et sérialisés, omission des valeurs absentes, timeout 15 s, annulation externe, erreurs structurées `ApiError(status, code, message, details)`, messages dédiés (`MONGODB_UNAVAILABLE`, `NO_ACTIVE_RUN`, `ZONE_NOT_FOUND`, `TIMEOUT`, `NETWORK_ERROR`).
+- **Types** (`types/api.ts`) : reflet explicite de `src/schemas/api.py` ; aucun `any`.
+- **Calculs frontend limités** : sommes additives et moyennes pondérées uniquement depuis `sum_*` / `trip_count` / `speed_valid_count` ; jamais de moyenne de moyennes ; `null` → « Indisponible » ; `median_duration_min` jamais inventé.
+- **Documentation** : `frontend/README.md` (démarrage, architecture, endpoints, limites), `docs/16-frontend-dashboard.md` (architecture et démarrage centralisés), `.env.example` racine complété (`VITE_API_BASE_URL`), `.gitignore` complété (`node_modules/`, `dist/`, `frontend/.env.local`, etc.).
+- **CI** : nouveau job `frontend` (`npm ci`, `npm run lint`, `npm test`, `npm run build`) sans service externe ; jobs Python/Java existants inchangés.
+
+## 4. Pages et fonctionnalités
+
+| Vue | Implémenté | Testé automatiquement | Validé manuellement (API réelle) |
+|---|---|---|---|
+| **Layout global** | Header, statut API/MongoDB/Redis, run actif (`meta/runs`), navigation 4 vues, filtre période global validé (ISO, `from ≤ to`, max 31 jours), barre de provenance (`dataset_version`, `run_id`, période, `generated_at`, fuseau, `meta.cached` discret), bandeau « Demande observée » issu de `meta.warnings`, footer rappelant l'absence de prévision | Navigation, filtre, D-12, métadonnées, période invalide | Statut réel `ok/ok/ok`, run `run_20261229T1842Z_m009_c`, indicateur `Cache Redis · hit` |
+| **Overview** | KPI courses/trajets/durée/distance/vitesse/flags, médiane « Indisponible », zones actives ; évolution des pickups ; comparaison période précédente avec D-12 (`REFERENCE_ZERO`, `REFERENCE_BELOW_THRESHOLD_20`) et valeurs absolues conservées ; répartition borough | Rendu KPI, avertissement, D-12 masqué, médiane indisponible | 624 443 pickups, 624 443 trajets, 15,39 min, 4,42 mi, 18,05 mph, 71 072 flaggés, comparaison `REFERENCE_ZERO` affichée sans pourcentage |
+| **Demand Intelligence** | Filtres zone/borough/granularité `hour|day`, série temporelle, top 10 zones, répartition borough, KPI, heatmap date × heure uniquement en horaire, avertissement requête horaire volumineuse | Filtres transmis à l'API, navigation | 253 zones actives, heatmap 168 cellules avec zone 161 + horaire, répartition borough réelle |
+| **Operational Performance** | Filtres zone/borough/granularité/métrique ; KPI avec dénominateurs (`trip_count`, `speed_valid_count`) ; série pondérée ; top 10 zones ; comparaison période précédente avec écart masqué si référence < 20 trajets ; état vide explicite si période précédente absente | Rendu KPI, comparaison | 613 175 vitesses valides / 624 443 trajets ; période précédente 2024 vide → message explicite (aucune donnée 2024 dans le périmètre) |
+| **OD Flows** | Filtres origine/destination, `limit` 25/50/100/200/500, tri de la page courante, pagination précédente/suivante bornée (page 1..100), tableau, KPI de page, état vide | Pagination page 2, limites `limit`/`page`, tableau | Page 1/520 (100 lignes), page 2/520 (100 lignes), une seule page par requête |
+| **États transverses** | Loading, empty, error avec « Réessayer », valeurs nulles, ErrorBoundary | Erreur 503 + retry, état vide | Aucune erreur console/page sur les 4 vues |
+
+## 5. Endpoints consommés (réels, sans modification)
+
+- `GET /health`
+- `GET /api/v1/meta/runs?limit=20`
+- `GET /api/v1/zones`
+- `GET /api/v1/analytics/overview`
+- `GET /api/v1/analytics/demand`
+- `GET /api/v1/analytics/performance` (période courante et période précédente)
+- `GET /api/v1/analytics/od-flows`
+
+`forecast` n'est pas appelé et reste `404 NOT_FOUND` ; aucune vue Forecast n'est présentée comme disponible.
+
+## 6. Captures des vues principales
+
+Captures générées contre l'API réelle (MongoDB + Redis) dans `reports/evidence/mission013/` :
+
+- `01-overview-desktop.png` — Overview desktop (1440 px) ;
+- `02-demand-desktop.png` — Demand Intelligence desktop ;
+- `03-demand-heatmap-desktop.png` — Demand filtrée zone 161 + granularité horaire avec heatmap ;
+- `04-performance-desktop.png` — Operational Performance desktop ;
+- `05-od-flows-desktop.png` — OD Flows page 1 ;
+- `06-od-flows-page2-desktop.png` — OD Flows page 2 après pagination réelle ;
+- `07-overview-tablet.png` — Overview tablette (1024 px) ;
+- `08-overview-mobile.png` — Overview mobile (390 px) ;
+- `09-od-flows-mobile.png` — OD Flows mobile (390 px, tableau à défilement interne).
+
+## 7. Résultats des tests
+
+### 7.1 Tests frontend automatisés (`npm test`)
+
+**36 tests / 5 fichiers — 36 passed** (sortie complète : `reports/evidence/mission013/frontend-checks.txt`) :
+
+- `api.test.ts` (9) : sérialisation triée des paramètres, omission des valeurs absentes, conservation de `0`/`false`, URL/méthode/en-têtes, erreurs HTTP structurées, réponse non JSON, erreur réseau, timeout 15 s, annulation externe, messages d'erreur ;
+- `format.test.ts` (9) : `null`/`undefined`/`NaN` → « Indisponible », formatage FR, pourcentages signés, dates ISO, buckets horaires en heure de New York, D-12 (variation normale, masquée < 20, référence nulle) ;
+- `dates.test.ts` (5) : validation ISO, borne 31 jours, ordre des dates, dates invalides, période précédente de même durée ;
+- `series.test.ts` (7) : séries demande, agrégats zones/borough, heatmap sans invention d'heures, moyennes performance par bons dénominateurs (durée/distance / `trip_count`, vitesse / `speed_valid_count`), `null` si dénominateur nul, pas de moyenne de moyennes, écart sans division par zéro ;
+- `app.integration.test.tsx` (6) : Overview avec métadonnées/avertissement/D-12/médiane indisponible, navigation entre les 4 vues et transmission des filtres à l'API, pagination OD (page 2, `limit=100`), erreur 503 + retry, état vide explicite, période invalide bloquée avant appel.
+
+### 7.2 Lint et TypeScript
+
+- `npm run lint` : **0 problème** (0 erreur, 0 avertissement).
+- `tsc --noEmit` (via `npm run build`) : **OK** en TypeScript strict.
+
+### 7.3 Vérification réelle backend + navigateur (`npm run test:real`)
+
+**17/17 vérifications passées** (`reports/evidence/mission013/real-backend-verification.json`) :
+
+- `/health` réel `{"status":"ok","mongodb":"ok","redis":"ok"}` ;
+- cache Redis : `meta.cached=true` au second appel de la même requête ;
+- `forecast` réel → `404` ;
+- rendu réel des 4 vues, KPI, avertissement « Demande observée », médiane « Indisponible » ;
+- filtre zone 161 + granularité horaire → heatmap 168 cellules ;
+- pagination OD réelle page 1/520 → page 2/520 (100 lignes chacune) ;
+- aucun débordement horizontal sur desktop (Overview, Demand, Performance, OD), tablette 1024 px, mobile 390 px (Overview et OD) ;
+- aucune erreur console ni erreur de page.
+
+### 7.4 Non-régression backend
+
+- `pytest -q` backend inchangé exécuté après modifications : **129 passed, 22 skipped** (intégrations opt-in).
+- Aucun fichier Python/Java/Hadoop/Compose modifié ; aucune donnée MongoDB/HDFS modifiée.
+
+## 8. Build de production
+
+```
+npm run build
+vite v7.3.8 building client environment for production...
+✓ 718 modules transformed.
+dist/index.html                   0.59 kB │ gzip:   0.39 kB
+dist/assets/index-CYmg1Wqt.css   15.02 kB │ gzip:   3.09 kB
+dist/assets/index-CKMnPOuR.js   855.08 kB │ gzip: 250.47 kB
+✓ built in 5.56s
+```
+
+Avertissement non bloquant : chunk JS > 500 kB (Recharts inclus), aucun code-splitting ajouté dans cette mission.
+
+## 9. Vérification responsive et état Git/CI
+
+- **Responsive vérifié** : desktop 1440 px (4 vues), tablette 1024 px (Overview), mobile 390 px (Overview, OD Flows) — aucun débordement horizontal du document ; grilles KPI et cartes empilées, navigation défilante horizontalement sur mobile, tableaux et heatmap à défilement interne.
+- **Backend non-régression** : `pytest -q` → `129 passed, 22 skipped` ; `python3 .github/scripts/check_readme_links.py` → tous les liens locaux existent ; `compileall -q scripts src poc` OK ; `git diff --check` OK.
+- **État Git** : modifications Mission 013 **non commitées** (commit/push soumis à autorisation explicite de l'utilisateur). Dernier commit `main` : `0fa688a` (Mission 012). CI non encore observée pour Mission 013 ; le job `frontend` ajouté exécutera `npm ci`, lint, tests et build.
+- **Fichiers ajoutés** : `frontend/` (code, tests, config, README, script de vérification), `docs/16-frontend-dashboard.md`, `docs/reviews/mission013-dashboard-foundation-report.md`, `reports/evidence/mission013/` (9 captures, JSON de vérification, sortie des checks).
+- **Fichiers modifiés** : `.env.example`, `.gitignore`, `.github/workflows/ci.yml`, `README.md`, `docs/README.md`, `docs/reviews/README.md`, `reports/README.md`, `specs/001-core-analytics/tasks.md` (statuts T070–T073/T075–T076).
+
+## 10. Limites et réserves
+
+- `forecast` / prévision D-11 non implémentés : aucune vue Forecast, aucune donnée de prévision affichée ou inventée.
+- `median_duration_min` toujours `null` (D-07) : affiché « Indisponible ».
+- Pas de tri serveur OD Flows (contrat API inchangé) : tri limité à la page courante ; ordre natif de l'API par défaut.
+- Comparaison janvier 2025 vs décembre 2024 vide (aucune donnée 2024 dans le périmètre actif) : état vide explicite, pas de fausse référence.
+- Pas de service frontend/API dans `docker-compose.dev.yml` : démarrage local en deux processus loopback documenté.
+- Pas de découpage de bundle (avertissement Vite > 500 kB).
+- Pas d'authentification ni de rate limiting (API lecture seule sur loopback, D-15) ; ne pas exposer publiquement sans revue.
+- Vérification navigateur réelle (`test:real`) hors CI (nécessite API/MongoDB/Redis/Chromium locaux) ; la CI couvre lint, tests unitaires/intégration mockés et build.
+- Captures et vérifications réalisées sur le run actif `run_20261229T1842Z_m009_c` / dataset `yellow_2025_v001` ; les chiffres affichés dépendent des données publiées.
+- Aucune mesure de performance frontend (temps de rendu, bundle) au-delà de la taille du build.
+
+## 11. Verdict pour Mission 014
+
+**GO WITH RESERVATIONS** pour la suite (prévision D-11 / extension du dashboard) :
+
+- **Go** : les 4 vues sont livrées et fonctionnelles contre l'API réelle ; contrat API strictement respecté et typé ; client centralisé avec timeout/erreurs/annulation ; états loading/empty/error/retry gérés ; D-12, « demande observée », dénominateurs de performance, `null` → indisponible et pagination OD bornée vérifiés ; 36 tests frontend verts, lint 0 problème, build production OK, 17/17 vérifications réelles passées ; responsive desktop/tablette/mobile sans débordement ; aucune régression backend ni modification de données.
+- **Réservations** : (1) ne pas présenter `forecast` ni la vue Forecast comme disponibles tant que D-11, la collection `forecast_hourly_zone` et l'endpoint ne sont pas implémentés et testés ; (2) conserver la règle D-12 et le libellé « demande observée » dans toute nouvelle vue ; (3) ne pas ajouter de tri serveur OD sans évolution explicite du contrat API ; (4) si la charge augmente, mesurer l'impact des lectures de métadonnées MongoDB signalé en Mission 012 avant d'optimiser ; (5) maintenir le bind loopback et réévaluer D-15 avant toute exposition ; (6) ajouter une vérification navigateur/E2E en CI ou une procédure documentée avant une démonstration finale ; (7) le chunk JS > 500 kB pourra être découpé si la performance de chargement devient un critère.

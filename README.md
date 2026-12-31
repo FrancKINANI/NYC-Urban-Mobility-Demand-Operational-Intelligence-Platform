@@ -23,7 +23,7 @@ Le projet couvre :
 - la publication d'agrégats dans MongoDB ;
 - l'accélération des lectures via Redis ;
 - la préparation de modèles de prévision horaires par zone ;
-- l'exposition future des indicateurs à une API et à un dashboard.
+- l'exposition des indicateurs via une API FastAPI et un dashboard React/TypeScript.
 
 > **Point essentiel :** le projet mesure la **demande observée**, c'est-à-dire les courses enregistrées. Il ne mesure pas la demande non satisfaite ni la position des taxis disponibles. Les résultats doivent donc être interprétés comme une aide à la décision, et non comme une optimisation automatique de flotte.
 
@@ -67,7 +67,7 @@ flowchart LR
 | Redis | Cache-aside obligatoire de démonstration | Conteneur validé, cache volatile ; **non utilisé par l'API Mission 011** (`meta.cached=false`, implémentation cache/fallback en mission ultérieure) |
 | Python / DuckDB | Profilage, qualité, conversion et préparation | Profilage DuckDB reproductible ; **préparation B de production implémentée et exécutée (Mission 009)** : règles D-05/D-06/D-14 par lots (`src/quality/policy.py`, `prepare_production.py`), staging/clean/quarantine HDFS, 48 722 602 lus / 48 720 153 valides / 2 449 rejetés / 13 710 295 flaggés, manifeste et réconciliation |
 | API | Lecture des agrégats et filtres métier | **D-09 : FastAPI — lecture seule implémentée et testée (Mission 011)** : 7 endpoints GET (`/health`, `meta/runs`, `zones`, `overview`, `demand`, `performance`, `od-flows`), erreurs structurées 400/404/405/503, D-12, pagination bornée ; `forecast` non implémenté → 404 ; guide `src/api/README.md` |
-| Dashboard | Visualisation des indicateurs | **D-09 : React/TypeScript + Recharts** (Streamlit exclu) ; à implémenter |
+| Dashboard | Visualisation des indicateurs | **D-09 : React/TypeScript + Recharts implémenté (Mission 013, 2026-12-31)** : 4 vues (Overview, Demand Intelligence, Operational Performance, OD Flows) consommant l'API en lecture seule, états loading/empty/error, D-12, pagination OD, responsive, 36 tests frontend, build production ; guide `frontend/README.md`, rapport `docs/reviews/mission013-dashboard-foundation-report.md` ; `forecast` non implémenté |
 | Prévision | Prévision horaire des pickups par zone à 24 h | **D-11 : baselines naïve (t-24 h) et saisonnière (t-168 h), évaluation chronologique** ; à implémenter |
 
 Une vue détaillée est disponible dans [docs/05-architecture.md](docs/05-architecture.md) et les diagrammes SVG dans [diagrams/](diagrams/README.md).
@@ -130,7 +130,7 @@ Les sources sont les données officielles [NYC TLC Trip Record Data](https://www
 | MongoDB | **Publication implémentée et exécutée (Mission 009)** : `src/analytics/publish_mongodb.py`, base `nyc_mobility`, collections demand/performance/od/zones/pipeline_runs, upserts idempotents, index D-08 créés, comptages vérifiés ; `explain("executionStats")` revalidé sur 9 requêtes API réelles (Mission 011) ; reste la collection `forecast_hourly_zone` (prévision D-11) |
 | Redis | **Cache-aside implémenté, testé et benchmarké (Mission 012, 2026-12-31)** : `src/cache/` + orchestration `AnalyticsService`, TTL 300 s configurable, clés `dataset_version`+`run_id`+endpoint+paramètres normalisés, fallback MongoDB `cached=false`, entrée corrompue récupérée, métriques/logs, `/health` `redis: ok\|unavailable` ; preuve `reports/evidence/mission012-redis-benchmark.json` |
 | API | **D-09 : FastAPI** ; **implémentée en lecture seule (Mission 011, 2026-12-30)** : 7 endpoints GET (`/health`, `meta/runs`, `zones`, `overview`, `demand`, `performance`, `od-flows`), `forecast` non implémenté → 404 ; guide `src/api/README.md` |
-| Dashboard | **D-09 : React/TypeScript + Recharts** (Streamlit exclu) ; à implémenter |
+| Dashboard | **D-09 : React/TypeScript + Recharts** ; **implémenté et validé contre l'API réelle (Mission 013, 2026-12-31)** : `frontend/` (Vite, TS strict, React Router, TanStack Query), 4 vues Overview / Demand / Performance / OD Flows, client API centralisé (`VITE_API_BASE_URL`), états loading/empty/error/retry, D-12, dénominateurs performance, pagination OD bornée, responsive desktop/tablette/mobile ; 36 tests Vitest, lint 0 problème, build production OK, vérification réelle Playwright 17/17 et captures `reports/evidence/mission013/` ; vue Forecast absente (`forecast` → 404) |
 | Prévision | **D-11 : horaire par zone à 24 h, baselines naïve (t-24 h) et saisonnière (t-168 h)** ; à implémenter |
 
 > Ce README décrit uniquement les capacités vérifiées et les travaux explicitement planifiés. Les commandes ou composants non implémentés ne sont pas présentés comme opérationnels.
@@ -204,7 +204,20 @@ curl -s http://127.0.0.1:8000/health
 curl -s 'http://127.0.0.1:8000/api/v1/analytics/overview?from=2025-01-01&to=2025-01-07'
 ```
 
-Endpoints, paramètres, validation, conventions D-12, erreurs et architecture : [src/api/README.md](src/api/README.md) et [docs/06-data-schemas-and-api.md](docs/06-data-schemas-and-api.md) §3. `forecast` et Redis ne sont pas implémentés dans ce périmètre.
+Endpoints, paramètres, validation, conventions D-12, erreurs et architecture : [src/api/README.md](src/api/README.md) et [docs/06-data-schemas-and-api.md](docs/06-data-schemas-and-api.md) §3. Le cache Redis cache-aside avec fallback MongoDB est implémenté depuis la Mission 012 ; `forecast` n'est pas implémenté (`404`).
+
+### 3 ter. Lancer le dashboard frontend (Mission 013)
+
+Le dashboard React/TypeScript/Recharts consomme l'API en lecture seule (Node ≥ 22.22 requis ; aucun service frontend/API dans Docker Compose) :
+
+```bash
+cd frontend
+npm ci
+npm run dev
+# http://127.0.0.1:5173 — API attendue sur http://127.0.0.1:8000 (VITE_API_BASE_URL)
+```
+
+Le serveur Vite reste lié à `127.0.0.1:5173` pour respecter les origines CORS locales de l'API (D-15). Vues : `/overview`, `/demand`, `/performance`, `/od-flows` ; `forecast` non implémenté. Architecture, filtres, tests et limites : [frontend/README.md](frontend/README.md) et [docs/16-frontend-dashboard.md](docs/16-frontend-dashboard.md). Rapport et captures : [docs/reviews/mission013-dashboard-foundation-report.md](docs/reviews/mission013-dashboard-foundation-report.md), `reports/evidence/mission013/`.
 
 ### 4. Profiler les données locales
 

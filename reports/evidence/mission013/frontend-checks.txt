@@ -1,0 +1,42 @@
+=== npm run lint ===
+npm notice run nyc-mobility-frontend@0.1.0 lint
+npm notice run eslint .
+
+=== npm test ===
+npm notice run nyc-mobility-frontend@0.1.0 test
+npm notice run vitest run
+
+ RUN  v3.2.7 /home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/frontend
+
+ ✓ src/tests/series.test.ts (7 tests) 53ms
+ ✓ src/tests/api.test.ts (9 tests) 130ms
+ ✓ src/tests/format.test.ts (9 tests) 35ms
+ ✓ src/tests/dates.test.ts (5 tests) 15ms
+ ✓ src/tests/app.integration.test.tsx (6 tests) 2803ms
+   ✓ dashboard — parcours et états > affiche Overview avec métadonnées, avertissement, D-12 et médiane indisponible  509ms
+   ✓ dashboard — parcours et états > navigue entre les 4 vues et transmet les filtres à l'API  700ms
+   ✓ dashboard — parcours et états > affiche une erreur compréhensible et permet de réessayer  1159ms
+
+ Test Files  5 passed (5)
+      Tests  36 passed (36)
+   Start at  12:04:08
+   Duration  6.93s (transform 906ms, setup 1.50s, collect 2.30s, tests 3.03s, environment 7.64s, prepare 870ms)
+
+
+=== npm run build ===
+npm notice run nyc-mobility-frontend@0.1.0 build
+npm notice run tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 718 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.39 kB
+dist/assets/index-CYmg1Wqt.css   15.02 kB │ gzip:   3.09 kB
+dist/assets/index-CKMnPOuR.js   855.08 kB │ gzip: 250.47 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.56s

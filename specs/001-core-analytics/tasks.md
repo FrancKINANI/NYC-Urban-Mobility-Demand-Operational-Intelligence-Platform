@@ -109,13 +109,13 @@
 
 ## Phase 6 — Dashboard (US1, US2, US3, US4)
 
-- [ ] **T070** Mettre en place le dashboard **React/TypeScript + Recharts** (D-09, Streamlit exclu) (`src/dashboard/`).
-- [ ] **T071** Implémenter la vue Overview (KPI, période, run, avertissements).
-- [ ] **T072** Implémenter la vue Demand (filtres date/zone/borough, séries, top zones).
-- [ ] **T073** Implémenter la vue Performance (durée, distance, vitesse, flags).
-- [ ] **T074** Implémenter la vue Forecast (prévisions vs réel/baseline si disponible).
-- [ ] **T075** Ajouter l'état des données, la date de calcul et la mention « demande observée ».
-- [ ] **T076** Tester le parcours de démonstration complet et les états d'erreur (`tests/e2e/`).
+- [x] **T070** Mettre en place le dashboard **React/TypeScript + Recharts** (D-09, Streamlit exclu) (`frontend/`, Mission 013).
+- [x] **T071** Implémenter la vue Overview (KPI, période, run, avertissements) (Mission 013).
+- [x] **T072** Implémenter la vue Demand (filtres date/zone/borough, séries, top zones) (Mission 013).
+- [x] **T073** Implémenter la vue Performance (durée, distance, vitesse, flags) (Mission 013).
+- [ ] **T074** Implémenter la vue Forecast (prévisions vs réel/baseline si disponible) — hors périmètre Mission 013, D-11 non implémentée (`forecast` → 404).
+- [x] **T075** Ajouter l'état des données, la date de calcul et la mention « demande observée » (Mission 013).
+- [ ] **T076** Tester le parcours de démonstration complet et les états d'erreur (`tests/e2e/`) — partiel Mission 013 : 36 tests Vitest/Testing Library + vérification Playwright réelle opt-in `frontend/scripts/verify-real-backend.mjs` (17/17) ; pas de suite E2E en CI.
 
 **Checkpoint Phase 6 :** parcours utilisateur complet de la question métier à la décision.
 
