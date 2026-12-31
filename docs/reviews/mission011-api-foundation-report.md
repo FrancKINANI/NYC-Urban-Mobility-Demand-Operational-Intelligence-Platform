@@ -123,7 +123,7 @@ Aucun fichier Java/Hadoop/Compose/image/Docker/volume modifié ; aucune donnée 
 
 ## 9. État Git et CI
 
-Commit initial Mission 011 : `d947a02` (`Implement Mission 011 read-only FastAPI foundation`), poussé sur `origin/main`. Le run CI `52813452161` associé a échoué sur un seul test unitaire (dépendance cachée à MongoDB local pour la validation du borough, voir §8) ; le correctif de test (sans changement de contrat ni de code applicatif) est poussé dans le commit suivant, puis la CI est relancée. `git diff --check`, compilation Python, `pytest -q` (108 passed, 16 skipped), tests d'intégration MongoDB/API (11 passed) et vérification des liens documentaires exécutés.
+Commit initial Mission 011 : `d947a02` (`Implement Mission 011 read-only FastAPI foundation`), poussé sur `origin/main`. Le run CI `52813452161` associé a échoué sur un seul test unitaire (dépendance cachée à MongoDB local pour la validation du borough, voir §8) ; le correctif de test (sans changement de contrat ni de code applicatif) a été poussé dans le commit `fa755ac`, et le run CI `52948134883` est **`success`** (jobs `Repository checks` et `Build Java jobs and PoCs`). `git diff --check`, compilation Python, `pytest -q` (108 passed, 16 skipped), tests d'intégration MongoDB/API (11 passed) et vérification des liens documentaires exécutés.
 
 ## 10. Verdict pour Mission 012
 

@@ -12,7 +12,7 @@ Ce document est le **point d'entrée unique** de la documentation. Il distingue 
 
 | Document | Rôle | Statut |
 |---|---|---|
-| [`../README.md`](../README.md) | Point d'entrée projet, état vérifié, démarrage rapide | À jour Mission 011 2026-12-30 (API FastAPI lecture seule, 108 tests unitaires Python, 11 tests d'intégration MongoDB/API opt-in, 37 tests JUnit, 5 tests d'intégration HDFS opt-in, CI `success` avant Mission 011 sur `539687a` / run `52776410451`, pipeline A–D exécuté, D-01 à D-16 closes) |
+| [`../README.md`](../README.md) | Point d'entrée projet, état vérifié, démarrage rapide | À jour Mission 011 2026-12-30 (API FastAPI lecture seule, 108 tests unitaires Python, 11 tests d'intégration MongoDB/API opt-in, 37 tests JUnit, 5 tests d'intégration HDFS opt-in, CI `success` Mission 011 sur `fa755ac` / run `52948134883`, pipeline A–D exécuté, D-01 à D-16 closes) |
 | [`cahier-des-charges.md`](cahier-des-charges.md) · [`cahier-des-charges.pdf`](cahier-des-charges.pdf) | Synthèse consolidée du cadrage, exigences, architecture et critères de validation | **Markdown v1.8 et PDF régénéré le 2026-12-30** depuis cette version (Chromium headless ; PDF A4 28 pages, ~1,18 Mo, vérifié par `pdfinfo`/`pdftotext` après clôture 010-C) |
 | [`01-project-charter.md`](01-project-charter.md) | Contexte, périmètre, objectifs, limites, risques | Aligné Mission 010 ; API FastAPI lecture seule implémentée (Mission 011) ; dashboard/cache/prévision restent à implémenter |
 | [`02-problem-and-metrics.md`](02-problem-and-metrics.md) | Questions analytiques, KPI, demande observée vs non satisfaite | Référence conceptuelle (ADR-002 reste `Proposed`) |
