@@ -65,8 +65,8 @@ Règles transverses : enveloppe `{meta, filters, data}` ; `meta` porte `dataset_
 
 | Suite | Commande | Résultat réel |
 |---|---|---|
-| Unitaires API (validation, services, erreurs/CORS/routes) | `.venv/bin/python -m pytest -q tests/unit/test_api_validation.py tests/unit/test_api_services.py tests/unit/test_api_app_errors.py` | **20 passed** (6 + 9 + 5) |
-| Suite unitaire complète | `.venv/bin/python -m pytest -q` | **107 passed, 16 skipped** (87 existants + 20 API ; 16 = 5 HDFS + 11 MongoDB/API opt-in ignorés par défaut) |
+| Unitaires API (validation, services, erreurs/CORS/routes) | `.venv/bin/python -m pytest -q tests/unit/test_api_validation.py tests/unit/test_api_services.py tests/unit/test_api_app_errors.py` | **21 passed** (6 + 9 + 6) |
+| Suite unitaire complète | `.venv/bin/python -m pytest -q` | **108 passed, 16 skipped** (87 existants + 21 API ; 16 = 5 HDFS + 11 MongoDB/API opt-in ignorés par défaut) |
 | Intégration MongoDB/API réelle isolée | `NYC_RUN_MONGO_INTEGRATION=1 .venv/bin/python -m pytest -q tests/integration/test_mongodb_api_integration.py -m integration` | **11 passed** sur base éphémère `nyc_mobility_it_<uuid>` créée/peuplée/supprimée ; la base `nyc_mobility` n'est jamais lue ni écrite par ces tests |
 | Smoke API réel (lecture seule) | `TestClient` contre `nyc_mobility` (`/health`, `meta/runs`, `zones`, `overview`, `demand`, `performance`, `od-flows`) | réponses 200 conformes, provenance `run_20261229T1842Z_m009_c`/`yellow_2025_v001`, avertissement présent |
 | JUnit Java / intégration HDFS | non relancés | aucun code Java/HDFS modifié ; 37 JUnit et 5 HDFS déjà validés (Mission 010) |
@@ -115,18 +115,19 @@ Aucun fichier Java/Hadoop/Compose/image/Docker/volume modifié ; aucune donnée 
 - **Redis/cache applicatif non implémenté** (hors périmètre) : `meta.cached=false` toujours ; fallback Redis, TTL 300 s, invalidation par `run_id` et benchmark réel restent T052–T055.
 - **Prévision non implémentée** : `forecast` → 404 ; collection `forecast_hourly_zone` et index associé absents ; baselines D-11 à évaluer.
 - **Dashboard React/TypeScript/Recharts non commencé** ; D-12 devra y être affichée (masquage du pourcentage, valeurs absolues conservées).
-- **Intégrations opt-in hors CI** : les 11 tests MongoDB/API nécessitent MongoDB local et `NYC_RUN_MONGO_INTEGRATION=1` ; la CI exécute uniquement les 107 tests unitaires (dont les tests API sans service). Avertissement non bloquant `StarletteDeprecationWarning` sur `TestClient`/`httpx` à surveiller lors d'une future mise à jour FastAPI/Starlette.
+- **Intégrations opt-in hors CI** : les 11 tests MongoDB/API nécessitent MongoDB local et `NYC_RUN_MONGO_INTEGRATION=1` ; la CI exécute uniquement les 108 tests unitaires (dont les tests API sans service). Avertissement non bloquant `StarletteDeprecationWarning` sur `TestClient`/`httpx` à surveiller lors d'une future mise à jour FastAPI/Starlette.
+- **Correctif post-CI** : le premier run CI (`52813452161`, commit `d947a02`) a échoué sur `test_validation_errors_are_structured_400_without_internal_details` car le cas `borough=Boston` déclenchait une lecture MongoDB (référentiel `zones`) avant validation, donnant 503 sans MongoDB en CI (test masqué localement par MongoDB présent). Corrigé sans changer le contrat : les tests unitaires sans service utilisent désormais une URI MongoDB injoignable (garantit l'absence de dépendance accidentelle), le cas borough invalide est testé via une référence `zones` injectée, et le comportement serveur reste 503 si MongoDB est indisponible lors de la résolution du référentiel.
 - **Performance OD** : `count_documents` exact sur 31 jours peut être coûteux sans filtre ; période bornée à 31 jours incluse, pagination bornée, aucun cache ; à mesurer si le dashboard élargit les usages.
 - **Pas de test de charge/benchmark API** ni de test de contrat OpenAPI automatisé ; `median_duration_min` reste `null` par D-07.
 - Aucun commit ni push effectué dans cette mission (autorisation explicite requise).
 
-## 9. État Git
+## 9. État Git et CI
 
-Fichiers nouveaux/modifiés non commités (voir §7) ; `git diff --check`, compilation Python, `pytest`, tests d'intégration MongoDB/API et vérification des liens documentaires exécutés avant clôture. Aucun commit/push.
+Commit initial Mission 011 : `d947a02` (`Implement Mission 011 read-only FastAPI foundation`), poussé sur `origin/main`. Le run CI `52813452161` associé a échoué sur un seul test unitaire (dépendance cachée à MongoDB local pour la validation du borough, voir §8) ; le correctif de test (sans changement de contrat ni de code applicatif) est poussé dans le commit suivant, puis la CI est relancée. `git diff --check`, compilation Python, `pytest -q` (108 passed, 16 skipped), tests d'intégration MongoDB/API (11 passed) et vérification des liens documentaires exécutés.
 
 ## 10. Verdict pour Mission 012
 
 **GO WITH RESERVATIONS** pour la fondation API et le passage à la suite (cache Redis/dashboard/prévision) :
 
-- **Go** : API FastAPI lecture seule conforme au périmètre, sans écriture ni Redis, testée (20 tests unitaires API + 11 tests d'intégration réels isolés), contrats/erreurs/D-12/pagination documentés, `explain` revalidé sur 9 requêtes réelles avec index existants, sécurité D-15 appliquée localement, aucune régression des 87 tests existants ni des données.
+- **Go** : API FastAPI lecture seule conforme au périmètre, sans écriture ni Redis, testée (21 tests unitaires API + 11 tests d'intégration réels isolés), contrats/erreurs/D-12/pagination documentés, `explain` revalidé sur 9 requêtes réelles avec index existants, sécurité D-15 appliquée localement, aucune régression des 87 tests existants ni des données.
 - **Réservations** : Mission 012 devra (1) implémenter le cache-aside Redis avec clé `dataset_version`+`run_id`, TTL 300 s, fallback MongoDB `cached=false` et benchmark réel T052–T055 sans casser l'API existante ; (2) ne pas exposer de nouvelles routes d'écriture/admin et conserver le bind loopback ; (3) ajouter les tests des nouveaux composants (Redis/dashboard/prévision) et, si possible, rendre les intégrations MongoDB/API rejouables en CI ou dans une preuve reproductible ; (4) surveiller le coût des requêtes OD larges avant tout usage dashboard intensif ; (5) réévaluer D-15 avant toute exposition non locale. La prévision D-11 et la collection `forecast_hourly_zone` restent entièrement à faire.

@@ -9,7 +9,18 @@ ALLOWED_ORIGIN = "http://127.0.0.1:5173"
 
 
 def make_client(settings: Settings | None = None) -> TestClient:
-    return TestClient(create_app(settings or Settings()))
+    # URI volontairement injoignable : ces tests unitaires ne doivent dépendre
+    # d'aucun MongoDB local (la CI n'en fournit pas).
+    return TestClient(
+        create_app(
+            settings
+            or Settings(
+                mongo_uri="mongodb://127.0.0.1:1",
+                mongodb_db="nyc_mobility_unit_test",
+                mongo_timeout_ms=50,
+            )
+        )
+    )
 
 
 def test_validation_errors_are_structured_400_without_internal_details() -> None:
@@ -21,7 +32,6 @@ def test_validation_errors_are_structured_400_without_internal_details() -> None
             "/api/v1/analytics/overview?from=2025-1-1&to=2025-01-02",
             "/api/v1/analytics/demand?from=2025-01-01&to=2025-01-02&granularity=minute",
             "/api/v1/analytics/demand?from=2025-01-01&to=2025-01-02&zone_id=266",
-            "/api/v1/analytics/demand?from=2025-01-01&to=2025-01-02&borough=Boston",
             "/api/v1/analytics/od-flows?from=2025-01-01&to=2025-01-02&limit=501",
             "/api/v1/analytics/od-flows?from=2025-01-01&to=2025-01-02&page=0",
             "/api/v1/meta/runs?limit=101",
@@ -35,6 +45,33 @@ def test_validation_errors_are_structured_400_without_internal_details() -> None
             assert body["error"]["code"] == "INVALID_PARAMETER"
             assert "Traceback" not in response.text
             assert "mongodb://" not in response.text
+
+
+def test_invalid_borough_returns_structured_400_with_reference(monkeypatch) -> None:
+    app = create_app(
+        Settings(
+            mongo_uri="mongodb://127.0.0.1:1",
+            mongodb_db="nyc_mobility_unit_test",
+            mongo_timeout_ms=50,
+        )
+    )
+    with TestClient(app) as client:
+        monkeypatch.setattr(
+            app.state.analytics_service,
+            "_zones_reference",
+            lambda: ([], set(), {"manhattan": "Manhattan"}),
+        )
+        response = client.get(
+            "/api/v1/analytics/demand?from=2025-01-01&to=2025-01-02&borough=Boston"
+        )
+        assert response.status_code == 400, response.text
+        body = response.json()
+        assert set(body) == {"error"}
+        assert body["error"]["code"] == "INVALID_PARAMETER"
+        assert body["error"]["details"]["field"] == "borough"
+        assert body["error"]["details"]["reason"] == "not_in_reference"
+        assert "Traceback" not in response.text
+        assert "mongodb://" not in response.text
 
 
 def test_unknown_route_and_write_method_are_structured_errors() -> None:

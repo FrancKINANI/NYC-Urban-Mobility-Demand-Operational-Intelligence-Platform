@@ -34,7 +34,7 @@ Les profilages ont été réalisés hors pipeline (DuckDB local). Depuis la Miss
 
 ## Mission 011 — API FastAPI (2026-12-30)
 
-- Rapport : `docs/reviews/mission011-api-foundation-report.md` — API FastAPI lecture seule (`src/api/`), 7 endpoints GET, validation/bornage, D-12, erreurs structurées 400/404/405/503, CORS restreint, sans Redis ni écriture ; 107 tests unitaires Python, 11 tests d'intégration MongoDB/API sur base éphémère isolée, `explain("executionStats")` sur 9 requêtes API réelles.
+- Rapport : `docs/reviews/mission011-api-foundation-report.md` — API FastAPI lecture seule (`src/api/`), 7 endpoints GET, validation/bornage, D-12, erreurs structurées 400/404/405/503, CORS restreint, sans Redis ni écriture ; 108 tests unitaires Python, 11 tests d'intégration MongoDB/API sur base éphémère isolée, `explain("executionStats")` sur 9 requêtes API réelles.
 - Preuve : `reports/evidence/mission011_mongodb_explain.json` — 9 requêtes réelles (run actif, demand/performance par zone et jour, OD paginé et filtré, zones, agrégation journalière) : `IXSCAN` et `nReturned == totalKeysExamined == totalDocsExamined` sauf référence `zones` (265 docs, `COLLSCAN` assumée), 0–25 ms ; aucun index ajouté.
 
 ## Correctif runtime (2026-12-30)
