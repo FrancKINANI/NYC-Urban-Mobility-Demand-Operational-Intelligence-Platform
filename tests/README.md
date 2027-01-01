@@ -1,6 +1,6 @@
 # Tests — état actuel
 
-**État au 2026-12-31 (Mission 014)** : **157 tests unitaires Python** passent (`.venv/bin/python -m pytest -q` → `157 passed, 25 skipped`, dont 28 nouveaux tests forecasting/API forecast en Mission 014), **20 tests d'intégration opt-in** passent sur bases éphémères isolées (`NYC_RUN_MONGO_INTEGRATION=1`, `NYC_RUN_REDIS_INTEGRATION=1` : 11 MongoDB/API, 6 Redis réel + MongoDB éphémère + API, 3 forecast), **45 tests frontend** (6 fichiers Vitest/Testing Library) et une vérification Playwright réelle opt-in 25/25, **37 tests JUnit Java** passent via Maven (`35` dans `jobs/analytics-mapreduce`, `2` dans `poc/wordcount`), et **5 tests d'intégration HDFS** restent exécutables contre le Lab B réel (opt-in via `NYC_RUN_INTEGRATION=1` ; non relancés en Mission 014). Les tests utilisent des fixtures déterministes (`tests/fixtures/build_fixtures.py`, 12 lignes variante C, 2 row groups 7+5, anomalies contrôlées), des fichiers Parquet temporaires, et des faux clients Redis / faux dépôts en mémoire (`tests/cache_fakes.py`) pour les tests unitaires sans service.
+**État au 2026-12-31 (Mission 014.1)** : **159 tests unitaires Python** passent (`.venv/bin/python -m pytest -q` → `159 passed, 27 skipped, 1 warning`, dont 28 tests forecasting/API forecast + 2 tests rolling-origin), **22 tests d'intégration opt-in** passent sur bases éphémères isolées (`NYC_RUN_MONGO_INTEGRATION=1`, `NYC_RUN_REDIS_INTEGRATION=1` : 12 MongoDB/API dont isolation d'un autre `dataset_version`, 6 Redis réel + MongoDB éphémère + API, 4 forecast dont isolation de deux `model_version`), **45 tests frontend** (6 fichiers Vitest/Testing Library) et une vérification Playwright **30/30** sur fixture E2E déterministe isolée (`reports/evidence/mission014-1/e2e-local/`), **37 tests JUnit Java** passent via Maven (`35` dans `jobs/analytics-mapreduce`, `2` dans `poc/wordcount`), et **5 tests d'intégration HDFS** restent exécutables contre le Lab B réel (opt-in via `NYC_RUN_INTEGRATION=1` ; non relancés en Mission 014.1). Les tests utilisent des fixtures déterministes (`tests/fixtures/build_fixtures.py`, 12 lignes variante C, 2 row groups 7+5, anomalies contrôlées), des fichiers Parquet temporaires, et des faux clients Redis / faux dépôts en mémoire (`tests/cache_fakes.py`) pour les tests unitaires sans service.
 
 ## 1. Tests unitaires Python (`tests/unit/`)
 
@@ -25,6 +25,7 @@
 | `tests/unit/test_forecasting_evaluation.py` | 10 | Mission 014 : splits chronologiques disjoints, lags t-24 h/t-168 h strictement antérieurs, masque commun, MAE/RMSE, profil saisonnier et blend, sélection sur validation, 9 contrôles anti-leakage, reproductibilité |
 | `tests/unit/test_forecasting_publish.py` | 7 | Mission 014 : schéma document `forecast_hourly_zone`, clé logique unique, validation d'intégrité, planification insert/noop/conflit, versionnement, index, `explain` |
 | `tests/unit/test_api_forecast.py` | 6 | Mission 014 : validation `from`/`to`/`zone_id`/`model_version`, résolution de la dernière version publiée, 404 `FORECAST_NOT_FOUND`, avertissements 2025≠2026 + demande observée, cache Redis |
+| `tests/unit/test_forecasting_rolling.py` | 2 | Mission 014.1 : planification des origines rolling-origin, fenêtres expansives et cibles strictement postérieures, paramètres figés, absence de fuite, masque commun, métriques par fenêtre |
 
 ## 2. Tests JUnit Java
 
@@ -87,6 +88,7 @@ Exercice réel de `src/api/` contre le MongoDB local (`127.0.0.1:27017`) sur une
 | `test_od_flows_filter_pagination_deterministic_sort_and_no_full_scan` | filtres origine/destination, pagination, tri déterministe |
 | `test_zone_not_found_missing_run_and_invalid_params_through_http` | 404 `ZONE_NOT_FOUND`/`NO_ACTIVE_RUN`, 400 `INVALID_PARAMETER` via HTTP |
 | `test_representative_queries_use_existing_indexes` | `explain` des requêtes demand/OD sur index existants (`IXSCAN`, docs examinés bornés) |
+| `test_other_dataset_version_resolves_own_active_run_without_mixing` | Mission 014.1 (R-034) : un autre `dataset_version` (`other_v001`) résout son propre run actif (`run_other`), lectures isolées, aucune fuite des données actives |
 
 Exécution :
 
@@ -95,7 +97,11 @@ NYC_RUN_MONGO_INTEGRATION=1 .venv/bin/python -m pytest -q \
   tests/integration/test_mongodb_api_integration.py -m integration
 ```
 
-Dernier résultat observé : **11 passed**.
+Dernier résultat observé : **12 passed**.
+
+### Tests d'intégration forecast (`tests/integration/test_forecast_integration.py`, opt-in)
+
+Base éphémère `nyc_mobility_it_<uuid>` ; publie des documents de prévision et exerce l'API réelle. Dernier résultat observé : **4 passed** (publication idempotente/versionnement/remplacement explicite, API 24 h/provenance/avertissements/404, **isolation de deux `model_version` avec résolution de la dernière version** — Mission 014.1 R-019, `explain` IXSCAN).
 
 ### Tests d'intégration Redis réel + MongoDB + API (`tests/integration/test_redis_cache_integration.py`, opt-in)
 
@@ -122,15 +128,20 @@ Dernier résultat observé : **6 passed**. Benchmark réel associé : `scripts/b
 ## 4. Limites (état réel, non masquées)
 
 - les codes `TEST_ONLY_*` des tests de partition ne sont pas des règles D-05 ;
-- tests d'intégration MongoDB/API couverts par 11 tests opt-in sur base éphémère (Mission 011, préfixe Redis unique depuis Mission 012) et Redis réel par 6 tests opt-in (Mission 012) ; la publication réelle reste couverte par les tests unitaires et les preuves Mission 009 ;
-- pas de test d'orchestration `run_analytics.py` avec faux YARN/WebHDFS ;
-- API FastAPI, cache Redis, dashboard (45 tests Vitest/Testing Library + vérification Playwright réelle 25/25) et prévision (28 tests unitaires forecasting/API forecast + 3 intégrations opt-in) couverts ; restent sans tests automatisés une charge concurrente et une suite E2E complète en CI ;
-- pas de `tests/contract/` ni `tests/e2e/` complets ;
-- les tests d'intégration HDFS sont opt-in et **non exécutés par le workflow CI GitHub** (pas de cluster dans la CI) ; ils sont reproductibles localement avec le Lab B.
+- tests d'intégration MongoDB/API couverts par 12 tests opt-in sur base éphémère (Mission 011, préfixe Redis unique depuis Mission 012, isolation `dataset_version` Mission 014.1), Redis réel par 6 tests opt-in (Mission 012, incluant panne/reprise) et forecast par 4 tests opt-in (Mission 014, isolation de deux `model_version` Mission 014.1) ; la publication réelle reste couverte par les tests unitaires et les preuves Mission 009/014 ;
+- pas de test d'orchestration `run_analytics.py` avec faux YARN/WebHDFS (R-031 `DEFERRED`) ;
+- API FastAPI, cache Redis, dashboard (45 tests Vitest/Testing Library + E2E Playwright 30/30 local sur fixture déterministe) et prévision (30 tests unitaires forecasting/API forecast/rolling-origin + 4 intégrations opt-in) couverts ; charge concurrente mesurée par `scripts/benchmark_concurrent.py` (rapport JSON, pas un test CI) ; scénarios de fiabilité exécutés par `scripts/verify_reliability.py` ;
+- pas de `tests/contract/` complets ni de `tests/e2e/` dans l'arborescence Python ; l'E2E Playwright vit dans `frontend/scripts/verify-real-backend.mjs` ;
+- les tests d'intégration HDFS (5) sont opt-in et **non exécutés par le workflow CI GitHub** (pas de cluster dans la CI) ; ils sont reproductibles localement avec le Lab B (R-012 `DEFERRED`) ;
+- un avertissement `StarletteDeprecationWarning` (`TestClient`/`httpx`) subsiste dans la suite (R-032 `ACCEPTED`, plan de migration documenté).
 
 ## 5. CI (`.github/workflows/ci.yml`)
 
-`compileall`, `pip check`, `pytest -q` (157 tests unitaires ; intégrations opt-in ignorées), `bash -n` des entrypoints, liens locaux du README, `docker compose config` dev + Lab B, et cycle Maven `verify` des trois modules Java (les 37 tests JUnit Java s'exécutent donc en CI). Le workflow **ne lance pas** les intégrations opt-in HDFS (5), MongoDB/API (11) ni Redis (6) — pas de services en CI — et **ne lance aucun scan CVE** (`pip-audit`/Trivy absents de la CI). Dernier run observé avant Mission 012 sur `main` : run `52948134883`, `success` (commit `fa755ac`, `108 passed, 16 skipped`, `mvn verify` OK). Les 21 nouveaux tests unitaires Mission 012 utilisent des faux clients Redis / faux dépôts et des URI injoignables : aucun service local n'est requis. Le prochain run CI après commit de Mission 014 devra confirmer `157 passed, 25 skipped` et les 45 tests frontend ; aucun run CI n'a été observé pour Mission 014 avant commit/push (non autorisé à ce stade).
+- Job `checks` : `compileall`, `pip check`, `pytest -q` (**159 tests unitaires** ; 27 tests opt-in ignorés), `bash -n` des entrypoints, liens locaux du README, `docker compose config` dev + Lab B, **`pip-audit`** des dépendances Python (preuve locale `reports/evidence/mission014-1/security-pip-audit.txt` : 0 vulnérabilité connue).
+- Job `frontend` : `npm ci`, `npm run lint`, `npm test` (**45 passed**), `npm run build`, **`node scripts/analyze-bundle.mjs`** (6/6 budgets PASS attendus).
+- Job `java` : cycle Maven `verify` des trois modules Java (**37 tests JUnit Java**).
+- Job `e2e` (ajouté Mission 014.1) : services `mongo:8`/`redis:8` éphémères, fixture déterministe `nyc_mobility_e2e_ci`, **22 intégrations opt-in** (MongoDB/API, Redis réel, forecast), build frontend, **E2E Playwright 30 contrôles**, upload des artefacts en cas d'échec.
+- **Limites CI** : les 5 tests HDFS restent opt-in hors CI (R-012) ; Trivy n'est pas exécuté en CI standard (stratégie documentée `docs/12` §3.6.1) ; **aucun run GitHub Actions n'a encore été observé pour la Mission 014.1** (commit/push effectué le 2027-01-01) — le job `e2e` et le nouvel audit doivent être observés sur ce run (R-001 `DEFERRED`). Dernier run CI connu (Mission 013) : run `52961861352`, `success`, commit `ad6eae5`.
 
 ## 6. Structure cible
 

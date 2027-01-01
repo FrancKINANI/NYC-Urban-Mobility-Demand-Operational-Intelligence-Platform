@@ -1,0 +1,653 @@
+{
+  "manifest_type": "frontend_load_measure",
+  "generated_at": "2026-12-31T23:39:05.037Z",
+  "environment": {
+    "frontend_url": "http://127.0.0.1:5173",
+    "api_url": "http://127.0.0.1:8000",
+    "chromium_executable": "/home/julius/.cache/ms-playwright/chromium_headless_shell-1194/chrome-linux/headless_shell",
+    "iterations_per_route": 5,
+    "method": "contexte navigateur neuf par itération (cache vide), viewport 1440x1000, attente du texte d'état prêt de la vue ; timings Navigation/Paint/Resource du navigateur ; ready_ms inclut navigation + API + rendu React"
+  },
+  "routes": {
+    "/overview": {
+      "ready_text": "Courses observées",
+      "iterations": 5,
+      "samples": [
+        {
+          "ready_ms": 1034.89,
+          "ttfb_ms": 5.6,
+          "dom_content_loaded_ms": 78.3,
+          "load_ms": 78.4,
+          "fcp_ms": 200,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834113,
+          "js_encoded_bytes": 247173,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 697.55,
+          "ttfb_ms": 4.1,
+          "dom_content_loaded_ms": 72,
+          "load_ms": 72.1,
+          "fcp_ms": 180,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834113,
+          "js_encoded_bytes": 247173,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 682.69,
+          "ttfb_ms": 2.2,
+          "dom_content_loaded_ms": 65.6,
+          "load_ms": 65.6,
+          "fcp_ms": 176,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834113,
+          "js_encoded_bytes": 247173,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 677.47,
+          "ttfb_ms": 2.5,
+          "dom_content_loaded_ms": 76.1,
+          "load_ms": 76.1,
+          "fcp_ms": 184,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834113,
+          "js_encoded_bytes": 247173,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 668.65,
+          "ttfb_ms": 22.8,
+          "dom_content_loaded_ms": 92.6,
+          "load_ms": 92.6,
+          "fcp_ms": 196,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834113,
+          "js_encoded_bytes": 247173,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        }
+      ],
+      "summary": {
+        "ready_ms": {
+          "median": 682.69,
+          "min": 668.65,
+          "max": 1034.89
+        },
+        "ttfb_ms": {
+          "median": 4.1,
+          "min": 2.2,
+          "max": 22.8
+        },
+        "dom_content_loaded_ms": {
+          "median": 76.1,
+          "min": 65.6,
+          "max": 92.6
+        },
+        "load_ms": {
+          "median": 76.1,
+          "min": 65.6,
+          "max": 92.6
+        },
+        "fcp_ms": {
+          "median": 184,
+          "min": 176,
+          "max": 200
+        },
+        "resources_total": {
+          "median": 15,
+          "min": 15,
+          "max": 15
+        },
+        "js_requests": {
+          "median": 9,
+          "min": 9,
+          "max": 9
+        },
+        "js_decoded_bytes": {
+          "median": 834113,
+          "min": 834113,
+          "max": 834113
+        },
+        "js_encoded_bytes": {
+          "median": 247173,
+          "min": 247173,
+          "max": 247173
+        },
+        "css_decoded_bytes": {
+          "median": 15023,
+          "min": 15023,
+          "max": 15023
+        },
+        "api_requests": {
+          "median": 4,
+          "min": 4,
+          "max": 4
+        }
+      }
+    },
+    "/demand": {
+      "ready_text": "Série temporelle des pickups observés",
+      "iterations": 5,
+      "samples": [
+        {
+          "ready_ms": 615.31,
+          "ttfb_ms": 1.9,
+          "dom_content_loaded_ms": 59.3,
+          "load_ms": 59.4,
+          "fcp_ms": 160,
+          "resources_total": 14,
+          "js_requests": 9,
+          "js_decoded_bytes": 834258,
+          "js_encoded_bytes": 247462,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        },
+        {
+          "ready_ms": 654.66,
+          "ttfb_ms": 2.3,
+          "dom_content_loaded_ms": 59.4,
+          "load_ms": 59.9,
+          "fcp_ms": 160,
+          "resources_total": 14,
+          "js_requests": 9,
+          "js_decoded_bytes": 834258,
+          "js_encoded_bytes": 247462,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        },
+        {
+          "ready_ms": 963.25,
+          "ttfb_ms": 2.9,
+          "dom_content_loaded_ms": 64,
+          "load_ms": 64.1,
+          "fcp_ms": 172,
+          "resources_total": 14,
+          "js_requests": 9,
+          "js_decoded_bytes": 834258,
+          "js_encoded_bytes": 247462,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        },
+        {
+          "ready_ms": 724.61,
+          "ttfb_ms": 2.6,
+          "dom_content_loaded_ms": 96.7,
+          "load_ms": 96.8,
+          "fcp_ms": 204,
+          "resources_total": 14,
+          "js_requests": 9,
+          "js_decoded_bytes": 834258,
+          "js_encoded_bytes": 247462,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        },
+        {
+          "ready_ms": 680.42,
+          "ttfb_ms": 2.6,
+          "dom_content_loaded_ms": 66,
+          "load_ms": 66,
+          "fcp_ms": 172,
+          "resources_total": 14,
+          "js_requests": 9,
+          "js_decoded_bytes": 834258,
+          "js_encoded_bytes": 247462,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        }
+      ],
+      "summary": {
+        "ready_ms": {
+          "median": 680.42,
+          "min": 615.31,
+          "max": 963.25
+        },
+        "ttfb_ms": {
+          "median": 2.6,
+          "min": 1.9,
+          "max": 2.9
+        },
+        "dom_content_loaded_ms": {
+          "median": 64,
+          "min": 59.3,
+          "max": 96.7
+        },
+        "load_ms": {
+          "median": 64.1,
+          "min": 59.4,
+          "max": 96.8
+        },
+        "fcp_ms": {
+          "median": 172,
+          "min": 160,
+          "max": 204
+        },
+        "resources_total": {
+          "median": 14,
+          "min": 14,
+          "max": 14
+        },
+        "js_requests": {
+          "median": 9,
+          "min": 9,
+          "max": 9
+        },
+        "js_decoded_bytes": {
+          "median": 834258,
+          "min": 834258,
+          "max": 834258
+        },
+        "js_encoded_bytes": {
+          "median": 247462,
+          "min": 247462,
+          "max": 247462
+        },
+        "css_decoded_bytes": {
+          "median": 15023,
+          "min": 15023,
+          "max": 15023
+        },
+        "api_requests": {
+          "median": 3,
+          "min": 3,
+          "max": 3
+        }
+      }
+    },
+    "/performance": {
+      "ready_text": "Trajets flaggés",
+      "iterations": 5,
+      "samples": [
+        {
+          "ready_ms": 634.16,
+          "ttfb_ms": 4.3,
+          "dom_content_loaded_ms": 86,
+          "load_ms": 86,
+          "fcp_ms": 208,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834992,
+          "js_encoded_bytes": 247372,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 676.92,
+          "ttfb_ms": 2.8,
+          "dom_content_loaded_ms": 66.2,
+          "load_ms": 66.2,
+          "fcp_ms": 196,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834992,
+          "js_encoded_bytes": 247372,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 980.62,
+          "ttfb_ms": 2.7,
+          "dom_content_loaded_ms": 63.3,
+          "load_ms": 63.3,
+          "fcp_ms": 168,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834992,
+          "js_encoded_bytes": 247372,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 625.07,
+          "ttfb_ms": 2.5,
+          "dom_content_loaded_ms": 62.9,
+          "load_ms": 62.9,
+          "fcp_ms": 216,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834992,
+          "js_encoded_bytes": 247372,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 976.26,
+          "ttfb_ms": 1.9,
+          "dom_content_loaded_ms": 66.2,
+          "load_ms": 66.3,
+          "fcp_ms": 168,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 834992,
+          "js_encoded_bytes": 247372,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        }
+      ],
+      "summary": {
+        "ready_ms": {
+          "median": 676.92,
+          "min": 625.07,
+          "max": 980.62
+        },
+        "ttfb_ms": {
+          "median": 2.7,
+          "min": 1.9,
+          "max": 4.3
+        },
+        "dom_content_loaded_ms": {
+          "median": 66.2,
+          "min": 62.9,
+          "max": 86
+        },
+        "load_ms": {
+          "median": 66.2,
+          "min": 62.9,
+          "max": 86
+        },
+        "fcp_ms": {
+          "median": 196,
+          "min": 168,
+          "max": 216
+        },
+        "resources_total": {
+          "median": 15,
+          "min": 15,
+          "max": 15
+        },
+        "js_requests": {
+          "median": 9,
+          "min": 9,
+          "max": 9
+        },
+        "js_decoded_bytes": {
+          "median": 834992,
+          "min": 834992,
+          "max": 834992
+        },
+        "js_encoded_bytes": {
+          "median": 247372,
+          "min": 247372,
+          "max": 247372
+        },
+        "css_decoded_bytes": {
+          "median": 15023,
+          "min": 15023,
+          "max": 15023
+        },
+        "api_requests": {
+          "median": 4,
+          "min": 4,
+          "max": 4
+        }
+      }
+    },
+    "/od-flows": {
+      "ready_text": "Tableau des flux origine → destination",
+      "iterations": 5,
+      "samples": [
+        {
+          "ready_ms": 971.03,
+          "ttfb_ms": 2.5,
+          "dom_content_loaded_ms": 65.7,
+          "load_ms": 65.7,
+          "fcp_ms": 148,
+          "resources_total": 11,
+          "js_requests": 6,
+          "js_decoded_bytes": 324086,
+          "js_encoded_bytes": 103527,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        },
+        {
+          "ready_ms": 983.07,
+          "ttfb_ms": 2.5,
+          "dom_content_loaded_ms": 64.3,
+          "load_ms": 64.3,
+          "fcp_ms": 136,
+          "resources_total": 11,
+          "js_requests": 6,
+          "js_decoded_bytes": 324086,
+          "js_encoded_bytes": 103527,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        },
+        {
+          "ready_ms": 442.18,
+          "ttfb_ms": 4.1,
+          "dom_content_loaded_ms": 57.4,
+          "load_ms": 57.9,
+          "fcp_ms": 136,
+          "resources_total": 11,
+          "js_requests": 6,
+          "js_decoded_bytes": 324086,
+          "js_encoded_bytes": 103527,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        },
+        {
+          "ready_ms": 460.78,
+          "ttfb_ms": 2.9,
+          "dom_content_loaded_ms": 72.5,
+          "load_ms": 72.7,
+          "fcp_ms": 168,
+          "resources_total": 11,
+          "js_requests": 6,
+          "js_decoded_bytes": 324086,
+          "js_encoded_bytes": 103527,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        },
+        {
+          "ready_ms": 959.85,
+          "ttfb_ms": 2.7,
+          "dom_content_loaded_ms": 65,
+          "load_ms": 65.1,
+          "fcp_ms": 152,
+          "resources_total": 11,
+          "js_requests": 6,
+          "js_decoded_bytes": 324086,
+          "js_encoded_bytes": 103527,
+          "css_decoded_bytes": 15023,
+          "api_requests": 3
+        }
+      ],
+      "summary": {
+        "ready_ms": {
+          "median": 959.85,
+          "min": 442.18,
+          "max": 983.07
+        },
+        "ttfb_ms": {
+          "median": 2.7,
+          "min": 2.5,
+          "max": 4.1
+        },
+        "dom_content_loaded_ms": {
+          "median": 65,
+          "min": 57.4,
+          "max": 72.5
+        },
+        "load_ms": {
+          "median": 65.1,
+          "min": 57.9,
+          "max": 72.7
+        },
+        "fcp_ms": {
+          "median": 148,
+          "min": 136,
+          "max": 168
+        },
+        "resources_total": {
+          "median": 11,
+          "min": 11,
+          "max": 11
+        },
+        "js_requests": {
+          "median": 6,
+          "min": 6,
+          "max": 6
+        },
+        "js_decoded_bytes": {
+          "median": 324086,
+          "min": 324086,
+          "max": 324086
+        },
+        "js_encoded_bytes": {
+          "median": 103527,
+          "min": 103527,
+          "max": 103527
+        },
+        "css_decoded_bytes": {
+          "median": 15023,
+          "min": 15023,
+          "max": 15023
+        },
+        "api_requests": {
+          "median": 3,
+          "min": 3,
+          "max": 3
+        }
+      }
+    },
+    "/forecast": {
+      "ready_text": "Prévision horaire sur 24 h",
+      "iterations": 5,
+      "samples": [
+        {
+          "ready_ms": 976.81,
+          "ttfb_ms": 2.5,
+          "dom_content_loaded_ms": 68.2,
+          "load_ms": 68.2,
+          "fcp_ms": 160,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 835796,
+          "js_encoded_bytes": 247623,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 968.22,
+          "ttfb_ms": 2.6,
+          "dom_content_loaded_ms": 57,
+          "load_ms": 57,
+          "fcp_ms": 160,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 835796,
+          "js_encoded_bytes": 247623,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 988.61,
+          "ttfb_ms": 2.4,
+          "dom_content_loaded_ms": 68.2,
+          "load_ms": 68.2,
+          "fcp_ms": 176,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 835796,
+          "js_encoded_bytes": 247623,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 701.14,
+          "ttfb_ms": 4.4,
+          "dom_content_loaded_ms": 80.4,
+          "load_ms": 80.4,
+          "fcp_ms": 224,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 835796,
+          "js_encoded_bytes": 247623,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        },
+        {
+          "ready_ms": 998.16,
+          "ttfb_ms": 2.4,
+          "dom_content_loaded_ms": 63.5,
+          "load_ms": 63.5,
+          "fcp_ms": 180,
+          "resources_total": 15,
+          "js_requests": 9,
+          "js_decoded_bytes": 835796,
+          "js_encoded_bytes": 247623,
+          "css_decoded_bytes": 15023,
+          "api_requests": 4
+        }
+      ],
+      "summary": {
+        "ready_ms": {
+          "median": 976.81,
+          "min": 701.14,
+          "max": 998.16
+        },
+        "ttfb_ms": {
+          "median": 2.5,
+          "min": 2.4,
+          "max": 4.4
+        },
+        "dom_content_loaded_ms": {
+          "median": 68.2,
+          "min": 57,
+          "max": 80.4
+        },
+        "load_ms": {
+          "median": 68.2,
+          "min": 57,
+          "max": 80.4
+        },
+        "fcp_ms": {
+          "median": 176,
+          "min": 160,
+          "max": 224
+        },
+        "resources_total": {
+          "median": 15,
+          "min": 15,
+          "max": 15
+        },
+        "js_requests": {
+          "median": 9,
+          "min": 9,
+          "max": 9
+        },
+        "js_decoded_bytes": {
+          "median": 835796,
+          "min": 835796,
+          "max": 835796
+        },
+        "js_encoded_bytes": {
+          "median": 247623,
+          "min": 247623,
+          "max": 247623
+        },
+        "css_decoded_bytes": {
+          "median": 15023,
+          "min": 15023,
+          "max": 15023
+        },
+        "api_requests": {
+          "median": 4,
+          "min": 4,
+          "max": 4
+        }
+      }
+    }
+  }
+}

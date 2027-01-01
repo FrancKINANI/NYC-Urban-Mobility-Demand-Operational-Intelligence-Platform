@@ -57,7 +57,9 @@ npm run build     # tsc --noEmit && vite build -> dist/
 npm run preview   # sert dist/ sur 127.0.0.1:5173
 ```
 
-Le build de production a été exécuté avec succès avec **découpage par routes** (`React.lazy` + `Suspense`) : chunk d'entrée ~309 kB (98 kB gzip), vues 6–22 kB chacune, chunk partagé de graphiques Recharts ~448 kB (129 kB gzip) chargé à la demande avec la première vue, CSS ~15 kB. Plus d'avertissement Vite de chunk > 500 kB ; le fallback de chargement affiche « Chargement de la vue… ».
+Le build de production a été exécuté avec succès avec **découpage par routes** (`React.lazy` + `Suspense`) et **`manualChunks`** (Mission 014.1, Lot 6) : 13 fichiers JS, chunk d'entrée **15,00 kB (5,55 kB gzip)**, chunk graphique `charts` **437,99 kB (116,61 kB gzip)**, `react` 222,26 kB (69,04 kB gzip), `vendor` 70,44 kB, `router` 38,73 kB, `query` 33,68 kB, vues 6,40–9,50 kB chacune, total **866,66 kB (258,36 kB gzip)**, CSS ~15 kB. Plus d'avertissement Vite de chunk > 500 kB ; le fallback de chargement affiche « Chargement de la vue… ».
+
+**Budgets de bundle** (`node scripts/analyze-bundle.mjs`, exécuté dans le job CI `frontend` après le build) : entrée ≤ 60 kB, chunk graphique ≤ 460 kB / 125 kB gzip, page ≤ 20 kB, total JS ≤ 900 kB / 275 kB gzip (unités 1000 octets). Baseline avant découpage `manualChunks` : entrée 302,93 kB (95,64 kB gzip), `chart` 412,06 kB (118,33 kB gzip), total 871,78 kB (266,70 kB gzip), budget d'entrée en échec (`../reports/evidence/mission014-1/frontend-bundle-baseline.json`) ; après : 6/6 budgets PASS (`../reports/evidence/mission014-1/frontend-bundle-after.json`). Mesure de chargement : `node scripts/measure-frontend-perf.mjs` sur `vite preview` (5 routes × 5 itérations, contexte neuf, 1440×1000) — `ready_ms` médian 677–977 ms, FCP 148–196 ms, ~834 kB de JS décodé sur les vues avec graphiques (`../reports/evidence/mission014-1/frontend-load-measure.json`).
 
 ## 3. Variables d'environnement
 
@@ -197,13 +199,15 @@ cd frontend
 npm run lint        # ESLint 9
 npm test            # Vitest + Testing Library (jsdom)
 npm run build       # TypeScript strict + build production
-npm run test:real   # vérification navigateur contre API + MongoDB + Redis réels
+npm run test:real   # vérification navigateur (fixture E2E déterministe isolée par défaut)
+node scripts/analyze-bundle.mjs        # budgets de taille du build production
+node scripts/measure-frontend-perf.mjs # mesure de chargement (preview production)
 ```
 
 - **Tests unitaires et d'intégration frontend** : 6 fichiers, **45 tests** — client API (sérialisation, erreurs, timeout, annulation, URL forecast), formatage (null → indisponible, dates, D-12), validation de période, agrégations pondérées (dénominateurs, pas de moyenne de moyennes, heatmap), utilitaires forecast (mention 2025≠2026, jointure sans zéro inventé, MAE sur heures observées, provenance), parcours intégré (navigation 5 vues, filtres transmis, pagination OD, erreur + retry, état vide, période invalide, vue Forecast avec provenance/zone/état vide/erreur).
-- **Vérification réelle** (`npm run test:real`, `scripts/verify-real-backend.mjs`) : nécessite l'API sur `127.0.0.1:8000`, le frontend sur `127.0.0.1:5173` et Chromium Playwright dans `~/.cache/ms-playwright` (ou `PLAYWRIGHT_CHROMIUM_EXECUTABLE`). Le script vérifie `/health`, le cache Redis (`meta.cached=true` au second appel), l'endpoint `forecast` réel (24 lignes, horizons 1..24, origine `2025-10-31T23:00`, modèle `seasonal_blend_v1`, avertissement 2025≠2026, cache hit, modèle inconnu → 404 `FORECAST_NOT_FOUND`), les 5 vues, le filtre zone + heatmap horaire, la pagination OD réelle, la vue Forecast (série 24 h, provenance, zone 161, tableau 24 lignes), l'absence de débordement horizontal desktop/tablette/mobile et l'absence d'erreurs console/page ; il produit les captures et `reports/evidence/mission014/real-backend-verification.json`.
+- **Vérification réelle** (`npm run test:real`, `scripts/verify-real-backend.mjs`) : paramétrable par `FRONTEND_URL`, `VITE_API_BASE_URL`, `EVIDENCE_DIR`, `MONGODB_DB` et Chromium Playwright (`PLAYWRIGHT_CHROMIUM_EXECUTABLE` ou `~/.cache/ms-playwright`). Depuis la Mission 014.1, la procédure locale/CI utilise la **fixture E2E déterministe isolée** (`scripts/seed_e2e_fixture.py`, base `nyc_mobility_e2e_<uuid>`, préfixe Redis unique, aucune lecture/écriture de `nyc_mobility`) via `scripts/run_e2e_local.sh` ; le script vérifie `/health`, le cache Redis (`meta.cached=true` au second appel), l'endpoint `forecast` réel (24 lignes, horizons 1..24, origine `2025-10-31T23:00`, modèle `seasonal_blend_v1`, avertissement 2025≠2026, cache hit, modèle inconnu → 404 `FORECAST_NOT_FOUND`), les 5 vues, le filtre zone + heatmap horaire, la pagination OD réelle, la vue Forecast (série 24 h, provenance, zone 161, tableau 24 lignes), **les états d'erreur 503 + retry, les périodes vides, les valeurs `null` et l'absence d'observation Forecast**, l'absence de débordement horizontal desktop/tablette/mobile et l'absence d'erreurs console/page ; il produit les captures (15 PNG) et `real-backend-verification.json` dans `EVIDENCE_DIR` (rapport et logs même en échec).
 
-Résultats observés au 2026-12-31 (Mission 014) : lint 0 problème, 45/45 tests, build production OK, 25/25 vérifications réelles passées, 11 captures dans `reports/evidence/mission014/`.
+Résultats observés au 2026-12-31 (Mission 014.1) : lint 0 problème, 45/45 tests, build production OK, budgets bundle 6/6 PASS, 30/30 vérifications E2E locales passées sur fixture déterministe (`../reports/evidence/mission014-1/e2e-local/`, 15 captures, 0 erreur console/page), 5 routes mesurées (`../reports/evidence/mission014-1/frontend-load-measure.json`). Le job CI `e2e` a été ajouté et validé en YAML localement ; son premier run GitHub Actions reste à observer après le commit/push du 2027-01-01.
 
 ## 7. Limites connues
 
@@ -212,13 +216,14 @@ Résultats observés au 2026-12-31 (Mission 014) : lint 0 problème, 45/45 tests
 - pas de tri serveur sur OD Flows (l'API n'expose pas de paramètre `sort`) : le tri s'applique à la page courante, l'ordre natif de l'API est conservé par défaut ;
 - données 2024 absentes du périmètre actif : les comparaisons avec la période précédente sur janvier 2025 affichent un état vide explicite ;
 - pas de service frontend/API dans Docker Compose (démarrage local en deux processus loopback) ;
-- chunk partagé de graphiques Recharts encore volumineux (~448 kB / 129 kB gzip) malgré le découpage par routes : à surveiller si d'autres dépendances graphiques sont ajoutées ;
+- chunk graphique `charts` encore le plus volumineux (437,99 kB / 116,61 kB gzip) mais sous budget (≤ 460 kB / 125 kB gzip) ; toute nouvelle dépendance graphique doit respecter `scripts/analyze-bundle.mjs` en CI ; aucune fonctionnalité retirée pour réduire le bundle ;
+- mesure de chargement locale (preview production, contexte neuf) indicative : `ready_ms` médian 677–977 ms selon la vue, FCP 148–196 ms ; non représentative d'un réseau réel ;
 - pas d'authentification (l'API est en lecture seule sur loopback, D-15) ;
-- CI : job frontend ajouté (lint, tests, build) sans services externes ; la vérification réelle navigateur reste locale et opt-in.
+- CI : job `frontend` (lint, tests, build, budgets bundle) sans service externe ; job `e2e` ajouté en Mission 014.1 (MongoDB 8/Redis 8 éphémères, fixture déterministe, 22 intégrations opt-in, E2E 30 contrôles, artefacts en échec) — premier run GitHub à observer après le push du 2027-01-01 (R-001 `DEFERRED`).
 
 ## 8. Documentation liée
 
 - Rapports de mission : `../docs/reviews/mission013-dashboard-foundation-report.md`, `../docs/reviews/mission014-forecasting-report.md`
 - Architecture frontend et démarrage : `../docs/16-frontend-dashboard.md`
 - Contrats API : `../docs/06-data-schemas-and-api.md`, `../src/api/README.md`
-- Preuves et captures : `../reports/evidence/mission013/`, `../reports/evidence/mission014/`
+- Preuves et captures : `../reports/evidence/mission013/`, `../reports/evidence/mission014/`, `../reports/evidence/mission014-1/e2e-local/` (E2E 30/30), `../reports/evidence/mission014-1/frontend-bundle-*.json`, `../reports/evidence/mission014-1/frontend-load-measure.json`

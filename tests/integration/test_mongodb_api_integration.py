@@ -279,6 +279,35 @@ def test_overview_borough_filter_and_no_mixing_with_other_runs(api_client) -> No
     assert body["data"][0]["pickups_total"] == 100
 
 
+def test_other_dataset_version_resolves_own_active_run_without_mixing(seeded_db) -> None:
+    """Un autre dataset_version résout son propre run et isole les lectures (R-034)."""
+    other_settings = Settings(
+        mongo_uri=MONGO_URI,
+        mongodb_db=seeded_db,
+        dataset_version="other_v001",
+        mongo_timeout_ms=3000,
+        redis_url="",
+    )
+    with TestClient(create_app(other_settings)) as client:
+        overview = client.get(
+            "/api/v1/analytics/overview?from=2025-01-02&to=2025-01-02"
+        )
+        assert overview.status_code == 200
+        body = overview.json()
+        assert body["meta"]["run_id"] == "run_other"
+        assert body["meta"]["dataset_version"] == "other_v001"
+        assert body["data"][0]["pickups_total"] == 888
+        demand = client.get(
+            "/api/v1/analytics/demand?from=2025-01-02&to=2025-01-02&zone_id=4"
+        )
+        assert demand.status_code == 200
+        demand_body = demand.json()
+        assert demand_body["meta"]["run_id"] == "run_other"
+        assert demand_body["data"][0]["pickup_count"] == 888
+        # Les données du dataset actif (yellow_test_v001) ne fuient pas.
+        assert all(row["pickup_count"] != 20 for row in demand_body["data"])
+
+
 def test_demand_hourly_day_zone_borough_and_run_isolation(api_client) -> None:
     hourly = api_client.get(
         "/api/v1/analytics/demand?from=2025-01-02&to=2025-01-02&zone_id=4"

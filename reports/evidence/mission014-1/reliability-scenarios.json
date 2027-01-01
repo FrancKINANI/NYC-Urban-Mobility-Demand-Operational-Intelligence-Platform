@@ -1,0 +1,206 @@
+{
+  "mission": "014.1",
+  "manifest_type": "reliability_scenarios",
+  "generated_at": "2026-12-31T23:27:17Z",
+  "environment": {
+    "mongo_uri": "mongodb://127.0.0.1:27017",
+    "redis_uri": "redis://127.0.0.1:6379/0",
+    "mongo_container": "nyc-mobility-mongodb",
+    "shared_services_restarted": false,
+    "shared_services_stopped": false
+  },
+  "scenarios": [
+    {
+      "id": "R-018-a",
+      "title": "Redis indisponible — API réelle, MongoDB réel en lecture seule",
+      "expected": "/health 200 redis=unavailable mongodb=ok ; overview/forecast 200 cached=false ; logs sans secret",
+      "observed": "health={'status': 'ok', 'mongodb': 'ok', 'redis': 'unavailable'} overview=200 cached=False forecast=200 forecast_rows=24 logs_sans_secret=True",
+      "verdict": "PASS",
+      "details": {
+        "health_status": 200,
+        "health": {
+          "status": "ok",
+          "mongodb": "ok",
+          "redis": "unavailable"
+        },
+        "overview_status": 200,
+        "overview_cached": false,
+        "overview_rows": 624443,
+        "forecast_status": 200,
+        "forecast_cached": false,
+        "forecast_rows": 24,
+        "business_sha256_overview": "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2",
+        "business_sha256_forecast": "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7",
+        "logs_excerpt": "cache_error operation=get error_type=ConnectionError; fallback MongoDB\ncache_error operation=get error_type=ConnectionError; fallback MongoDB\n"
+      }
+    },
+    {
+      "id": "R-018-b",
+      "title": "Redis réel rétabli — API enfant redémarrée, miss puis hit",
+      "expected": "1er appel cached=false, 2e cached=true ; réponse métier identique au mode dégradé ; clés nettoyées",
+      "observed": "{\"overview_first_cached\": false, \"overview_second_cached\": true, \"forecast_first_cached\": false, \"forecast_second_cached\": true, \"overview_business_identical_to_unavailable\": true, \"forecast_business_identical_to_unavailable\": true, \"redis_keys_created\": 2, \"redis_keys_cleaned\": 2}",
+      "verdict": "PASS",
+      "details": {
+        "overview_first_cached": false,
+        "overview_second_cached": true,
+        "forecast_first_cached": false,
+        "forecast_second_cached": true,
+        "overview_business_identical_to_unavailable": true,
+        "forecast_business_identical_to_unavailable": true,
+        "redis_keys_created": 2,
+        "redis_keys_cleaned": 2
+      }
+    },
+    {
+      "id": "R-018-c",
+      "title": "Reprise après indisponibilité sans redémarrage des services partagés",
+      "expected": "Aucun arrêt/redémarrage de MongoDB ou Redis partagé nécessaire ; reprise API via URL Redis alternative puis réelle",
+      "observed": "Scénarios R-018-a (Redis injoignable) et R-018-b (Redis réel) exécutés sur deux processus API enfants ; conteneurs partagés non arrêtés (décision du plan Mission 014.1).",
+      "verdict": "PASS",
+      "details": {
+        "shared_services_restarted": false,
+        "shared_services_stopped": false
+      }
+    },
+    {
+      "id": "R-017",
+      "title": "MongoDB indisponible — API enfant réelle",
+      "expected": "health et endpoints analytiques/forecast en 503 MONGODB_UNAVAILABLE structuré, jamais data: [] ; logs sans URI",
+      "observed": "{\"health\": {\"status\": 503, \"code\": \"MONGODB_UNAVAILABLE\", \"has_data_field\": false}, \"overview\": {\"status\": 503, \"code\": \"MONGODB_UNAVAILABLE\", \"has_data_field\": false}, \"demand\": {\"status\": 503, \"code\": \"MONGODB_UNAVAILABLE\", \"has_data_field\": false}, \"forecast\": {\"status\": 503, \"code\": \"MONGODB_UNAVAILABLE\", \"has_data_field\": false}}",
+      "verdict": "PASS",
+      "details": {
+        "health": {
+          "status": 503,
+          "code": "MONGODB_UNAVAILABLE",
+          "has_data_field": false
+        },
+        "overview": {
+          "status": 503,
+          "code": "MONGODB_UNAVAILABLE",
+          "has_data_field": false
+        },
+        "demand": {
+          "status": 503,
+          "code": "MONGODB_UNAVAILABLE",
+          "has_data_field": false
+        },
+        "forecast": {
+          "status": 503,
+          "code": "MONGODB_UNAVAILABLE",
+          "has_data_field": false
+        },
+        "logs_excerpt": ""
+      }
+    },
+    {
+      "id": "R-019/R-018-d",
+      "title": "Cache corrompu, TTL, isolation inter-versions de prévision",
+      "expected": "Entrée corrompue remplacée (cached=false puis hit), TTL respecté et expiré, deux model_version servies avec clés/réponses distinctes, dernière version résolue",
+      "observed": "{\"first_cached\": false, \"corrupted_entry_status\": 200, \"recovered_cached\": false, \"recovered_business_matches_first\": true, \"hit_after_recovery_cached\": true, \"ttl_seconds_observed\": 2, \"v1_first_cached\": false, \"v2_first_cached\": false, \"v1_hit_cached\": true, \"v2_hit_cached\": true, \"v1_model_in_filters\": \"seasonal_blend_v1\", \"v2_model_in_filters\": \"seasonal_blend_v2\", \"v1_first_prediction\": 30.0, \"v2_first_prediction\": 34.5, \"v1_business_sha256\": \"591a1a923d33b2d5a322e3bf4b1e0b3be5743b6a8b6079f82cd0a709a3ef9c8e\", \"v2_business_sha256\": \"a3c800907e986ee91fe651ceed63d9bdce4645727ee2b3727144501ac3e7a21b\", \"latest_resolves_to\": \"seasonal_blend_v2\", \"forecast_keys\": [\"nyc-mob-rel-f08a1c238e:yellow_2025_v001:run_e2e_fixture:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161\", \"nyc-mob-rel-f08a1c238e:yellow_2025_v001:run_e2e_fixture:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161\"], \"expired_after_ttl_cached\": false, \"expired_after_ttl_status\": 200}",
+      "verdict": "PASS",
+      "details": {
+        "first_cached": false,
+        "corrupted_entry_status": 200,
+        "recovered_cached": false,
+        "recovered_business_matches_first": true,
+        "hit_after_recovery_cached": true,
+        "ttl_seconds_observed": 2,
+        "v1_first_cached": false,
+        "v2_first_cached": false,
+        "v1_hit_cached": true,
+        "v2_hit_cached": true,
+        "v1_model_in_filters": "seasonal_blend_v1",
+        "v2_model_in_filters": "seasonal_blend_v2",
+        "v1_first_prediction": 30.0,
+        "v2_first_prediction": 34.5,
+        "v1_business_sha256": "591a1a923d33b2d5a322e3bf4b1e0b3be5743b6a8b6079f82cd0a709a3ef9c8e",
+        "v2_business_sha256": "a3c800907e986ee91fe651ceed63d9bdce4645727ee2b3727144501ac3e7a21b",
+        "latest_resolves_to": "seasonal_blend_v2",
+        "forecast_keys": [
+          "nyc-mob-rel-f08a1c238e:yellow_2025_v001:run_e2e_fixture:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161",
+          "nyc-mob-rel-f08a1c238e:yellow_2025_v001:run_e2e_fixture:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161"
+        ],
+        "expired_after_ttl_cached": false,
+        "expired_after_ttl_status": 200
+      }
+    },
+    {
+      "id": "R-015/R-016",
+      "title": "Sauvegarde mongodump et restauration contrôlée dans une base temporaire",
+      "expected": "Archive complète créée, restaurée uniquement dans nyc_mobility_restore_test_*, comptages/dbHash/index identiques, source inchangée, cibles temporaires supprimées",
+      "observed": "archive=125.9 MB dump=23.803s restore=133.122s counts_match=True dbhash_match=True indexes_match=True source_unchanged=True temporary_removed=True",
+      "verdict": "PASS",
+      "details": {
+        "source_db": "nyc_mobility",
+        "restore_db": "nyc_mobility_restore_test_00f0d593",
+        "archive_bytes": 132011982,
+        "archive_mb": 125.9,
+        "dump_seconds": 23.803,
+        "restore_seconds": 133.122,
+        "collections": [
+          "demand_hourly_zone",
+          "forecast_hourly_zone",
+          "od_flows",
+          "performance_hourly_zone",
+          "pipeline_runs",
+          "zones"
+        ],
+        "counts_match": true,
+        "dbhash_match": true,
+        "indexes_match": true,
+        "source_unchanged_counts": true,
+        "source_unchanged_dbhash": true,
+        "counts": {
+          "demand_hourly_zone": 1430167,
+          "forecast_hourly_zone": 6288,
+          "od_flows": 4349888,
+          "performance_hourly_zone": 1430167,
+          "pipeline_runs": 1,
+          "zones": 265
+        },
+        "dbhash": {
+          "demand_hourly_zone": "3005950b56b6fddb6788c9e5be3fbc64",
+          "forecast_hourly_zone": "bdda316ea6f7f88dfdd963839b12a6d6",
+          "od_flows": "ecf654e901d7d32b65449e52fa47af2e",
+          "performance_hourly_zone": "9f850df7536a459cdcc2f0388df5549a",
+          "pipeline_runs": "5563c32b95d5bcea7bdfeae93638011d",
+          "zones": "342028f12bbf13b1889a3931219bda72"
+        },
+        "indexes": {
+          "demand_hourly_zone": [
+            "_id_",
+            "dataset_version_1_hour_start_1",
+            "dataset_version_1_pickup_location_id_1_hour_start_1"
+          ],
+          "forecast_hourly_zone": [
+            "_id_",
+            "forecast_latest_model",
+            "forecast_query_by_run_target",
+            "forecast_unique_logical_key"
+          ],
+          "od_flows": [
+            "_id_",
+            "dataset_version_1_period_grain_1_period_start_1_pickup_location_id_1_dropoff_location_id_1"
+          ],
+          "performance_hourly_zone": [
+            "_id_",
+            "dataset_version_1_hour_start_1",
+            "dataset_version_1_pickup_location_id_1_hour_start_1"
+          ],
+          "pipeline_runs": [
+            "_id_",
+            "status_1_started_at_-1"
+          ],
+          "zones": [
+            "_id_",
+            "borough_1"
+          ]
+        },
+        "restore_stderr_tail": ", bson.E{Key:\"forecast_timestamp\", Value:-1}, bson.E{Key:\"model_version\", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}\n2026-12-31T23:26:18.175+0000\trestoring indexes for collection `nyc_mobility_restore_test_00f0d593.od_flows` from metadata\n2026-12-31T23:26:18.175+0000\tindex: &idx.IndexDocument{Options:bson.M{\"name\":\"dataset_version_1_period_grain_1_period_start_1_pickup_location_id_1_dropoff_location_id_1\", \"unique\":true, \"v\":2}, Key:bson.D{bson.E{Key:\"dataset_version\", Value:1}, bson.E{Key:\"period_grain\", Value:1}, bson.E{Key:\"period_start\", Value:1}, bson.E{Key:\"pickup_location_id\", Value:1}, bson.E{Key:\"dropoff_location_id\", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}\n2026-12-31T23:26:39.872+0000\t7216776 document(s) restored successfully. 0 document(s) failed to restore.\n",
+        "restore_db_dropped": true,
+        "archive_removed": true
+      }
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,155 @@
+{
+  "manifest_type": "frontend_bundle_budget",
+  "generated_at": "2026-12-31T23:38:36.572Z",
+  "budgets": {
+    "entryKb": 60,
+    "chartKb": 460,
+    "chartGzipKb": 125,
+    "pageKb": 20,
+    "totalJsKb": 900,
+    "totalJsGzipKb": 275
+  },
+  "chunks": [
+    {
+      "name": "DemandPage-D1Za15_h.js",
+      "bytes": 7958,
+      "gzipBytes": 3121,
+      "kb": 7.96,
+      "gzipKb": 3.12
+    },
+    {
+      "name": "ForecastPage-DNQxBhFe.js",
+      "bytes": 9496,
+      "gzipBytes": 3285,
+      "kb": 9.5,
+      "gzipKb": 3.29
+    },
+    {
+      "name": "OdFlowsPage-By31PWqZ.js",
+      "bytes": 6399,
+      "gzipBytes": 2242,
+      "kb": 6.4,
+      "gzipKb": 2.24
+    },
+    {
+      "name": "OverviewPage-CkcmVb2N.js",
+      "bytes": 7813,
+      "gzipBytes": 2833,
+      "kb": 7.81,
+      "gzipKb": 2.83
+    },
+    {
+      "name": "PerformancePage-CVWdel85.js",
+      "bytes": 8692,
+      "gzipBytes": 3030,
+      "kb": 8.69,
+      "gzipKb": 3.03
+    },
+    {
+      "name": "chart-DvthcMwY.js",
+      "bytes": 179,
+      "gzipBytes": 160,
+      "kb": 0.18,
+      "gzipKb": 0.16
+    },
+    {
+      "name": "charts-B58n3XZW.js",
+      "bytes": 437994,
+      "gzipBytes": 116605,
+      "kb": 437.99,
+      "gzipKb": 116.61
+    },
+    {
+      "name": "index-DIp1pG64.js",
+      "bytes": 15003,
+      "gzipBytes": 5555,
+      "kb": 15,
+      "gzipKb": 5.55
+    },
+    {
+      "name": "query-CS4UfIz2.js",
+      "bytes": 33683,
+      "gzipBytes": 10066,
+      "kb": 33.68,
+      "gzipKb": 10.07
+    },
+    {
+      "name": "react-Bvx5pfij.js",
+      "bytes": 222260,
+      "gzipBytes": 69039,
+      "kb": 222.26,
+      "gzipKb": 69.04
+    },
+    {
+      "name": "router-EHuRmfhl.js",
+      "bytes": 38727,
+      "gzipBytes": 13927,
+      "kb": 38.73,
+      "gzipKb": 13.93
+    },
+    {
+      "name": "series-D33iIdoE.js",
+      "bytes": 8014,
+      "gzipBytes": 2509,
+      "kb": 8.01,
+      "gzipKb": 2.51
+    },
+    {
+      "name": "vendor-DM37AG3n.js",
+      "bytes": 70440,
+      "gzipBytes": 25987,
+      "kb": 70.44,
+      "gzipKb": 25.99
+    }
+  ],
+  "totals": {
+    "js_files": 13,
+    "js_kb": 866.66,
+    "js_gzip_kb": 258.36
+  },
+  "checks": [
+    {
+      "name": "entry-brut",
+      "value": 15,
+      "budget": 60,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "chart-brut",
+      "value": 437.99,
+      "budget": 460,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "chart-gzip",
+      "value": 116.61,
+      "budget": 125,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "pages-max-brut",
+      "value": 9.5,
+      "budget": 20,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "total-js-brut",
+      "value": 866.66,
+      "budget": 900,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "total-js-gzip",
+      "value": 258.36,
+      "budget": 275,
+      "unit": "kB",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

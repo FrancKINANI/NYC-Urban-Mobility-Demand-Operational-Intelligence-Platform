@@ -1,0 +1,148 @@
+{
+  "manifest_type": "frontend_bundle_budget",
+  "generated_at": "2026-12-31T23:37:28.586Z",
+  "budgets": {
+    "entryKb": 60,
+    "chartKb": 440,
+    "chartGzipKb": 130,
+    "pageKb": 20,
+    "totalJsKb": 880,
+    "totalJsGzipKb": 245
+  },
+  "chunks": [
+    {
+      "name": "AreaChart-B9PqE249.js",
+      "bytes": 37315,
+      "gzipBytes": 11630,
+      "kb": 37.31,
+      "gzipKb": 11.63
+    },
+    {
+      "name": "BarChart-D_EwaAKv.js",
+      "bytes": 27480,
+      "gzipBytes": 9431,
+      "kb": 27.48,
+      "gzipKb": 9.43
+    },
+    {
+      "name": "DemandPage-BgDMJiPj.js",
+      "bytes": 7912,
+      "gzipBytes": 3095,
+      "kb": 7.91,
+      "gzipKb": 3.1
+    },
+    {
+      "name": "ForecastPage-DbnapN9_.js",
+      "bytes": 9424,
+      "gzipBytes": 3245,
+      "kb": 9.42,
+      "gzipKb": 3.25
+    },
+    {
+      "name": "Legend-D4BXJ6F-.js",
+      "bytes": 13218,
+      "gzipBytes": 4563,
+      "kb": 13.22,
+      "gzipKb": 4.56
+    },
+    {
+      "name": "LineChart-a50SVY7-.js",
+      "bytes": 13610,
+      "gzipBytes": 5153,
+      "kb": 13.61,
+      "gzipKb": 5.15
+    },
+    {
+      "name": "OdFlowsPage-CHLc3jep.js",
+      "bytes": 6309,
+      "gzipBytes": 2192,
+      "kb": 6.31,
+      "gzipKb": 2.19
+    },
+    {
+      "name": "OverviewPage-B4KyzVRq.js",
+      "bytes": 7767,
+      "gzipBytes": 2804,
+      "kb": 7.77,
+      "gzipKb": 2.8
+    },
+    {
+      "name": "PerformancePage-DQeuusUC.js",
+      "bytes": 8612,
+      "gzipBytes": 2987,
+      "kb": 8.61,
+      "gzipKb": 2.99
+    },
+    {
+      "name": "chart-Cu7Dlu-W.js",
+      "bytes": 421951,
+      "gzipBytes": 121166,
+      "kb": 421.95,
+      "gzipKb": 121.17
+    },
+    {
+      "name": "index--w-dfVQZ.js",
+      "bytes": 310196,
+      "gzipBytes": 97939,
+      "kb": 310.2,
+      "gzipKb": 97.94
+    },
+    {
+      "name": "series-sJUZciLU.js",
+      "bytes": 7986,
+      "gzipBytes": 2491,
+      "kb": 7.99,
+      "gzipKb": 2.49
+    }
+  ],
+  "totals": {
+    "js_files": 12,
+    "js_kb": 871.78,
+    "js_gzip_kb": 266.7
+  },
+  "checks": [
+    {
+      "name": "entry-brut",
+      "value": 310.2,
+      "budget": 60,
+      "unit": "kB",
+      "passed": false
+    },
+    {
+      "name": "chart-brut",
+      "value": 421.95,
+      "budget": 440,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "chart-gzip",
+      "value": 121.17,
+      "budget": 130,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "pages-max-brut",
+      "value": 9.42,
+      "budget": 20,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "total-js-brut",
+      "value": 871.78,
+      "budget": 880,
+      "unit": "kB",
+      "passed": true
+    },
+    {
+      "name": "total-js-gzip",
+      "value": 266.7,
+      "budget": 245,
+      "unit": "kB",
+      "passed": false
+    }
+  ],
+  "passed": false
+}

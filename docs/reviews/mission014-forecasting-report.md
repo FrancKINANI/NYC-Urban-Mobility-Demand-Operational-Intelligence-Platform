@@ -106,3 +106,15 @@ Publication réelle exécutée sur `nyc_mobility` : `dataset_version=yellow_2025
 - `reports/evidence/mission014/real-backend-verification.json`
 - `reports/evidence/mission014/verification-summary.txt`
 - Captures : `01-overview-desktop.png` … `11-forecast-mobile.png` (dont `10-forecast-desktop.png`, `11-forecast-mobile.png`)
+
+---
+
+## Addendum daté — 2026-12-31 (Mission 014.1 — réserves de la Mission 014)
+
+Le rapport ci-dessus reste la référence datée de la Mission 014 ; aucune de ses valeurs n'est réécrite. La Mission 014.1 traite les réserves identifiées au point 12 :
+
+- **Validation temporelle (R-020/R-023)** : évaluation rolling-origin à paramètres figés (`seasonal_blend_v1` inchangé : `alpha_zone_hour=1.0`, `alpha_zone_hour_dow=1.0`, `weekly_lag_weight=0.3`, `lag_hours=168`), 32 origines du 2025-02-05T23:00 au 2025-12-12T23:00, cibles 24 h strictement postérieures, masque commun n=97 252 ; `leakage_checks.all_passed=true` ; agrégat blend MAE/RMSE 8,121385/18,544398 vs A 13,413493/34,398429 et B 9,799223/22,749146 ; blend meilleur que B sur 26/32 fenêtres et que A sur 30/32 ; segments complets (mois, pointe/creux, semaine/week-end, paliers de volume). Preuve : `reports/evidence/mission014-1/forecast-rolling-origin.json`.
+- **Décembre (R-021)** : sur les cibles rolling-origin de décembre (n=6 268), le blend obtient MAE 10,757 contre B 12,246 et A 13,262 ; il reste néanmoins battu par B sur 2 fenêtres et par le profil sur 2 mois (avril, septembre) → limite documentée, **aucune modification du modèle**.
+- **Zones à faible volume (R-022)** : la source publiée ne contient **aucune cellule observée à 0 pickup** (minimum observé = 1 ; 22,66 % des cellules observées à 1 pickup, 35,74 % ≤ 2) ; le blend prédit une valeur finie non nulle sur 100 % des cellules cibles (y compris 36,33 % de cellules non observées) et surestime en moyenne les cellules observées à 1 pickup (prédiction moyenne 1,868, biais +0,868) ; hors pointe en semaine et zones faible volume, le biais est toutefois légèrement négatif (−0,145). **Précaution d'usage** : les prévisions des zones à faible volume et des heures creuses sont à interpréter comme une tendance haute, pas comme une garantie de pickups ; aucune cellule manquante n'est assimilée à zéro.
+- **Test E2E/CI (T076)** : 30 contrôles Playwright reproductibles (fixture déterministe, états vides/erreur, valeurs nulles, absence d'observation) et job CI `e2e` ajoutés en Mission 014.1 ; preuve locale `reports/evidence/mission014-1/e2e-local/real-backend-verification.json` (30/30 PASS), exécution GitHub à observer après le push du 2027-01-01.
+- Détail complet et verdict : `docs/reviews/mission014-1-final-report.md`.

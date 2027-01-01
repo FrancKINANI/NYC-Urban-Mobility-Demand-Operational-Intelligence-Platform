@@ -3,6 +3,7 @@ FROM apache/hadoop:3.5.0
 USER root
 
 RUN apt-get update \
+    && apt-get -y upgrade \
     && apt-get install -y --no-install-recommends curl jq \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /home/ubuntu/.data/hadoop/tmp \
@@ -34,6 +35,11 @@ RUN set -eux; \
       jar tf "$WAR" | grep -q "WEB-INF/lib/snappy-java-${SNAPPY_JAVA_VERSION}.jar"; \
       ! jar tf "$WAR" | grep -q "snappy-java-1.1.10.4.jar"; \
     fi
+
+# Remplacement des jars vulnérables (versions corrigées Maven Central, SHA-256 vérifié),
+# reconstruction du WAR YARN et retrait des composants optionnels vulnérables/non utilisés.
+COPY harden-jars.sh /usr/local/bin/harden-jars.sh
+RUN chmod 0755 /usr/local/bin/harden-jars.sh && /usr/local/bin/harden-jars.sh
 
 COPY conf/core-site.xml \
      conf/hdfs-site.xml \

@@ -11,7 +11,20 @@ const FRONTEND_URL = process.env.FRONTEND_URL ?? "http://127.0.0.1:5173";
 const API_URL = process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 const OUT_DIR = process.env.EVIDENCE_DIR
   ? resolve(process.env.EVIDENCE_DIR)
-  : join(ROOT, "reports", "evidence", "mission014");
+  : join(ROOT, "reports", "evidence", "e2e");
+
+// État partagé pour produire un rapport et des artefacts même en cas d'échec.
+const state = {
+  results: [],
+  consoleErrors: [],
+  pageErrors: [],
+  apiChecks: {},
+  executablePath: null,
+  browser: null,
+  context: null,
+  page: null,
+  tracingStarted: false,
+};
 
 async function findChromiumExecutable() {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) {
@@ -60,10 +73,7 @@ async function checkNoHorizontalOverflow(page, label, results) {
 
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
-  const results = [];
-  const consoleErrors = [];
-  const pageErrors = [];
-  const apiChecks = {};
+  const { results, consoleErrors, pageErrors, apiChecks } = state;
 
   // Vérifications directes de l'API réelle (sans navigateur)
   const health = await (await fetch(`${API_URL}/health`)).json();
@@ -147,13 +157,19 @@ async function main() {
   });
 
   const executablePath = await findChromiumExecutable();
+  state.executablePath = executablePath;
   const browser = await chromium.launch({ executablePath, headless: true });
+  state.browser = browser;
 
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     locale: "fr-FR",
   });
+  state.context = context;
+  await context.tracing.start({ screenshots: true, snapshots: true });
+  state.tracingStarted = true;
   const page = await context.newPage();
+  state.page = page;
   page.on("console", (message) => {
     if (message.type() === "error") {
       consoleErrors.push(message.text());
@@ -315,6 +331,106 @@ async function main() {
   await page.screenshot({ path: join(OUT_DIR, "11-forecast-mobile.png"), fullPage: true });
   await checkNoHorizontalOverflow(page, "forecast-mobile", results);
 
+  // 8. Scénarios déterministes complémentaires (R-003) sur desktop.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`${FRONTEND_URL}/forecast`, { waitUntil: "domcontentloaded" });
+  await waitForText(page, "Prévision horaire sur 24 h");
+  await page.waitForTimeout(1000);
+  const nullObservedCells = await page
+    .getByRole("cell", { name: "Aucune observation", exact: true })
+    .count();
+  results.push({
+    check: "forecast-null-observation-not-assimilated-to-zero",
+    passed: nullObservedCells > 0,
+    detail: `cellules « Aucune observation »=${nullObservedCells}`,
+  });
+
+  await page.getByLabel("Journée cible de la prévision").fill("2025-11-02");
+  await waitForText(page, "Aucune prévision publiée pour cette journée");
+  await page.screenshot({ path: join(OUT_DIR, "12-forecast-empty.png"), fullPage: true });
+  results.push({
+    check: "forecast-empty-state-for-day-without-publication",
+    passed:
+      (await page.getByText("Aucune prévision publiée pour cette journée").count()) > 0 &&
+      (await page.locator(".data-table tbody tr").count()) === 0,
+    detail: "Journée 2025-11-02 sans prévision : état vide explicite",
+  });
+
+  await page.getByLabel("Journée cible de la prévision").fill("2025-11-01");
+  await waitForText(page, "Prévision horaire sur 24 h");
+  await page.getByLabel("Sélectionner la zone de prévision").selectOption("4");
+  await waitForText(page, "Aucune demande observée n'est retournée pour cette journée");
+  await page.screenshot({
+    path: join(OUT_DIR, "13-forecast-absence-observation.png"),
+    fullPage: true,
+  });
+  results.push({
+    check: "forecast-missing-observed-comparison",
+    passed:
+      (await page.getByText("Aucune demande observée n'est retournée pour cette journée").count()) > 0 &&
+      (await page.locator(".data-table tbody tr").count()) === 24,
+    detail: "Zone 4 : prévision 24 h affichée sans observation, comparaison vide explicite",
+  });
+
+  // Erreur API 503 simulée par interception réseau puis récupération par « Réessayer ».
+  const errorPage = await context.newPage();
+  errorPage.on("console", (message) => {
+    if (message.type() === "error" && !message.text().includes("503")) {
+      consoleErrors.push(message.text());
+    }
+  });
+  errorPage.on("pageerror", (error) => pageErrors.push(error.message));
+  let failOverview = true;
+  await errorPage.route("**/api/v1/analytics/overview*", async (route) => {
+    if (failOverview) {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "MONGODB_UNAVAILABLE",
+            message: "Backend MongoDB indisponible.",
+            details: {},
+          },
+        }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await errorPage.goto(`${FRONTEND_URL}/overview`, { waitUntil: "domcontentloaded" });
+  await errorPage.getByText("MongoDB est indisponible. Réessayez lorsque le service est rétabli.").waitFor({ timeout: 25_000 });
+  await errorPage.screenshot({ path: join(OUT_DIR, "14-overview-error-503.png"), fullPage: true });
+  failOverview = false;
+  await errorPage.getByRole("button", { name: "Réessayer" }).click();
+  await waitForText(errorPage, "Courses observées");
+  await errorPage.waitForTimeout(800);
+  results.push({
+    check: "overview-error-503-and-retry-recovery",
+    passed:
+      (await errorPage.getByText("Courses observées").count()) > 0 &&
+      (await errorPage.getByText("Demande observée").count()) > 0,
+    detail: "503 MONGODB_UNAVAILABLE affiché puis récupération après Réessayer",
+  });
+  await errorPage.close();
+
+  // Vue vide globale (période sans données) via le filtre de période global.
+  await page.goto(`${FRONTEND_URL}/demand`, { waitUntil: "domcontentloaded" });
+  await waitForText(page, "Série temporelle des pickups observés");
+  const dateInputs = page.locator(".period-filter input[type=date]");
+  await dateInputs.nth(0).fill("2025-03-01");
+  await dateInputs.nth(1).fill("2025-03-01");
+  await page.getByRole("button", { name: "Appliquer" }).click();
+  await waitForText(page, "Aucun pickup observé");
+  await page.screenshot({ path: join(OUT_DIR, "15-demand-empty-period.png"), fullPage: true });
+  results.push({
+    check: "demand-empty-state-for-period-without-data",
+    passed: (await page.getByText("Aucun pickup observé").count()) > 0,
+    detail: "Période globale 2025-03-01 sans données : état vide explicite",
+  });
+
+  await context.tracing.stop();
+  state.tracingStarted = false;
   await context.close();
   await browser.close();
 
@@ -351,7 +467,61 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+main().catch(async (error) => {
+  const failureArtifacts = [];
+  try {
+    await mkdir(OUT_DIR, { recursive: true });
+    if (state.page) {
+      try {
+        const screenshotPath = join(OUT_DIR, "failure-page.png");
+        await state.page.screenshot({ path: screenshotPath, fullPage: true });
+        failureArtifacts.push(screenshotPath);
+      } catch {
+        // La page peut être déjà fermée ou le navigateur planté.
+      }
+    }
+    if (state.tracingStarted && state.context) {
+      try {
+        const tracePath = join(OUT_DIR, "failure-trace.zip");
+        await state.context.tracing.stop({ path: tracePath });
+        state.tracingStarted = false;
+        failureArtifacts.push(tracePath);
+      } catch {
+        // Trace non disponible.
+      }
+    }
+    if (state.browser) {
+      try {
+        await state.browser.close();
+      } catch {
+        // Navigateur déjà fermé.
+      }
+    }
+  } catch {
+    // Ne jamais masquer l'erreur initiale.
+  }
+  const summary = {
+    generated_at: new Date().toISOString(),
+    frontend_url: FRONTEND_URL,
+    api_url: API_URL,
+    chromium: state.executablePath,
+    error: String(error?.stack ?? error),
+    failure_artifacts: failureArtifacts,
+    api_checks: state.apiChecks,
+    results: state.results,
+    console_errors: state.consoleErrors,
+    page_errors: state.pageErrors,
+    passed: false,
+  };
+  try {
+    await writeFile(
+      join(OUT_DIR, "real-backend-verification.json"),
+      `${JSON.stringify(summary, null, 2)}\n`,
+      "utf8",
+    );
+  } catch (writeError) {
+    console.error(writeError);
+  }
   console.error(error);
   process.exitCode = 1;
 });

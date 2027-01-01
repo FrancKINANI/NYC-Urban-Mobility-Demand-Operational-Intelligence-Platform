@@ -1,6 +1,6 @@
 # Dashboard frontend — architecture, démarrage et périmètre
 
-**État au 2026-12-31 (Missions 013–014)** — dashboard React/TypeScript/Recharts implémenté dans `frontend/`, 5 vues (Overview, Demand Intelligence, Operational Performance, OD Flows, Forecast), consommant l'API FastAPI en lecture seule. Guide opérationnel détaillé : [`../frontend/README.md`](../frontend/README.md). Rapports : [`reviews/mission013-dashboard-foundation-report.md`](reviews/mission013-dashboard-foundation-report.md), [`reviews/mission014-forecasting-report.md`](reviews/mission014-forecasting-report.md).
+**État au 2026-12-31 (Missions 013–014, complété Mission 014.1)** — dashboard React/TypeScript/Recharts implémenté dans `frontend/`, 5 vues (Overview, Demand Intelligence, Operational Performance, OD Flows, Forecast), consommant l'API FastAPI en lecture seule. Guide opérationnel détaillé : [`../frontend/README.md`](../frontend/README.md). Rapports : [`reviews/mission013-dashboard-foundation-report.md`](reviews/mission013-dashboard-foundation-report.md), [`reviews/mission014-forecasting-report.md`](reviews/mission014-forecasting-report.md), [`reviews/mission014-1-final-report.md`](reviews/mission014-1-final-report.md).
 
 ## 1. Position dans l'architecture
 
@@ -69,16 +69,19 @@ Configuration : `frontend/.env.local` (optionnel) avec `VITE_API_BASE_URL=http:/
 |---|---|---|
 | `npm run lint` | ESLint 9 + TypeScript + React Hooks | 0 problème |
 | `npm test` | Vitest + Testing Library | 45 tests / 6 fichiers |
-| `npm run build` | `tsc --noEmit && vite build` | `dist/` production |
-| `npm run test:real` | Playwright headless contre API/MongoDB/Redis réels | 25 vérifications + 11 captures `reports/evidence/mission014/` |
+| `npm run build` | `tsc --noEmit && vite build` | 13 chunks JS, entrée 15,00 kB (5,55 kB gzip), `charts` 437,99 kB (116,61 kB gzip), total 866,66 kB (258,36 kB gzip) |
+| `node scripts/analyze-bundle.mjs` | Budgets de taille du build (`dist/assets/*.js`) | **6/6 budgets PASS** (entrée ≤ 60 kB, chunk graphique ≤ 460 kB / 125 kB gzip, page ≤ 20 kB, total ≤ 900 kB / 275 kB gzip) |
+| `npm run test:real` | Playwright headless sur fixture E2E déterministe isolée (`scripts/seed_e2e_fixture.py`, base `nyc_mobility_e2e_*`, préfixe Redis unique) | **30 contrôles PASS** + 15 captures (`EVIDENCE_DIR` configurable, défaut `reports/evidence/e2e/`, preuve locale `reports/evidence/mission014-1/e2e-local/`) |
+| `node scripts/measure-frontend-perf.mjs` | Mesure de chargement (preview production, 5 routes × 5 itérations, contexte navigateur neuf 1440×1000) | `ready_ms` médian 677–977 ms, FCP 148–196 ms, JS décodé ~834 kB sur les vues avec graphiques (`reports/evidence/mission014-1/frontend-load-measure.json`) |
 
-La CI GitHub Actions ajoute un job `frontend` (`npm ci`, `npm run lint`, `npm test`, `npm run build`) sans service externe. La vérification navigateur réelle (`test:real`) reste locale/opt-in.
+**Budgets de bundle (Mission 014.1, Lot 6)** : `frontend/scripts/analyze-bundle.mjs` mesure les fichiers `dist/assets/*.js` et vérifie 6 seuils versionnés (unités 1000 octets) : entrée ≤ 60 kB, chunk graphique (`charts-*.js`) ≤ 460 kB et ≤ 125 kB gzip, page de vue ≤ 20 kB, total JS ≤ 900 kB et ≤ 275 kB gzip. Avant `manualChunks` Vite : entrée 302,93 kB (95,64 kB gzip), `chart` 412,06 kB (118,33 kB gzip), total 871,78 kB (266,70 kB gzip) → échec du budget d'entrée (`frontend-bundle-baseline.json`). Après découpage `manualChunks` (`charts`, `react`, `router`, `query`, `vendor`, pages lazy) : entrée **15,00 kB (5,55 kB gzip)**, `charts` 437,99 kB (116,61 kB gzip), `react` 222,26 kB, `vendor` 70,44 kB, `router` 38,73 kB, `query` 33,68 kB, pages 6,40–9,50 kB, total 866,66 kB (258,36 kB gzip) → 6/6 PASS (`frontend-bundle-after.json`). Aucune fonctionnalité retirée ; La CI GitHub Actions exécute `npm ci`, `npm run lint`, `npm test`, `npm run build` puis `node scripts/analyze-bundle.mjs` dans le job `frontend` sans service externe. Le job `e2e` (ajouté en Mission 014.1) démarre MongoDB 8/Redis 8 éphémères, seed la fixture, exécute les 22 intégrations opt-in puis l'E2E Playwright et uploade les artefacts en cas d'échec ; son premier run GitHub reste à observer après le commit/push du 2027-01-01. La vérification navigateur réelle (`test:real`) reste exécutable localement/opt-in.
 
 ## 5. Limites et évolutions hors périmètre
 
 - Prévisions D-11 publiées **rétrospectives 2025** uniquement (origine 2025-10-31T23:00, cibles 2025-11-01) : aucune prévision 2026, mention obligatoire affichée ; une journée sans prévision publiée affiche un état vide explicite ;
 - pas de service Docker frontend/API dans Compose ;
 - pas de tri serveur OD (contrat API inchangé) ;
-- découpage par routes (`React.lazy` + `Suspense`) en place ; le chunk partagé Recharts reste volumineux (~448 kB / 129 kB gzip) et devra être surveillé ;
+- découpage par routes (`React.lazy` + `Suspense`) et `manualChunks` en place ; chunk graphique `charts` 437,99 kB (116,61 kB gzip) sous budget (≤ 460 kB / 125 kB gzip) mais toujours le plus volumineux, surveillé par `analyze-bundle.mjs` et l'étape CI ;
+- chargement mesuré sur build production local (5 itérations, contexte neuf) : `ready_ms` médian 677–977 ms selon la vue, FCP 148–196 ms, ~834 kB de JS décodé sur les vues avec graphiques ; mesure indicative non comparable à un réseau réel ;
 - pas d'authentification ; l'API reste en lecture seule sur loopback ;
 - aucune donnée fictive, aucun calcul analytique dupliqué, aucune écriture MongoDB/Redis/HDFS.

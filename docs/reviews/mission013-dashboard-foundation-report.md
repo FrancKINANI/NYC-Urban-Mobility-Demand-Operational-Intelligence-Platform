@@ -175,3 +175,13 @@ dist/assets/chart-qF25BqfN.js            448.22 kB │ gzip: 128.73 kB
 
 - **Go** : les 4 vues sont livrées et fonctionnelles contre l'API réelle ; contrat API strictement respecté et typé ; client centralisé avec timeout/erreurs/annulation ; états loading/empty/error/retry gérés ; D-12, « demande observée », dénominateurs de performance, `null` → indisponible et pagination OD bornée vérifiés ; 36 tests frontend verts, lint 0 problème, build production OK, 17/17 vérifications réelles passées ; responsive desktop/tablette/mobile sans débordement ; aucune régression backend ni modification de données.
 - **Réservations** : (1) ne pas présenter `forecast` ni la vue Forecast comme disponibles tant que D-11, la collection `forecast_hourly_zone` et l'endpoint ne sont pas implémentés et testés ; (2) conserver la règle D-12 et le libellé « demande observée » dans toute nouvelle vue ; (3) ne pas ajouter de tri serveur OD sans évolution explicite du contrat API ; (4) si la charge augmente, mesurer l'impact des lectures de métadonnées MongoDB signalé en Mission 012 avant d'optimiser ; (5) maintenir le bind loopback et réévaluer D-15 avant toute exposition ; (6) ajouter une vérification navigateur/E2E en CI ou une procédure documentée avant une démonstration finale ; (7) le découpage par routes est en place ; surveiller la taille du chunk partagé de graphiques (~448 kB) lors des prochains ajouts de vues ou de dépendances.
+
+---
+
+## Addendum daté — 2026-12-31 (Mission 014.1, Lot 1 — gouvernance documentaire)
+
+Le §9 ci-dessus est **conservé tel quel** : « non encore commitées » et « CI non encore observée » décrivent l'état à la rédaction du rapport (après le run `52961861352` sur `ad6eae5`), pas l'état courant. Mise à jour factuelle vérifiée sur l'historique Git :
+
+- les corrections post-CI (découpage par routes `React.lazy`/`Suspense`, tests et guides) ont été commitées dans `0b34062` (Mission 014, avec la vue Forecast), puis `3a5de90` (alignement documentaire) ; aucun run CI spécifique à `0b34062` n'est consigné dans les preuves disponibles au 2026-12-31 — ne pas l'inventer ;
+- la prévision D-11 et la 5e vue Forecast ont été livrées en Mission 014 (`0b34062`), et les vérifications E2E Playwright sont passées de 25 à 30 contrôles en Mission 014.1 (fixture déterministe + job CI `e2e`, preuve locale `reports/evidence/mission014-1/e2e-local/real-backend-verification.json`, 30/30 PASS) ;
+- la mesure de performance frontend et l'analyse du bundle (deux points encore ouverts au §10/§11) sont traitées au Lot 6 de la Mission 014.1 (`reports/evidence/mission014-1/frontend-bundle-*.json`, `frontend-load-measure.json`, budgets `frontend/scripts/analyze-bundle.mjs`).

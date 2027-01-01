@@ -1,0 +1,5 @@
+# Mission 014.1 — Lot 7 : audit Python local (2026-12-31T23:41:13Z)
+# Commande : pip-audit -r <requirements extraits de pyproject.toml> --progress-spinner off
+# pip-audit : pip-audit 2.10.1
+No known vulnerabilities found
+EXIT=0

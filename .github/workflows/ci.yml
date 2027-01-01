@@ -38,6 +38,11 @@ jobs:
       - name: Check Python dependency consistency
         run: python -m pip check
 
+      - name: Audit Python dependencies (pip-audit)
+        run: |
+          python -m pip install pip-audit==2.10.1
+          pip-audit -r /tmp/requirements.txt --progress-spinner off
+
       - name: Check Python syntax
         run: python -m compileall -q scripts src poc
 
@@ -88,6 +93,9 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: Check frontend bundle budgets
+        run: node scripts/analyze-bundle.mjs
+
   java:
     name: Build Java jobs and PoCs
     runs-on: ubuntu-latest
@@ -119,3 +127,113 @@ jobs:
       - name: Build WordCount PoC
         run: mvn -B -q verify
         working-directory: poc/wordcount
+
+  e2e:
+    name: Deterministic E2E and service integrations
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      NYC_MONGODB_URI: mongodb://127.0.0.1:27017
+      NYC_MONGO_TEST_URI: mongodb://127.0.0.1:27017
+      NYC_REDIS_URL: redis://127.0.0.1:6379/0
+      NYC_MONGODB_DB: nyc_mobility_e2e_ci
+      NYC_DATASET_VERSION: yellow_2025_v001
+      NYC_REDIS_KEY_PREFIX: nyc-mob-e2e-ci
+      NYC_API_CORS_ORIGINS: http://127.0.0.1:5173,http://localhost:5173
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install Python dependencies
+        run: |
+          python -c "import tomllib; d=tomllib.load(open('pyproject.toml','rb')); print('\n'.join(d['project']['dependencies']+d['project']['optional-dependencies']['dev']))" > /tmp/requirements.txt
+          python -m pip install -r /tmp/requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium for Playwright
+        working-directory: frontend
+        run: ./node_modules/.bin/playwright-core install chromium
+
+      - name: Seed deterministic E2E fixture
+        run: python scripts/seed_e2e_fixture.py --db "$NYC_MONGODB_DB" --dataset-version "$NYC_DATASET_VERSION"
+
+      - name: Run service integration tests on ephemeral databases
+        env:
+          NYC_RUN_MONGO_INTEGRATION: "1"
+          NYC_RUN_REDIS_INTEGRATION: "1"
+        run: |
+          python -m pytest -q \
+            tests/integration/test_mongodb_api_integration.py \
+            tests/integration/test_redis_cache_integration.py \
+            tests/integration/test_forecast_integration.py
+
+      - name: Start API and frontend, run Playwright E2E
+        run: |
+          mkdir -p reports/evidence/mission014-1/e2e-ci
+          python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000 \
+            > reports/evidence/mission014-1/e2e-ci/api.log 2>&1 &
+          API_PID=$!
+          (cd frontend && exec env VITE_API_BASE_URL=http://127.0.0.1:8000 \
+            ./node_modules/.bin/vite --host 127.0.0.1 --port 5173 --strictPort \
+            > ../reports/evidence/mission014-1/e2e-ci/frontend.log 2>&1) &
+          FRONTEND_PID=$!
+          cleanup() {
+            kill "$API_PID" "$FRONTEND_PID" 2>/dev/null || true
+            wait 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health >/dev/null && break
+            sleep 1
+          done
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:5173 >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8000/health
+          curl -sf http://127.0.0.1:5173 >/dev/null
+          cd frontend
+          EVIDENCE_DIR=../reports/evidence/mission014-1/e2e-ci \
+          FRONTEND_URL=http://127.0.0.1:5173 \
+          VITE_API_BASE_URL=http://127.0.0.1:8000 \
+          npm run test:real
+
+      - name: Upload E2E artefacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artefacts
+          path: reports/evidence/mission014-1/e2e-ci/
+          if-no-files-found: ignore

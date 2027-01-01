@@ -1,0 +1,3895 @@
+{
+  "mission": "014.1",
+  "manifest_type": "backend_concurrency_benchmark",
+  "started_at_utc": "2026-12-31T23:27:54Z",
+  "generated_at_utc": "2026-12-31T23:29:29Z",
+  "methodology": {
+    "api": "processus Uvicorn enfants sur loopback, requêtes HTTP réelles via httpx (clients persistants par worker)",
+    "mongodb": {
+      "uri": "mongodb://127.0.0.1:27017",
+      "database": "nyc_mobility",
+      "dataset_version": "yellow_2025_v001",
+      "writes": "aucune (GET et explain/count en lecture seule)"
+    },
+    "redis": {
+      "uri": "redis://127.0.0.1:6379/0",
+      "fallback_uri": "redis://127.0.0.1:1",
+      "ttl_seconds": 300,
+      "cleanup": "SCAN/DEL limité au préfixe unique de ce benchmark (jamais FLUSHDB)"
+    },
+    "concurrency_levels": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "measured_waves_per_level_category_mode": 5,
+    "requests_per_wave": "concurrence (vagues simultanées)",
+    "p99_rule": "calculé si n >= 20, sinon null",
+    "modes": {
+      "no_cache": "NYC_REDIS_URL vide : MongoDB seule",
+      "cold_miss": "Redis réel ; préfixe purgé avant chaque vague simultanée (clé froide, courses de miss/hit possibles)",
+      "hits": "Redis réel ; clé préchauffée hors mesure puis lue",
+      "fallback": "Redis injoignable (127.0.0.1:1), repli MongoDB"
+    },
+    "host_constraint": "4 vCPU, ~2,8 GiB disponibles — charge volontairement bornée"
+  },
+  "categories": {
+    "no_cache": {
+      "overview_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 57.6904,
+            "median_ms": 58.2175,
+            "mean_ms": 59.1871,
+            "p95_ms": 63.6152,
+            "p99_ms": null,
+            "max_ms": 63.6152
+          },
+          "throughput_requests_per_second": 16.818,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 83.7626,
+            "median_ms": 87.3616,
+            "mean_ms": 88.5422,
+            "p95_ms": 98.0448,
+            "p99_ms": null,
+            "max_ms": 98.0448
+          },
+          "throughput_requests_per_second": 22.133,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 112.5665,
+            "median_ms": 116.9856,
+            "mean_ms": 116.6953,
+            "p95_ms": 121.1646,
+            "p99_ms": 123.013,
+            "max_ms": 123.013
+          },
+          "throughput_requests_per_second": 33.152,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 189.4792,
+            "median_ms": 230.1578,
+            "mean_ms": 231.515,
+            "p95_ms": 280.9631,
+            "p99_ms": 285.6005,
+            "max_ms": 285.6005
+          },
+          "throughput_requests_per_second": 30.016,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        }
+      },
+      "demand_zone_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 7.5902,
+            "median_ms": 8.0547,
+            "mean_ms": 8.1042,
+            "p95_ms": 8.4392,
+            "p99_ms": null,
+            "max_ms": 8.4392
+          },
+          "throughput_requests_per_second": 113.568,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 10.4673,
+            "median_ms": 11.3032,
+            "mean_ms": 12.3239,
+            "p95_ms": 17.2997,
+            "p99_ms": null,
+            "max_ms": 17.2997
+          },
+          "throughput_requests_per_second": 146.139,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 17.0826,
+            "median_ms": 20.7584,
+            "mean_ms": 20.4179,
+            "p95_ms": 22.5596,
+            "p99_ms": 23.1506,
+            "max_ms": 23.1506
+          },
+          "throughput_requests_per_second": 169.424,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 28.6299,
+            "median_ms": 42.5089,
+            "mean_ms": 46.6213,
+            "p95_ms": 70.4388,
+            "p99_ms": 71.8048,
+            "max_ms": 71.8048
+          },
+          "throughput_requests_per_second": 147.209,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        }
+      },
+      "demand_all_zones_day": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 24.8081,
+            "median_ms": 25.1592,
+            "mean_ms": 25.2454,
+            "p95_ms": 25.9115,
+            "p99_ms": null,
+            "max_ms": 25.9115
+          },
+          "throughput_requests_per_second": 30.139,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 31.8859,
+            "median_ms": 41.5328,
+            "mean_ms": 45.0274,
+            "p95_ms": 69.7383,
+            "p99_ms": null,
+            "max_ms": 69.7383
+          },
+          "throughput_requests_per_second": 33.235,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 38.1858,
+            "median_ms": 84.3903,
+            "mean_ms": 81.9857,
+            "p95_ms": 110.9777,
+            "p99_ms": 117.8985,
+            "max_ms": 117.8985
+          },
+          "throughput_requests_per_second": 36.639,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 67.9146,
+            "median_ms": 161.9889,
+            "mean_ms": 155.181,
+            "p95_ms": 193.775,
+            "p99_ms": 201.9942,
+            "max_ms": 201.9942
+          },
+          "throughput_requests_per_second": 40.297,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        }
+      },
+      "performance_zone": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 8.6394,
+            "median_ms": 9.2645,
+            "mean_ms": 9.2955,
+            "p95_ms": 9.9733,
+            "p99_ms": null,
+            "max_ms": 9.9733
+          },
+          "throughput_requests_per_second": 89.028,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 12.3261,
+            "median_ms": 13.7562,
+            "mean_ms": 13.7437,
+            "p95_ms": 15.3697,
+            "p99_ms": null,
+            "max_ms": 15.3697
+          },
+          "throughput_requests_per_second": 115.957,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 17.9438,
+            "median_ms": 27.8717,
+            "mean_ms": 26.9303,
+            "p95_ms": 31.8282,
+            "p99_ms": 32.6859,
+            "max_ms": 32.6859
+          },
+          "throughput_requests_per_second": 116.976,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 34.4001,
+            "median_ms": 55.6128,
+            "mean_ms": 53.9342,
+            "p95_ms": 64.8967,
+            "p99_ms": 66.3548,
+            "max_ms": 66.3548
+          },
+          "throughput_requests_per_second": 113.758,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        }
+      },
+      "od_flows_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 74.0737,
+            "median_ms": 78.3803,
+            "mean_ms": 78.5579,
+            "p95_ms": 87.2222,
+            "p99_ms": null,
+            "max_ms": 87.2222
+          },
+          "throughput_requests_per_second": 12.651,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 79.9963,
+            "median_ms": 86.9558,
+            "mean_ms": 88.0789,
+            "p95_ms": 100.245,
+            "p99_ms": null,
+            "max_ms": 100.245
+          },
+          "throughput_requests_per_second": 22.067,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 134.2016,
+            "median_ms": 144.6489,
+            "mean_ms": 163.8936,
+            "p95_ms": 238.9473,
+            "p99_ms": 281.0709,
+            "max_ms": 281.0709
+          },
+          "throughput_requests_per_second": 22.39,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 174.6117,
+            "median_ms": 285.6253,
+            "mean_ms": 295.2396,
+            "p95_ms": 416.3419,
+            "p99_ms": 455.9966,
+            "max_ms": 455.9966
+          },
+          "throughput_requests_per_second": 23.549,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        }
+      },
+      "forecast_day": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 7.039,
+            "median_ms": 7.144,
+            "mean_ms": 7.2452,
+            "p95_ms": 7.5095,
+            "p99_ms": null,
+            "max_ms": 7.5095
+          },
+          "throughput_requests_per_second": 129.791,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 8.2269,
+            "median_ms": 9.7309,
+            "mean_ms": 9.7629,
+            "p95_ms": 11.7504,
+            "p99_ms": null,
+            "max_ms": 11.7504
+          },
+          "throughput_requests_per_second": 178.096,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 14.9148,
+            "median_ms": 18.9586,
+            "mean_ms": 18.8112,
+            "p95_ms": 21.3488,
+            "p99_ms": 22.0566,
+            "max_ms": 22.0566
+          },
+          "throughput_requests_per_second": 186.054,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 17.5927,
+            "median_ms": 36.0145,
+            "mean_ms": 35.9087,
+            "p95_ms": 40.9671,
+            "p99_ms": 44.9993,
+            "max_ms": 44.9993
+          },
+          "throughput_requests_per_second": 189.138,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        }
+      },
+      "od_flows_31days": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 316.903,
+            "median_ms": 325.6209,
+            "mean_ms": 328.7819,
+            "p95_ms": 353.0037,
+            "p99_ms": null,
+            "max_ms": 353.0037
+          },
+          "throughput_requests_per_second": 3.037,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 333.1756,
+            "median_ms": 364.019,
+            "mean_ms": 395.4322,
+            "p95_ms": 530.7858,
+            "p99_ms": null,
+            "max_ms": 530.7858
+          },
+          "throughput_requests_per_second": 4.896,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 608.6554,
+            "median_ms": 800.6844,
+            "mean_ms": 837.8405,
+            "p95_ms": 1196.7923,
+            "p99_ms": 1217.121,
+            "max_ms": 1217.121
+          },
+          "throughput_requests_per_second": 4.388,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 803.9973,
+            "median_ms": 1243.7039,
+            "mean_ms": 1205.1456,
+            "p95_ms": 1365.4576,
+            "p99_ms": 1370.7131,
+            "max_ms": 1370.7131
+          },
+          "throughput_requests_per_second": 5.967,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        }
+      }
+    },
+    "cold_miss": {
+      "overview_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 63.6455,
+            "median_ms": 66.7408,
+            "mean_ms": 66.6738,
+            "p95_ms": 68.3424,
+            "p99_ms": null,
+            "max_ms": 68.3424
+          },
+          "throughput_requests_per_second": 14.58,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 68.0919,
+            "median_ms": 75.3567,
+            "mean_ms": 77.773,
+            "p95_ms": 95.3674,
+            "p99_ms": null,
+            "max_ms": 95.3674
+          },
+          "throughput_requests_per_second": 25.089,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 109.5561,
+            "median_ms": 117.2151,
+            "mean_ms": 118.7288,
+            "p95_ms": 129.8002,
+            "p99_ms": 140.5142,
+            "max_ms": 140.5142
+          },
+          "throughput_requests_per_second": 31.847,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 129.7408,
+            "median_ms": 268.7993,
+            "mean_ms": 262.0404,
+            "p95_ms": 326.9464,
+            "p99_ms": 335.1516,
+            "max_ms": 335.1516
+          },
+          "throughput_requests_per_second": 25.978,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        }
+      },
+      "demand_zone_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 8.6193,
+            "median_ms": 9.1889,
+            "mean_ms": 9.4794,
+            "p95_ms": 10.805,
+            "p99_ms": null,
+            "max_ms": 10.805
+          },
+          "throughput_requests_per_second": 93.422,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 12.1078,
+            "median_ms": 13.7272,
+            "mean_ms": 13.7125,
+            "p95_ms": 15.6448,
+            "p99_ms": null,
+            "max_ms": 15.6448
+          },
+          "throughput_requests_per_second": 110.616,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 21.6312,
+            "median_ms": 24.0886,
+            "mean_ms": 24.3082,
+            "p95_ms": 26.8557,
+            "p99_ms": 26.967,
+            "max_ms": 26.967
+          },
+          "throughput_requests_per_second": 142.694,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 1,
+            "false": 19
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 38.7591,
+            "median_ms": 50.6674,
+            "mean_ms": 54.6559,
+            "p95_ms": 79.6684,
+            "p99_ms": 82.9864,
+            "max_ms": 82.9864
+          },
+          "throughput_requests_per_second": 128.146,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 5,
+            "false": 35
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        }
+      },
+      "demand_all_zones_day": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 29.0136,
+            "median_ms": 29.2614,
+            "mean_ms": 29.27,
+            "p95_ms": 29.6036,
+            "p99_ms": null,
+            "max_ms": 29.6036
+          },
+          "throughput_requests_per_second": 27.149,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 43.683,
+            "median_ms": 53.4074,
+            "mean_ms": 56.2991,
+            "p95_ms": 81.7367,
+            "p99_ms": null,
+            "max_ms": 81.7367
+          },
+          "throughput_requests_per_second": 28.899,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 44.4833,
+            "median_ms": 102.6161,
+            "mean_ms": 102.1099,
+            "p95_ms": 130.2881,
+            "p99_ms": 135.5321,
+            "max_ms": 135.5321
+          },
+          "throughput_requests_per_second": 31.904,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 98.4364,
+            "median_ms": 210.7149,
+            "mean_ms": 208.1728,
+            "p95_ms": 258.653,
+            "p99_ms": 269.5454,
+            "max_ms": 269.5454
+          },
+          "throughput_requests_per_second": 32.106,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        }
+      },
+      "performance_zone": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 10.9806,
+            "median_ms": 11.5923,
+            "mean_ms": 11.6767,
+            "p95_ms": 12.2884,
+            "p99_ms": null,
+            "max_ms": 12.2884
+          },
+          "throughput_requests_per_second": 69.422,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 15.8115,
+            "median_ms": 18.4392,
+            "mean_ms": 18.3557,
+            "p95_ms": 22.401,
+            "p99_ms": null,
+            "max_ms": 22.401
+          },
+          "throughput_requests_per_second": 88.226,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 27.2765,
+            "median_ms": 35.4598,
+            "mean_ms": 35.6183,
+            "p95_ms": 42.2169,
+            "p99_ms": 42.8052,
+            "max_ms": 42.8052
+          },
+          "throughput_requests_per_second": 92.647,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 1,
+            "false": 19
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 39.3176,
+            "median_ms": 73.6155,
+            "mean_ms": 73.6755,
+            "p95_ms": 105.3272,
+            "p99_ms": 107.4247,
+            "max_ms": 107.4247
+          },
+          "throughput_requests_per_second": 90.505,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 9,
+            "false": 31
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        }
+      },
+      "od_flows_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 73.6028,
+            "median_ms": 83.5218,
+            "mean_ms": 82.9885,
+            "p95_ms": 96.9709,
+            "p99_ms": null,
+            "max_ms": 96.9709
+          },
+          "throughput_requests_per_second": 11.9,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 78.6384,
+            "median_ms": 88.1368,
+            "mean_ms": 97.6936,
+            "p95_ms": 141.9619,
+            "p99_ms": null,
+            "max_ms": 141.9619
+          },
+          "throughput_requests_per_second": 19.747,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 136.4846,
+            "median_ms": 144.192,
+            "mean_ms": 144.7159,
+            "p95_ms": 152.4303,
+            "p99_ms": 153.8777,
+            "max_ms": 153.8777
+          },
+          "throughput_requests_per_second": 26.592,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 139.2394,
+            "median_ms": 268.0498,
+            "mean_ms": 260.2413,
+            "p95_ms": 352.3888,
+            "p99_ms": 354.9244,
+            "max_ms": 354.9244
+          },
+          "throughput_requests_per_second": 25.611,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        }
+      },
+      "forecast_day": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 7.4042,
+            "median_ms": 8.2488,
+            "mean_ms": 8.0346,
+            "p95_ms": 8.4407,
+            "p99_ms": null,
+            "max_ms": 8.4407
+          },
+          "throughput_requests_per_second": 110.448,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 11.168,
+            "median_ms": 11.5307,
+            "mean_ms": 12.355,
+            "p95_ms": 16.1622,
+            "p99_ms": null,
+            "max_ms": 16.1622
+          },
+          "throughput_requests_per_second": 144.422,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 16.6885,
+            "median_ms": 21.3921,
+            "mean_ms": 20.986,
+            "p95_ms": 23.6341,
+            "p99_ms": 23.6428,
+            "max_ms": 23.6428
+          },
+          "throughput_requests_per_second": 165.563,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 3,
+            "false": 17
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 27.4957,
+            "median_ms": 43.5053,
+            "mean_ms": 43.4183,
+            "p95_ms": 50.8919,
+            "p99_ms": 53.3818,
+            "max_ms": 53.3818
+          },
+          "throughput_requests_per_second": 158.74,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 10,
+            "false": 30
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        }
+      },
+      "od_flows_31days": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 326.0143,
+            "median_ms": 354.1708,
+            "mean_ms": 366.7449,
+            "p95_ms": 447.2069,
+            "p99_ms": null,
+            "max_ms": 447.2069
+          },
+          "throughput_requests_per_second": 2.717,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 344.8042,
+            "median_ms": 380.5081,
+            "mean_ms": 382.1164,
+            "p95_ms": 434.7359,
+            "p99_ms": null,
+            "max_ms": 434.7359
+          },
+          "throughput_requests_per_second": 5.105,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 594.6548,
+            "median_ms": 642.9011,
+            "mean_ms": 655.0734,
+            "p95_ms": 740.805,
+            "p99_ms": 764.7658,
+            "max_ms": 764.7658
+          },
+          "throughput_requests_per_second": 5.828,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 1064.4755,
+            "median_ms": 1361.3259,
+            "mean_ms": 1370.3603,
+            "p95_ms": 1566.4469,
+            "p99_ms": 1593.3987,
+            "max_ms": 1593.3987
+          },
+          "throughput_requests_per_second": 5.425,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": null,
+          "cached_consistent": null,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        }
+      }
+    },
+    "hits": {
+      "overview_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 3.764,
+            "median_ms": 4.1032,
+            "mean_ms": 5.2102,
+            "p95_ms": 10.0034,
+            "p99_ms": null,
+            "max_ms": 10.0034
+          },
+          "throughput_requests_per_second": 183.004,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 5,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 5.0658,
+            "median_ms": 6.0049,
+            "mean_ms": 5.9059,
+            "p95_ms": 7.1987,
+            "p99_ms": null,
+            "max_ms": 7.1987
+          },
+          "throughput_requests_per_second": 296.103,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 10,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 6.2036,
+            "median_ms": 8.3593,
+            "mean_ms": 8.6882,
+            "p95_ms": 11.4191,
+            "p99_ms": 12.0526,
+            "max_ms": 12.0526
+          },
+          "throughput_requests_per_second": 375.46,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 20,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 10.2699,
+            "median_ms": 16.1256,
+            "mean_ms": 15.5829,
+            "p95_ms": 18.1462,
+            "p99_ms": 19.4331,
+            "max_ms": 19.4331
+          },
+          "throughput_requests_per_second": 399.465,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 40,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        }
+      },
+      "demand_zone_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 5.9997,
+            "median_ms": 6.1421,
+            "mean_ms": 6.1894,
+            "p95_ms": 6.435,
+            "p99_ms": null,
+            "max_ms": 6.435
+          },
+          "throughput_requests_per_second": 146.145,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 5,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 9.3085,
+            "median_ms": 9.7967,
+            "mean_ms": 10.5644,
+            "p95_ms": 16.6929,
+            "p99_ms": null,
+            "max_ms": 16.6929
+          },
+          "throughput_requests_per_second": 156.791,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 10,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 14.5454,
+            "median_ms": 17.9687,
+            "mean_ms": 17.6511,
+            "p95_ms": 20.4413,
+            "p99_ms": 20.7041,
+            "max_ms": 20.7041
+          },
+          "throughput_requests_per_second": 186.042,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 20,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 17.8455,
+            "median_ms": 36.5955,
+            "mean_ms": 35.5286,
+            "p95_ms": 42.0335,
+            "p99_ms": 42.7876,
+            "max_ms": 42.7876
+          },
+          "throughput_requests_per_second": 186.683,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 40,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        }
+      },
+      "demand_all_zones_day": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 12.4796,
+            "median_ms": 13.1931,
+            "mean_ms": 18.3247,
+            "p95_ms": 39.4645,
+            "p99_ms": null,
+            "max_ms": 39.4645
+          },
+          "throughput_requests_per_second": 38.952,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 5,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 19.6787,
+            "median_ms": 24.0508,
+            "mean_ms": 24.0906,
+            "p95_ms": 28.6441,
+            "p99_ms": null,
+            "max_ms": 28.6441
+          },
+          "throughput_requests_per_second": 56.806,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 10,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 24.7759,
+            "median_ms": 52.22,
+            "mean_ms": 51.2255,
+            "p95_ms": 64.4718,
+            "p99_ms": 64.7237,
+            "max_ms": 64.7237
+          },
+          "throughput_requests_per_second": 56.285,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 20,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 22.9124,
+            "median_ms": 113.7268,
+            "mean_ms": 115.0054,
+            "p95_ms": 181.1495,
+            "p99_ms": 195.2657,
+            "max_ms": 195.2657
+          },
+          "throughput_requests_per_second": 51.466,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 40,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        }
+      },
+      "performance_zone": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 7.6344,
+            "median_ms": 8.0283,
+            "mean_ms": 8.309,
+            "p95_ms": 9.6008,
+            "p99_ms": null,
+            "max_ms": 9.6008
+          },
+          "throughput_requests_per_second": 95.519,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 5,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 10.8846,
+            "median_ms": 14.8673,
+            "mean_ms": 14.4132,
+            "p95_ms": 18.9449,
+            "p99_ms": null,
+            "max_ms": 18.9449
+          },
+          "throughput_requests_per_second": 103.862,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 10,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 15.7407,
+            "median_ms": 24.338,
+            "mean_ms": 23.5343,
+            "p95_ms": 28.6413,
+            "p99_ms": 29.6117,
+            "max_ms": 29.6117
+          },
+          "throughput_requests_per_second": 127.633,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 20,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 27.0676,
+            "median_ms": 48.8069,
+            "mean_ms": 46.5704,
+            "p95_ms": 55.3273,
+            "p99_ms": 56.9936,
+            "max_ms": 56.9936
+          },
+          "throughput_requests_per_second": 132.214,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 40,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        }
+      },
+      "od_flows_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 6.2175,
+            "median_ms": 6.2872,
+            "mean_ms": 6.3317,
+            "p95_ms": 6.5405,
+            "p99_ms": null,
+            "max_ms": 6.5405
+          },
+          "throughput_requests_per_second": 145.047,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 5,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 8.0138,
+            "median_ms": 9.0669,
+            "mean_ms": 9.055,
+            "p95_ms": 10.1569,
+            "p99_ms": null,
+            "max_ms": 10.1569
+          },
+          "throughput_requests_per_second": 192.042,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 10,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 11.9521,
+            "median_ms": 15.7071,
+            "mean_ms": 15.6178,
+            "p95_ms": 17.8862,
+            "p99_ms": 17.9157,
+            "max_ms": 17.9157
+          },
+          "throughput_requests_per_second": 216.853,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 20,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 17.2707,
+            "median_ms": 31.3036,
+            "mean_ms": 30.5679,
+            "p95_ms": 35.8385,
+            "p99_ms": 37.7396,
+            "max_ms": 37.7396
+          },
+          "throughput_requests_per_second": 210.743,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 40,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        }
+      },
+      "forecast_day": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 6.2414,
+            "median_ms": 6.6273,
+            "mean_ms": 6.6512,
+            "p95_ms": 6.8957,
+            "p99_ms": null,
+            "max_ms": 6.8957
+          },
+          "throughput_requests_per_second": 139.22,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 5,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 8.5678,
+            "median_ms": 9.2048,
+            "mean_ms": 10.9811,
+            "p95_ms": 18.575,
+            "p99_ms": null,
+            "max_ms": 18.575
+          },
+          "throughput_requests_per_second": 165.886,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 10,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 14.4389,
+            "median_ms": 17.3295,
+            "mean_ms": 16.9719,
+            "p95_ms": 18.3616,
+            "p99_ms": 18.4384,
+            "max_ms": 18.4384
+          },
+          "throughput_requests_per_second": 206.035,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 20,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 29.022,
+            "median_ms": 34.2942,
+            "mean_ms": 34.0892,
+            "p95_ms": 38.3308,
+            "p99_ms": 41.1299,
+            "max_ms": 41.1299
+          },
+          "throughput_requests_per_second": 200.804,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 40,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        }
+      },
+      "od_flows_31days": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 5.7007,
+            "median_ms": 6.4503,
+            "mean_ms": 6.3388,
+            "p95_ms": 6.6231,
+            "p99_ms": null,
+            "max_ms": 6.6231
+          },
+          "throughput_requests_per_second": 144.85,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 5,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 8.0953,
+            "median_ms": 9.7319,
+            "mean_ms": 15.2098,
+            "p95_ms": 39.3389,
+            "p99_ms": null,
+            "max_ms": 39.3389
+          },
+          "throughput_requests_per_second": 112.835,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 10,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 14.266,
+            "median_ms": 16.5305,
+            "mean_ms": 16.2876,
+            "p95_ms": 17.9984,
+            "p99_ms": 18.2509,
+            "max_ms": 18.2509
+          },
+          "throughput_requests_per_second": 211.06,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 20,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 15.8298,
+            "median_ms": 32.7694,
+            "mean_ms": 32.1113,
+            "p95_ms": 38.6171,
+            "p99_ms": 40.9698,
+            "max_ms": 40.9698
+          },
+          "throughput_requests_per_second": 202.47,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 40,
+            "false": 0
+          },
+          "expected_cached": true,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        }
+      }
+    },
+    "fallback": {
+      "overview_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 64.5065,
+            "median_ms": 66.5907,
+            "mean_ms": 67.3984,
+            "p95_ms": 71.7631,
+            "p99_ms": null,
+            "max_ms": 71.7631
+          },
+          "throughput_requests_per_second": 14.786,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 69.6558,
+            "median_ms": 102.1407,
+            "mean_ms": 97.7647,
+            "p95_ms": 124.3478,
+            "p99_ms": null,
+            "max_ms": 124.3478
+          },
+          "throughput_requests_per_second": 18.806,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 116.1236,
+            "median_ms": 124.4546,
+            "mean_ms": 136.0419,
+            "p95_ms": 188.296,
+            "p99_ms": 190.2985,
+            "max_ms": 190.2985
+          },
+          "throughput_requests_per_second": 26.733,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 136.0929,
+            "median_ms": 238.5939,
+            "mean_ms": 227.7445,
+            "p95_ms": 268.2077,
+            "p99_ms": 272.7216,
+            "max_ms": 272.7216
+          },
+          "throughput_requests_per_second": 30.413,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2"
+          ]
+        }
+      },
+      "demand_zone_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 7.9576,
+            "median_ms": 8.2555,
+            "mean_ms": 8.3705,
+            "p95_ms": 9.2328,
+            "p99_ms": null,
+            "max_ms": 9.2328
+          },
+          "throughput_requests_per_second": 110.294,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 11.4061,
+            "median_ms": 12.1218,
+            "mean_ms": 12.119,
+            "p95_ms": 12.818,
+            "p99_ms": null,
+            "max_ms": 12.818
+          },
+          "throughput_requests_per_second": 135.408,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 17.685,
+            "median_ms": 22.4567,
+            "mean_ms": 21.9197,
+            "p95_ms": 25.0403,
+            "p99_ms": 25.516,
+            "max_ms": 25.516
+          },
+          "throughput_requests_per_second": 157.222,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 27.8922,
+            "median_ms": 45.1783,
+            "mean_ms": 47.4222,
+            "p95_ms": 72.315,
+            "p99_ms": 75.1921,
+            "max_ms": 75.1921
+          },
+          "throughput_requests_per_second": 141.401,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2"
+          ]
+        }
+      },
+      "demand_all_zones_day": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 23.51,
+            "median_ms": 24.9801,
+            "mean_ms": 24.7986,
+            "p95_ms": 26.4494,
+            "p99_ms": null,
+            "max_ms": 26.4494
+          },
+          "throughput_requests_per_second": 30.59,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 32.6314,
+            "median_ms": 42.1966,
+            "mean_ms": 48.0221,
+            "p95_ms": 78.7963,
+            "p99_ms": null,
+            "max_ms": 78.7963
+          },
+          "throughput_requests_per_second": 33.468,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 38.4395,
+            "median_ms": 81.604,
+            "mean_ms": 81.1546,
+            "p95_ms": 108.441,
+            "p99_ms": 113.7723,
+            "max_ms": 113.7723
+          },
+          "throughput_requests_per_second": 38.81,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 67.4772,
+            "median_ms": 165.9674,
+            "mean_ms": 174.7535,
+            "p95_ms": 273.7092,
+            "p99_ms": 278.0396,
+            "max_ms": 278.0396
+          },
+          "throughput_requests_per_second": 35.249,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a"
+          ]
+        }
+      },
+      "performance_zone": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 9.5159,
+            "median_ms": 10.188,
+            "mean_ms": 10.1797,
+            "p95_ms": 10.8194,
+            "p99_ms": null,
+            "max_ms": 10.8194
+          },
+          "throughput_requests_per_second": 80.489,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 11.939,
+            "median_ms": 15.3474,
+            "mean_ms": 15.2752,
+            "p95_ms": 17.4748,
+            "p99_ms": null,
+            "max_ms": 17.4748
+          },
+          "throughput_requests_per_second": 103.044,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 19.3962,
+            "median_ms": 29.1187,
+            "mean_ms": 28.1875,
+            "p95_ms": 33.1936,
+            "p99_ms": 34.3716,
+            "max_ms": 34.3716
+          },
+          "throughput_requests_per_second": 113.077,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 20.3298,
+            "median_ms": 58.0933,
+            "mean_ms": 54.1225,
+            "p95_ms": 66.2104,
+            "p99_ms": 71.8681,
+            "max_ms": 71.8681
+          },
+          "throughput_requests_per_second": 112.981,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489"
+          ]
+        }
+      },
+      "od_flows_week": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 74.7569,
+            "median_ms": 75.348,
+            "mean_ms": 76.2092,
+            "p95_ms": 80.633,
+            "p99_ms": null,
+            "max_ms": 80.633
+          },
+          "throughput_requests_per_second": 13.04,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 81.3258,
+            "median_ms": 84.6015,
+            "mean_ms": 87.2483,
+            "p95_ms": 100.8639,
+            "p99_ms": null,
+            "max_ms": 100.8639
+          },
+          "throughput_requests_per_second": 22.056,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 139.2715,
+            "median_ms": 144.5671,
+            "mean_ms": 145.1355,
+            "p95_ms": 153.0779,
+            "p99_ms": 154.4234,
+            "max_ms": 154.4234
+          },
+          "throughput_requests_per_second": 26.757,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 152.9239,
+            "median_ms": 271.8449,
+            "mean_ms": 258.2572,
+            "p95_ms": 320.2838,
+            "p99_ms": 337.1326,
+            "max_ms": 337.1326
+          },
+          "throughput_requests_per_second": 26.073,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1"
+          ]
+        }
+      },
+      "forecast_day": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 7.4426,
+            "median_ms": 7.6121,
+            "mean_ms": 7.6899,
+            "p95_ms": 8.1859,
+            "p99_ms": null,
+            "max_ms": 8.1859
+          },
+          "throughput_requests_per_second": 122.157,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 9.7922,
+            "median_ms": 10.5209,
+            "mean_ms": 10.6777,
+            "p95_ms": 12.6499,
+            "p99_ms": null,
+            "max_ms": 12.6499
+          },
+          "throughput_requests_per_second": 166.917,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 17.4721,
+            "median_ms": 19.6613,
+            "mean_ms": 19.9189,
+            "p95_ms": 22.169,
+            "p99_ms": 23.4057,
+            "max_ms": 23.4057
+          },
+          "throughput_requests_per_second": 174.486,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 28.0532,
+            "median_ms": 42.5147,
+            "mean_ms": 44.9612,
+            "p95_ms": 57.8183,
+            "p99_ms": 59.2042,
+            "max_ms": 59.2042
+          },
+          "throughput_requests_per_second": 154.46,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7"
+          ]
+        }
+      },
+      "od_flows_31days": {
+        "1": {
+          "latency": {
+            "samples": 5,
+            "min_ms": 334.9739,
+            "median_ms": 339.6675,
+            "mean_ms": 349.2391,
+            "p95_ms": 388.3411,
+            "p99_ms": null,
+            "max_ms": 388.3411
+          },
+          "throughput_requests_per_second": 2.859,
+          "requests": 5,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 5
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "2": {
+          "latency": {
+            "samples": 10,
+            "min_ms": 353.238,
+            "median_ms": 388.1548,
+            "mean_ms": 394.782,
+            "p95_ms": 459.3404,
+            "p99_ms": null,
+            "max_ms": 459.3404
+          },
+          "throughput_requests_per_second": 4.923,
+          "requests": 10,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 10
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "4": {
+          "latency": {
+            "samples": 20,
+            "min_ms": 602.2981,
+            "median_ms": 625.4611,
+            "mean_ms": 632.6196,
+            "p95_ms": 682.6777,
+            "p99_ms": 690.1507,
+            "max_ms": 690.1507
+          },
+          "throughput_requests_per_second": 6.121,
+          "requests": 20,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 20
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        },
+        "8": {
+          "latency": {
+            "samples": 40,
+            "min_ms": 923.8597,
+            "median_ms": 1318.8966,
+            "mean_ms": 1298.6138,
+            "p95_ms": 1610.1091,
+            "p99_ms": 1695.3098,
+            "max_ms": 1695.3098
+          },
+          "throughput_requests_per_second": 5.552,
+          "requests": 40,
+          "error_rate": 0.0,
+          "status_codes": [
+            200
+          ],
+          "cached_distribution": {
+            "true": 0,
+            "false": 40
+          },
+          "expected_cached": false,
+          "cached_consistent": true,
+          "business_hashes": [
+            "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec"
+          ]
+        }
+      }
+    }
+  },
+  "category_summary": {
+    "overview_week": {
+      "url": "/api/v1/analytics/overview?from=2025-01-01&to=2025-01-07",
+      "business_sha256": "01f7f44b8e8fc6198694eef8de31bf6a15a45071134fa6366c12fbd8958315c2",
+      "modes": {
+        "no_cache": {
+          "1": {
+            "p50_ms": 58.2175,
+            "p95_ms": 63.6152,
+            "p99_ms": null,
+            "throughput_rps": 16.818
+          },
+          "2": {
+            "p50_ms": 87.3616,
+            "p95_ms": 98.0448,
+            "p99_ms": null,
+            "throughput_rps": 22.133
+          },
+          "4": {
+            "p50_ms": 116.9856,
+            "p95_ms": 121.1646,
+            "p99_ms": 123.013,
+            "throughput_rps": 33.152
+          },
+          "8": {
+            "p50_ms": 230.1578,
+            "p95_ms": 280.9631,
+            "p99_ms": 285.6005,
+            "throughput_rps": 30.016
+          }
+        },
+        "cold_miss": {
+          "1": {
+            "p50_ms": 66.7408,
+            "p95_ms": 68.3424,
+            "p99_ms": null,
+            "throughput_rps": 14.58
+          },
+          "2": {
+            "p50_ms": 75.3567,
+            "p95_ms": 95.3674,
+            "p99_ms": null,
+            "throughput_rps": 25.089
+          },
+          "4": {
+            "p50_ms": 117.2151,
+            "p95_ms": 129.8002,
+            "p99_ms": 140.5142,
+            "throughput_rps": 31.847
+          },
+          "8": {
+            "p50_ms": 268.7993,
+            "p95_ms": 326.9464,
+            "p99_ms": 335.1516,
+            "throughput_rps": 25.978
+          }
+        },
+        "hits": {
+          "1": {
+            "p50_ms": 4.1032,
+            "p95_ms": 10.0034,
+            "p99_ms": null,
+            "throughput_rps": 183.004
+          },
+          "2": {
+            "p50_ms": 6.0049,
+            "p95_ms": 7.1987,
+            "p99_ms": null,
+            "throughput_rps": 296.103
+          },
+          "4": {
+            "p50_ms": 8.3593,
+            "p95_ms": 11.4191,
+            "p99_ms": 12.0526,
+            "throughput_rps": 375.46
+          },
+          "8": {
+            "p50_ms": 16.1256,
+            "p95_ms": 18.1462,
+            "p99_ms": 19.4331,
+            "throughput_rps": 399.465
+          }
+        },
+        "fallback": {
+          "1": {
+            "p50_ms": 66.5907,
+            "p95_ms": 71.7631,
+            "p99_ms": null,
+            "throughput_rps": 14.786
+          },
+          "2": {
+            "p50_ms": 102.1407,
+            "p95_ms": 124.3478,
+            "p99_ms": null,
+            "throughput_rps": 18.806
+          },
+          "4": {
+            "p50_ms": 124.4546,
+            "p95_ms": 188.296,
+            "p99_ms": 190.2985,
+            "throughput_rps": 26.733
+          },
+          "8": {
+            "p50_ms": 238.5939,
+            "p95_ms": 268.2077,
+            "p99_ms": 272.7216,
+            "throughput_rps": 30.413
+          }
+        }
+      }
+    },
+    "demand_zone_week": {
+      "url": "/api/v1/analytics/demand?from=2025-01-01&to=2025-01-07&zone_id=161&granularity=hour",
+      "business_sha256": "b2d718b844d623b0df584999cd0f75fd4951fc891e08951bb5f8ed01d3092ba2",
+      "modes": {
+        "no_cache": {
+          "1": {
+            "p50_ms": 8.0547,
+            "p95_ms": 8.4392,
+            "p99_ms": null,
+            "throughput_rps": 113.568
+          },
+          "2": {
+            "p50_ms": 11.3032,
+            "p95_ms": 17.2997,
+            "p99_ms": null,
+            "throughput_rps": 146.139
+          },
+          "4": {
+            "p50_ms": 20.7584,
+            "p95_ms": 22.5596,
+            "p99_ms": 23.1506,
+            "throughput_rps": 169.424
+          },
+          "8": {
+            "p50_ms": 42.5089,
+            "p95_ms": 70.4388,
+            "p99_ms": 71.8048,
+            "throughput_rps": 147.209
+          }
+        },
+        "cold_miss": {
+          "1": {
+            "p50_ms": 9.1889,
+            "p95_ms": 10.805,
+            "p99_ms": null,
+            "throughput_rps": 93.422
+          },
+          "2": {
+            "p50_ms": 13.7272,
+            "p95_ms": 15.6448,
+            "p99_ms": null,
+            "throughput_rps": 110.616
+          },
+          "4": {
+            "p50_ms": 24.0886,
+            "p95_ms": 26.8557,
+            "p99_ms": 26.967,
+            "throughput_rps": 142.694
+          },
+          "8": {
+            "p50_ms": 50.6674,
+            "p95_ms": 79.6684,
+            "p99_ms": 82.9864,
+            "throughput_rps": 128.146
+          }
+        },
+        "hits": {
+          "1": {
+            "p50_ms": 6.1421,
+            "p95_ms": 6.435,
+            "p99_ms": null,
+            "throughput_rps": 146.145
+          },
+          "2": {
+            "p50_ms": 9.7967,
+            "p95_ms": 16.6929,
+            "p99_ms": null,
+            "throughput_rps": 156.791
+          },
+          "4": {
+            "p50_ms": 17.9687,
+            "p95_ms": 20.4413,
+            "p99_ms": 20.7041,
+            "throughput_rps": 186.042
+          },
+          "8": {
+            "p50_ms": 36.5955,
+            "p95_ms": 42.0335,
+            "p99_ms": 42.7876,
+            "throughput_rps": 186.683
+          }
+        },
+        "fallback": {
+          "1": {
+            "p50_ms": 8.2555,
+            "p95_ms": 9.2328,
+            "p99_ms": null,
+            "throughput_rps": 110.294
+          },
+          "2": {
+            "p50_ms": 12.1218,
+            "p95_ms": 12.818,
+            "p99_ms": null,
+            "throughput_rps": 135.408
+          },
+          "4": {
+            "p50_ms": 22.4567,
+            "p95_ms": 25.0403,
+            "p99_ms": 25.516,
+            "throughput_rps": 157.222
+          },
+          "8": {
+            "p50_ms": 45.1783,
+            "p95_ms": 72.315,
+            "p99_ms": 75.1921,
+            "throughput_rps": 141.401
+          }
+        }
+      }
+    },
+    "demand_all_zones_day": {
+      "url": "/api/v1/analytics/demand?from=2025-01-02&to=2025-01-02",
+      "business_sha256": "7c9e8e4641c23108cfd4ee10eee1021ed68c636e1babcd9865063917a0daa16a",
+      "modes": {
+        "no_cache": {
+          "1": {
+            "p50_ms": 25.1592,
+            "p95_ms": 25.9115,
+            "p99_ms": null,
+            "throughput_rps": 30.139
+          },
+          "2": {
+            "p50_ms": 41.5328,
+            "p95_ms": 69.7383,
+            "p99_ms": null,
+            "throughput_rps": 33.235
+          },
+          "4": {
+            "p50_ms": 84.3903,
+            "p95_ms": 110.9777,
+            "p99_ms": 117.8985,
+            "throughput_rps": 36.639
+          },
+          "8": {
+            "p50_ms": 161.9889,
+            "p95_ms": 193.775,
+            "p99_ms": 201.9942,
+            "throughput_rps": 40.297
+          }
+        },
+        "cold_miss": {
+          "1": {
+            "p50_ms": 29.2614,
+            "p95_ms": 29.6036,
+            "p99_ms": null,
+            "throughput_rps": 27.149
+          },
+          "2": {
+            "p50_ms": 53.4074,
+            "p95_ms": 81.7367,
+            "p99_ms": null,
+            "throughput_rps": 28.899
+          },
+          "4": {
+            "p50_ms": 102.6161,
+            "p95_ms": 130.2881,
+            "p99_ms": 135.5321,
+            "throughput_rps": 31.904
+          },
+          "8": {
+            "p50_ms": 210.7149,
+            "p95_ms": 258.653,
+            "p99_ms": 269.5454,
+            "throughput_rps": 32.106
+          }
+        },
+        "hits": {
+          "1": {
+            "p50_ms": 13.1931,
+            "p95_ms": 39.4645,
+            "p99_ms": null,
+            "throughput_rps": 38.952
+          },
+          "2": {
+            "p50_ms": 24.0508,
+            "p95_ms": 28.6441,
+            "p99_ms": null,
+            "throughput_rps": 56.806
+          },
+          "4": {
+            "p50_ms": 52.22,
+            "p95_ms": 64.4718,
+            "p99_ms": 64.7237,
+            "throughput_rps": 56.285
+          },
+          "8": {
+            "p50_ms": 113.7268,
+            "p95_ms": 181.1495,
+            "p99_ms": 195.2657,
+            "throughput_rps": 51.466
+          }
+        },
+        "fallback": {
+          "1": {
+            "p50_ms": 24.9801,
+            "p95_ms": 26.4494,
+            "p99_ms": null,
+            "throughput_rps": 30.59
+          },
+          "2": {
+            "p50_ms": 42.1966,
+            "p95_ms": 78.7963,
+            "p99_ms": null,
+            "throughput_rps": 33.468
+          },
+          "4": {
+            "p50_ms": 81.604,
+            "p95_ms": 108.441,
+            "p99_ms": 113.7723,
+            "throughput_rps": 38.81
+          },
+          "8": {
+            "p50_ms": 165.9674,
+            "p95_ms": 273.7092,
+            "p99_ms": 278.0396,
+            "throughput_rps": 35.249
+          }
+        }
+      }
+    },
+    "performance_zone": {
+      "url": "/api/v1/analytics/performance?from=2025-01-01&to=2025-01-07&zone_id=161&granularity=hour",
+      "business_sha256": "9db2a4d43d4b6f06cb6d674571875fc3b9f842ae3d8f118d0293daa71b298489",
+      "modes": {
+        "no_cache": {
+          "1": {
+            "p50_ms": 9.2645,
+            "p95_ms": 9.9733,
+            "p99_ms": null,
+            "throughput_rps": 89.028
+          },
+          "2": {
+            "p50_ms": 13.7562,
+            "p95_ms": 15.3697,
+            "p99_ms": null,
+            "throughput_rps": 115.957
+          },
+          "4": {
+            "p50_ms": 27.8717,
+            "p95_ms": 31.8282,
+            "p99_ms": 32.6859,
+            "throughput_rps": 116.976
+          },
+          "8": {
+            "p50_ms": 55.6128,
+            "p95_ms": 64.8967,
+            "p99_ms": 66.3548,
+            "throughput_rps": 113.758
+          }
+        },
+        "cold_miss": {
+          "1": {
+            "p50_ms": 11.5923,
+            "p95_ms": 12.2884,
+            "p99_ms": null,
+            "throughput_rps": 69.422
+          },
+          "2": {
+            "p50_ms": 18.4392,
+            "p95_ms": 22.401,
+            "p99_ms": null,
+            "throughput_rps": 88.226
+          },
+          "4": {
+            "p50_ms": 35.4598,
+            "p95_ms": 42.2169,
+            "p99_ms": 42.8052,
+            "throughput_rps": 92.647
+          },
+          "8": {
+            "p50_ms": 73.6155,
+            "p95_ms": 105.3272,
+            "p99_ms": 107.4247,
+            "throughput_rps": 90.505
+          }
+        },
+        "hits": {
+          "1": {
+            "p50_ms": 8.0283,
+            "p95_ms": 9.6008,
+            "p99_ms": null,
+            "throughput_rps": 95.519
+          },
+          "2": {
+            "p50_ms": 14.8673,
+            "p95_ms": 18.9449,
+            "p99_ms": null,
+            "throughput_rps": 103.862
+          },
+          "4": {
+            "p50_ms": 24.338,
+            "p95_ms": 28.6413,
+            "p99_ms": 29.6117,
+            "throughput_rps": 127.633
+          },
+          "8": {
+            "p50_ms": 48.8069,
+            "p95_ms": 55.3273,
+            "p99_ms": 56.9936,
+            "throughput_rps": 132.214
+          }
+        },
+        "fallback": {
+          "1": {
+            "p50_ms": 10.188,
+            "p95_ms": 10.8194,
+            "p99_ms": null,
+            "throughput_rps": 80.489
+          },
+          "2": {
+            "p50_ms": 15.3474,
+            "p95_ms": 17.4748,
+            "p99_ms": null,
+            "throughput_rps": 103.044
+          },
+          "4": {
+            "p50_ms": 29.1187,
+            "p95_ms": 33.1936,
+            "p99_ms": 34.3716,
+            "throughput_rps": 113.077
+          },
+          "8": {
+            "p50_ms": 58.0933,
+            "p95_ms": 66.2104,
+            "p99_ms": 71.8681,
+            "throughput_rps": 112.981
+          }
+        }
+      }
+    },
+    "od_flows_week": {
+      "url": "/api/v1/analytics/od-flows?from=2025-01-01&to=2025-01-07&limit=100&page=1",
+      "business_sha256": "813939eb84489cfa126f45958c2f4d06eba150eb7f3690d7481c618c62515ad1",
+      "modes": {
+        "no_cache": {
+          "1": {
+            "p50_ms": 78.3803,
+            "p95_ms": 87.2222,
+            "p99_ms": null,
+            "throughput_rps": 12.651
+          },
+          "2": {
+            "p50_ms": 86.9558,
+            "p95_ms": 100.245,
+            "p99_ms": null,
+            "throughput_rps": 22.067
+          },
+          "4": {
+            "p50_ms": 144.6489,
+            "p95_ms": 238.9473,
+            "p99_ms": 281.0709,
+            "throughput_rps": 22.39
+          },
+          "8": {
+            "p50_ms": 285.6253,
+            "p95_ms": 416.3419,
+            "p99_ms": 455.9966,
+            "throughput_rps": 23.549
+          }
+        },
+        "cold_miss": {
+          "1": {
+            "p50_ms": 83.5218,
+            "p95_ms": 96.9709,
+            "p99_ms": null,
+            "throughput_rps": 11.9
+          },
+          "2": {
+            "p50_ms": 88.1368,
+            "p95_ms": 141.9619,
+            "p99_ms": null,
+            "throughput_rps": 19.747
+          },
+          "4": {
+            "p50_ms": 144.192,
+            "p95_ms": 152.4303,
+            "p99_ms": 153.8777,
+            "throughput_rps": 26.592
+          },
+          "8": {
+            "p50_ms": 268.0498,
+            "p95_ms": 352.3888,
+            "p99_ms": 354.9244,
+            "throughput_rps": 25.611
+          }
+        },
+        "hits": {
+          "1": {
+            "p50_ms": 6.2872,
+            "p95_ms": 6.5405,
+            "p99_ms": null,
+            "throughput_rps": 145.047
+          },
+          "2": {
+            "p50_ms": 9.0669,
+            "p95_ms": 10.1569,
+            "p99_ms": null,
+            "throughput_rps": 192.042
+          },
+          "4": {
+            "p50_ms": 15.7071,
+            "p95_ms": 17.8862,
+            "p99_ms": 17.9157,
+            "throughput_rps": 216.853
+          },
+          "8": {
+            "p50_ms": 31.3036,
+            "p95_ms": 35.8385,
+            "p99_ms": 37.7396,
+            "throughput_rps": 210.743
+          }
+        },
+        "fallback": {
+          "1": {
+            "p50_ms": 75.348,
+            "p95_ms": 80.633,
+            "p99_ms": null,
+            "throughput_rps": 13.04
+          },
+          "2": {
+            "p50_ms": 84.6015,
+            "p95_ms": 100.8639,
+            "p99_ms": null,
+            "throughput_rps": 22.056
+          },
+          "4": {
+            "p50_ms": 144.5671,
+            "p95_ms": 153.0779,
+            "p99_ms": 154.4234,
+            "throughput_rps": 26.757
+          },
+          "8": {
+            "p50_ms": 271.8449,
+            "p95_ms": 320.2838,
+            "p99_ms": 337.1326,
+            "throughput_rps": 26.073
+          }
+        }
+      }
+    },
+    "forecast_day": {
+      "url": "/api/v1/analytics/forecast?from=2025-11-01&to=2025-11-01&zone_id=161",
+      "business_sha256": "8cd5d6703beeeb448cadd0d97669dc010ad3c934f5e5809890983b24524ffcd7",
+      "modes": {
+        "no_cache": {
+          "1": {
+            "p50_ms": 7.144,
+            "p95_ms": 7.5095,
+            "p99_ms": null,
+            "throughput_rps": 129.791
+          },
+          "2": {
+            "p50_ms": 9.7309,
+            "p95_ms": 11.7504,
+            "p99_ms": null,
+            "throughput_rps": 178.096
+          },
+          "4": {
+            "p50_ms": 18.9586,
+            "p95_ms": 21.3488,
+            "p99_ms": 22.0566,
+            "throughput_rps": 186.054
+          },
+          "8": {
+            "p50_ms": 36.0145,
+            "p95_ms": 40.9671,
+            "p99_ms": 44.9993,
+            "throughput_rps": 189.138
+          }
+        },
+        "cold_miss": {
+          "1": {
+            "p50_ms": 8.2488,
+            "p95_ms": 8.4407,
+            "p99_ms": null,
+            "throughput_rps": 110.448
+          },
+          "2": {
+            "p50_ms": 11.5307,
+            "p95_ms": 16.1622,
+            "p99_ms": null,
+            "throughput_rps": 144.422
+          },
+          "4": {
+            "p50_ms": 21.3921,
+            "p95_ms": 23.6341,
+            "p99_ms": 23.6428,
+            "throughput_rps": 165.563
+          },
+          "8": {
+            "p50_ms": 43.5053,
+            "p95_ms": 50.8919,
+            "p99_ms": 53.3818,
+            "throughput_rps": 158.74
+          }
+        },
+        "hits": {
+          "1": {
+            "p50_ms": 6.6273,
+            "p95_ms": 6.8957,
+            "p99_ms": null,
+            "throughput_rps": 139.22
+          },
+          "2": {
+            "p50_ms": 9.2048,
+            "p95_ms": 18.575,
+            "p99_ms": null,
+            "throughput_rps": 165.886
+          },
+          "4": {
+            "p50_ms": 17.3295,
+            "p95_ms": 18.3616,
+            "p99_ms": 18.4384,
+            "throughput_rps": 206.035
+          },
+          "8": {
+            "p50_ms": 34.2942,
+            "p95_ms": 38.3308,
+            "p99_ms": 41.1299,
+            "throughput_rps": 200.804
+          }
+        },
+        "fallback": {
+          "1": {
+            "p50_ms": 7.6121,
+            "p95_ms": 8.1859,
+            "p99_ms": null,
+            "throughput_rps": 122.157
+          },
+          "2": {
+            "p50_ms": 10.5209,
+            "p95_ms": 12.6499,
+            "p99_ms": null,
+            "throughput_rps": 166.917
+          },
+          "4": {
+            "p50_ms": 19.6613,
+            "p95_ms": 22.169,
+            "p99_ms": 23.4057,
+            "throughput_rps": 174.486
+          },
+          "8": {
+            "p50_ms": 42.5147,
+            "p95_ms": 57.8183,
+            "p99_ms": 59.2042,
+            "throughput_rps": 154.46
+          }
+        }
+      }
+    },
+    "od_flows_31days": {
+      "url": "/api/v1/analytics/od-flows?from=2025-01-01&to=2025-01-31&limit=100&page=1",
+      "business_sha256": "ba121b43a85fcdcacef8c23902c88934c2b2a55efb6c295d66bb94c7b21e26ec",
+      "modes": {
+        "no_cache": {
+          "1": {
+            "p50_ms": 325.6209,
+            "p95_ms": 353.0037,
+            "p99_ms": null,
+            "throughput_rps": 3.037
+          },
+          "2": {
+            "p50_ms": 364.019,
+            "p95_ms": 530.7858,
+            "p99_ms": null,
+            "throughput_rps": 4.896
+          },
+          "4": {
+            "p50_ms": 800.6844,
+            "p95_ms": 1196.7923,
+            "p99_ms": 1217.121,
+            "throughput_rps": 4.388
+          },
+          "8": {
+            "p50_ms": 1243.7039,
+            "p95_ms": 1365.4576,
+            "p99_ms": 1370.7131,
+            "throughput_rps": 5.967
+          }
+        },
+        "cold_miss": {
+          "1": {
+            "p50_ms": 354.1708,
+            "p95_ms": 447.2069,
+            "p99_ms": null,
+            "throughput_rps": 2.717
+          },
+          "2": {
+            "p50_ms": 380.5081,
+            "p95_ms": 434.7359,
+            "p99_ms": null,
+            "throughput_rps": 5.105
+          },
+          "4": {
+            "p50_ms": 642.9011,
+            "p95_ms": 740.805,
+            "p99_ms": 764.7658,
+            "throughput_rps": 5.828
+          },
+          "8": {
+            "p50_ms": 1361.3259,
+            "p95_ms": 1566.4469,
+            "p99_ms": 1593.3987,
+            "throughput_rps": 5.425
+          }
+        },
+        "hits": {
+          "1": {
+            "p50_ms": 6.4503,
+            "p95_ms": 6.6231,
+            "p99_ms": null,
+            "throughput_rps": 144.85
+          },
+          "2": {
+            "p50_ms": 9.7319,
+            "p95_ms": 39.3389,
+            "p99_ms": null,
+            "throughput_rps": 112.835
+          },
+          "4": {
+            "p50_ms": 16.5305,
+            "p95_ms": 17.9984,
+            "p99_ms": 18.2509,
+            "throughput_rps": 211.06
+          },
+          "8": {
+            "p50_ms": 32.7694,
+            "p95_ms": 38.6171,
+            "p99_ms": 40.9698,
+            "throughput_rps": 202.47
+          }
+        },
+        "fallback": {
+          "1": {
+            "p50_ms": 339.6675,
+            "p95_ms": 388.3411,
+            "p99_ms": null,
+            "throughput_rps": 2.859
+          },
+          "2": {
+            "p50_ms": 388.1548,
+            "p95_ms": 459.3404,
+            "p99_ms": null,
+            "throughput_rps": 4.923
+          },
+          "4": {
+            "p50_ms": 625.4611,
+            "p95_ms": 682.6777,
+            "p99_ms": 690.1507,
+            "throughput_rps": 6.121
+          },
+          "8": {
+            "p50_ms": 1318.8966,
+            "p95_ms": 1610.1091,
+            "p99_ms": 1695.3098,
+            "throughput_rps": 5.552
+          }
+        }
+      }
+    }
+  },
+  "metrics_snapshots_including_warmup": {
+    "no_cache": {
+      "cache_error": 0,
+      "cache_fallback": 0,
+      "cache_hit": 0,
+      "cache_miss": 0,
+      "mongo_count": 1580,
+      "mongo_ms_avg": 69.654545,
+      "mongo_ms_total": 110054.180629,
+      "redis_read_count": 0,
+      "redis_read_ms_avg": null,
+      "redis_read_ms_total": 0.0,
+      "redis_write_count": 0,
+      "redis_write_ms_avg": null,
+      "redis_write_ms_total": 0.0
+    },
+    "cold_miss": {
+      "cache_error": 0,
+      "cache_fallback": 0,
+      "cache_hit": 50,
+      "cache_miss": 503,
+      "mongo_count": 1530,
+      "mongo_ms_avg": 72.337889,
+      "mongo_ms_total": 110676.969829,
+      "redis_read_count": 553,
+      "redis_read_ms_avg": 2.218771,
+      "redis_read_ms_total": 1226.980122,
+      "redis_write_count": 503,
+      "redis_write_ms_avg": 5.109096,
+      "redis_write_ms_total": 2569.875457
+    },
+    "hits": {
+      "cache_error": 0,
+      "cache_fallback": 0,
+      "cache_hit": 546,
+      "cache_miss": 7,
+      "mongo_count": 1034,
+      "mongo_ms_avg": 5.308118,
+      "mongo_ms_total": 5488.59411,
+      "redis_read_count": 553,
+      "redis_read_ms_avg": 4.574999,
+      "redis_read_ms_total": 2529.974296,
+      "redis_write_count": 7,
+      "redis_write_ms_avg": 0.413062,
+      "redis_write_ms_total": 2.891437
+    },
+    "fallback": {
+      "cache_error": 553,
+      "cache_fallback": 553,
+      "cache_hit": 0,
+      "cache_miss": 0,
+      "mongo_count": 1580,
+      "mongo_ms_avg": 68.192042,
+      "mongo_ms_total": 107743.426336,
+      "redis_read_count": 553,
+      "redis_read_ms_avg": 2.171383,
+      "redis_read_ms_total": 1200.774953,
+      "redis_write_count": 0,
+      "redis_write_ms_avg": null,
+      "redis_write_ms_total": 0.0
+    }
+  },
+  "total_measured_requests_by_mode": {
+    "no_cache": 525,
+    "cold_miss": 525,
+    "hits": 525,
+    "fallback": 525
+  },
+  "od_large_query": {
+    "query": "od_flows count 31 jours (2025-01-01..2025-01-31, period_grain=day, sans filtre zone)",
+    "match": {
+      "dataset_version": "yellow_2025_v001",
+      "run_id": "run_20261229T1842Z_m009_c",
+      "period_grain": "day",
+      "period_start": {
+        "$gte": "2025-01-01T00:00:00",
+        "$lt": "2025-02-01T00:00:00"
+      }
+    },
+    "count": 262577,
+    "count_documents_ms": {
+      "samples": 5,
+      "median_ms": 328.6526,
+      "max_ms": 342.3926
+    },
+    "explain": {
+      "stages": [
+        "COUNT",
+        "FETCH",
+        "IXSCAN"
+      ],
+      "index_name": "dataset_version_1_period_grain_1_period_start_1_pickup_location_id_1_dropoff_location_id_1",
+      "docs_examined": 262577,
+      "keys_examined": 262577,
+      "n_returned": 0,
+      "execution_time_millis": 426,
+      "uses_index_scan": true
+    }
+  },
+  "verification": {
+    "all_status_200": true,
+    "error_rate_zero": true,
+    "cached_flags_consistent": true,
+    "single_business_hash_per_category": true,
+    "redis_cleanup_limited_to_prefix": true,
+    "mongo_read_only": true
+  },
+  "passed": true
+}

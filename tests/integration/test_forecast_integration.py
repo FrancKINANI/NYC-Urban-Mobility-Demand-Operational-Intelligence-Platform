@@ -259,6 +259,55 @@ def test_api_forecast_returns_24h_window_with_provenance_and_warnings(api_client
     assert empty_period.json()["data"] == []
 
 
+def test_two_model_versions_are_isolated_and_latest_resolves(api_client, seeded_db) -> None:
+    """R-019 : deux versions de modèle coexistent, réponses distinctes, dernière version résolue."""
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    db = client[seeded_db]
+    try:
+        db.forecast_hourly_zone.delete_many({})
+        publish_forecast(db, _documents("2026-12-31T12:00:00Z"))
+        v2_documents = _documents("2026-12-31T13:00:00Z")
+        for index, doc in enumerate(v2_documents):
+            doc["model_version"] = "seasonal_blend_v2"
+            doc["_id"] = (
+                f"{doc['dataset_version']}|seasonal_blend_v2|"
+                f"{doc['target_hour'][:16]}|{doc['pickup_location_id']}"
+            )
+            doc["predicted_pickups"] = round(doc["predicted_pickups"] + 1.0 + (index % 3) * 0.1, 3)
+        published_v2 = publish_forecast(db, v2_documents)
+        assert published_v2["action"] == "insert"
+        assert db.forecast_hourly_zone.count_documents({}) == 96
+    finally:
+        client.close()
+
+    latest = api_client.get(
+        "/api/v1/analytics/forecast?from=2025-11-01&to=2025-11-01&zone_id=4"
+    )
+    assert latest.status_code == 200, latest.text
+    assert latest.json()["filters"]["model_version"] == "seasonal_blend_v2"
+    v2_body = latest.json()
+
+    v1 = api_client.get(
+        f"/api/v1/analytics/forecast?from=2025-11-01&to=2025-11-01&zone_id=4"
+        f"&model_version={MODEL_VERSION}"
+    )
+    assert v1.status_code == 200, v1.text
+    v1_body = v1.json()
+    assert v1_body["filters"]["model_version"] == MODEL_VERSION
+    assert v2_body["filters"]["model_version"] == "seasonal_blend_v2"
+    assert all(row["model_version"] == MODEL_VERSION for row in v1_body["data"])
+    assert all(row["model_version"] == "seasonal_blend_v2" for row in v2_body["data"])
+    assert [row["predicted_pickups"] for row in v1_body["data"]] != [
+        row["predicted_pickups"] for row in v2_body["data"]
+    ]
+    assert v1_body["data"][0]["predicted_pickups"] != v2_body["data"][0]["predicted_pickups"]
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    try:
+        client[seeded_db].forecast_hourly_zone.delete_many({"model_version": "seasonal_blend_v2"})
+    finally:
+        client.close()
+
+
 def test_explain_queries_use_forecast_indexes(seeded_db) -> None:
     client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
     db = client[seeded_db]

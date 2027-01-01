@@ -1,0 +1,75 @@
+Durcissement images Hadoop dev et Lab B — scans Trivy avant/après (preuve Mission 014.1)
+================================================================================
+Outil : Trivy 0.77.0 natif (/tmp/nyc-tools/trivy), base locale, options :
+  trivy image --scanners vuln --skip-db-update --skip-java-db-update --format json -o <out.json> <image>
+Scans avant : 2027-01-01T01:12Z (dev) ; scans après (images finales avec correctif ABI, configuration2 2.15.1 / commons-io 2.22.0) : 2027-01-01T01:48Z (dev), 2027-01-01T01:49Z (Lab B).
+Images après durcissement :
+  - nyc-mobility-hadoop:3.5.0     sha256:64cb6a339a294bc8a1e8cc12f364d86e683c3c3c23e5d48cff59c38fae398fc4
+  - nyc-mobility-hadoop-lab:3.5.0 sha256:afe1e5f64f15cefc9f85886a04377c49c1b13e5c28c450855a16b6d052b5726f
+Image avant (dev, snappy-java 1.1.10.9) : nyc-mobility-hadoop:3.5.0 sha256:46057d0a9b42355669f68b106a86a8015e62de3b2ca87f0691c44852f4ceb9bb
+Image avant (Lab B, snappy-java 1.1.10.9) : nyc-mobility-hadoop-lab:3.5.0 sha256:a0efe09521737363d65757c9725bed843cbf465e0a7a48a31d3a23c85af7ea1a
+
+RÉSUMÉ AVANT (dev, /tmp/opencode/trivy-out/dev-current.json) :
+  - nyc-mobility-hadoop:3.5.0 (ubuntu 24.04) (ubuntu): HIGH=13, MEDIUM=1036, LOW=78 (total 1127)
+  - Java (jar): CRITICAL=12, HIGH=211, MEDIUM=179, LOW=6 (total 408)
+  - Python (python-pkg): MEDIUM=4 (total 4)
+
+RÉSUMÉ APRÈS (dev, security-trivy-dev-final.json) :
+  - nyc-mobility-hadoop:3.5.0 (ubuntu 24.04) (ubuntu): MEDIUM=145, LOW=15 (total 160)
+  - Java (jar): HIGH=8, MEDIUM=9 (total 17)
+
+RÉSUMÉ APRÈS (Lab B, security-trivy-lab-final.json) :
+  - nyc-mobility-hadoop-lab:3.5.0 (ubuntu 24.04) (ubuntu): MEDIUM=145, LOW=15 (total 160)
+  - Java (jar): HIGH=8, MEDIUM=9 (total 17)
+
+DÉTAIL DES FINDINGS JARS APRÈS (identiques dev et Lab B) :
+  - com.google.guava:guava 33.4.8-jre | HIGH | CVE-2026-102554 | FixedVersion=33.7.2-android | com.google.guava/guava: Google Guava: Denial of Service via unthrottled memory allocation during deserialization
+  - com.google.guava:guava 33.4.8-jre | HIGH | CVE-2026-102554 | FixedVersion=33.7.2-android | com.google.guava/guava: Google Guava: Denial of Service via unthrottled memory allocation during deserialization
+  - com.google.guava:guava 33.4.8-jre | HIGH | CVE-2026-102554 | FixedVersion=33.7.2-android | com.google.guava/guava: Google Guava: Denial of Service via unthrottled memory allocation during deserialization
+  - commons-lang:commons-lang 2.6 | MEDIUM | CVE-2025-48924 | FixedVersion=aucune | commons-lang/commons-lang: org.apache.commons/commons-lang3: Uncontrolled Recursion vulnerability in Apache Commons Lang
+  - commons-lang:commons-lang 2.6 | MEDIUM | CVE-2025-48924 | FixedVersion=aucune | commons-lang/commons-lang: org.apache.commons/commons-lang3: Uncontrolled Recursion vulnerability in Apache Commons Lang
+  - org.eclipse.jetty:jetty-http 9.4.58.v20250814 | HIGH | CVE-2026-2332 | FixedVersion=12.1.7, 12.0.33, 11.0.29, 10.0.28, 9.4.60 | org.eclipse.jetty/jetty-http: HTTP request smuggling via chunked extension quoted-string parsing
+  - org.eclipse.jetty:jetty-http 9.4.58.v20250814 | HIGH | CVE-2026-2332 | FixedVersion=12.1.7, 12.0.33, 11.0.29, 10.0.28, 9.4.60 | org.eclipse.jetty/jetty-http: HTTP request smuggling via chunked extension quoted-string parsing
+  - org.eclipse.jetty:jetty-http 9.4.58.v20250814 | HIGH | CVE-2026-2332 | FixedVersion=12.1.7, 12.0.33, 11.0.29, 10.0.28, 9.4.60 | org.eclipse.jetty/jetty-http: HTTP request smuggling via chunked extension quoted-string parsing
+  - org.eclipse.jetty:jetty-http 9.4.58.v20250814 | MEDIUM | CVE-2024-6763 | FixedVersion=12.0.12 | org.eclipse.jetty:jetty-http: jetty: Jetty URI parsing of invalid authority
+  - org.eclipse.jetty:jetty-http 9.4.58.v20250814 | MEDIUM | CVE-2024-6763 | FixedVersion=12.0.12 | org.eclipse.jetty:jetty-http: jetty: Jetty URI parsing of invalid authority
+  - org.eclipse.jetty:jetty-http 9.4.58.v20250814 | MEDIUM | CVE-2024-6763 | FixedVersion=12.0.12 | org.eclipse.jetty:jetty-http: jetty: Jetty URI parsing of invalid authority
+  - org.eclipse.jetty:jetty-security 9.4.58.v20250814 | HIGH | CVE-2026-10050 | FixedVersion=9.4.63, 10.0.31, 11.0.31, 12.0.36, 12.1.10 | jetty-security: Eclipse Jetty: Authentication bypass via Digest authentication encoding collision
+  - org.eclipse.jetty:jetty-security 9.4.58.v20250814 | HIGH | CVE-2026-10050 | FixedVersion=9.4.63, 10.0.31, 11.0.31, 12.0.36, 12.1.10 | jetty-security: Eclipse Jetty: Authentication bypass via Digest authentication encoding collision
+  - org.eclipse.jetty:jetty-server 9.4.58.v20250814 | MEDIUM | CVE-2026-6790 | FixedVersion=12.0.35, 12.1.9 | jetty: Jetty: Improper Host header validation can lead to request routing issues
+  - org.eclipse.jetty:jetty-server 9.4.58.v20250814 | MEDIUM | CVE-2026-6790 | FixedVersion=12.0.35, 12.1.9 | jetty: Jetty: Improper Host header validation can lead to request routing issues
+  - org.eclipse.jetty:jetty-server 9.4.58.v20250814 | MEDIUM | CVE-2026-6790 | FixedVersion=12.0.35, 12.1.9 | jetty: Jetty: Improper Host header validation can lead to request routing issues
+  - org.jsonschema2pojo:jsonschema2pojo-core 1.0.2 | MEDIUM | CVE-2025-3588 | FixedVersion=aucune | jsonschema2pojo: joelittlejohn jsonschema2pojo JSON File SchemaRule.java apply stack-based overflow
+
+DÉTAIL DES FINDINGS OS APRÈS (dev) :
+  OS Ubuntu 24.04 : 145 MEDIUM + 15 LOW, 0 HIGH, 0 CRITICAL ; aucun FixedVersion disponible.
+  (liste complète dans security-trivy-dev-final.json et security-trivy-lab-final.json)
+
+SYNTHÈSE DES CORRECTIFS APPLIQUÉS (docker/hadoop/harden-jars.sh, docker/hadoop-multinode/harden-jars.sh) :
+  - apt-get -y upgrade pendant le build (OS : 13 HIGH / 1036 MEDIUM / 78 LOW -> 0 HIGH / 145 MEDIUM / 15 LOW) ;
+  - 63 jars remplacés depuis Maven Central avec SHA-256 vérifié dans common/lib, hdfs/lib, yarn/lib, tools/lib et timelineservice/lib (fetchs vérifiés : 63) ;
+  - correctif ABI après incident sur un premier rebuild : commons-configuration2 2.15.0 exigeait commons-io >= 2.18 (NoSuchMethodError HomeDirectoryLocationStrategy$Builder.getUnchecked() au démarrage du NameNode) ; versions retenues : commons-configuration2 2.15.1, commons-io 2.22.0, commons-lang3 3.20.0, commons-text 1.15.0, jars correspondants remplacés dans les répertoires Hadoop et dans le WAR YARN ;
+  - WAR YARN hadoop-yarn-applications-catalog-webapp-3.5.0.war reconstruit avec les jars corrigés ;
+  - suppression de hadoop-client-runtime, hadoop-client-minicluster, hadoop-tos, hadoop-gcp, hbase-shaded-client (composants non utilisés) ;
+  - suppression de l'outillage pipx/robotframework de l'image de base (findings Python : 9 -> 0).
+  - jars : 12 CRITICAL / 211 HIGH / 179 MEDIUM / 6 LOW -> 0 CRITICAL / 8 HIGH / 9 MEDIUM / 0 LOW.
+  - résiduels assumés/documentés : hadoop-shaded-guava-1.5.0.jar (guava 33.4.8-jre, CVE-2026-102554 HIGH, 3 copies ; rebuild testé dans /tmp/opencode/shaded-guava-build mais non intégré au dépôt/images),
+    jetty 9.4.58 (9.4.60/9.4.63 absents de Maven Central, branche 9.4 EOL), commons-lang 2.6 (MEDIUM sans fix), jsonschema2pojo-core 1.0.2 (MEDIUM sans fix).
+
+NON-RÉGRESSION APRÈS REBUILD FINAL (correctif ABI, 2027-01-01) :
+  - images : dev sha256:64cb6a339a294bc8a1e8cc12f364d86e683c3c3c23e5d48cff59c38fae398fc4 ;
+             Lab B sha256:afe1e5f64f15cefc9f85886a04377c49c1b13e5c28c450855a16b6d052b5726f ;
+  - jars vérifiés dans common/lib et hdfs/lib : commons-configuration2-2.15.1.jar, commons-io-2.22.0.jar,
+    commons-lang3-3.20.0.jar, commons-text-1.15.0.jar ; snappy-java-1.1.10.9.jar ;
+    WAR YARN : WEB-INF/lib/commons-configuration2-2.15.1.jar, jackson-databind-2.18.13.jar,
+    netty-handler-4.1.142.Final.jar, snappy-java-1.1.10.9.jar ;
+  - Lab B recréé avec --force-recreate --no-build (volumes conservés) : master/worker1/worker2 healthy ;
+    identité NameNode inchangée (namespaceID=1497113036, clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb,
+    blockpoolID=BP-641149703-172.19.0.2-1798500169630) ; HDFS /data/nyc_mobility : 79 fichiers, 65 répertoires,
+    5 282 862 461 octets ; 2 DataNodes LIVE (worker1, worker2), Under replicated/Missing/Corrupt : 0 ;
+    2 NodeManagers RUNNING (worker1, worker2) ;
+  - smoke image dev : hadoop version 3.5.0 ; Snappy roundtrip OK (snappy=1.1.10) ; lecture Parquet SNAPPY :
+    parquet_snappy_rows=5 snappy=1.1.10.9 ;
+  - tests : 37 tests JUnit PASS (35 analytics-mapreduce + 2 wordcount ; 0 échec) ;
+    5 tests d'intégration HDFS opt-in PASS (tests/integration/test_hdfs_lab_integration.py) ;
+  - conteneur dev nyc-mobility-hadoop recréé (--no-start) sur l'image finale ; MongoDB et Redis inchangés (healthy).
