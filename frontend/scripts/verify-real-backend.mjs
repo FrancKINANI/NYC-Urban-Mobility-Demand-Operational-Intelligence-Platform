@@ -181,7 +181,8 @@ async function main() {
   state.page = page;
   page.on("console", (message) => {
     if (message.type() === "error") {
-      consoleErrors.push(message.text());
+      const url = message.location()?.url;
+      consoleErrors.push(url ? `${message.text()} (${url})` : message.text());
     }
   });
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -385,7 +386,8 @@ async function main() {
   const errorPage = await context.newPage();
   errorPage.on("console", (message) => {
     if (message.type() === "error" && !message.text().includes("503")) {
-      consoleErrors.push(message.text());
+      const url = message.location()?.url;
+      consoleErrors.push(url ? `${message.text()} (${url})` : message.text());
     }
   });
   errorPage.on("pageerror", (error) => pageErrors.push(error.message));
