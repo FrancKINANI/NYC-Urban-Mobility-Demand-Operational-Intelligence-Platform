@@ -1,4 +1,5 @@
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,29 +31,37 @@ async function findChromiumExecutable() {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) {
     return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   }
+  // Playwright 1.66 installe Chrome for Testing sous chrome-linux64/chrome et
+  // Chrome Headless Shell sous chrome-headless-shell-linux64/ ; les anciennes
+  // révisions utilisaient chrome-linux/chrome et chrome-linux/headless_shell.
+  const defaultExecutable = chromium.executablePath();
+  if (existsSync(defaultExecutable)) {
+    return defaultExecutable;
+  }
   const cache = join(homedir(), ".cache", "ms-playwright");
   const entries = await readdir(cache);
-  const headless = entries
-    .filter((entry) => entry.startsWith("chromium_headless_shell-"))
-    .sort()
-    .reverse();
-  if (headless.length > 0) {
-    return join(cache, headless[0], "chrome-linux", "headless_shell");
-  }
-  const full = entries
-    .filter((entry) => entry.startsWith("chromium-"))
-    .sort()
-    .reverse();
-  for (const entry of full) {
-    const candidate = join(cache, entry, "chrome-linux", "chrome");
-    try {
-      await readdir(dirname(candidate));
-      return candidate;
-    } catch {
-      // continue
+  const candidates = [];
+  for (const entry of entries.sort().reverse()) {
+    if (entry.startsWith("chromium_headless_shell-")) {
+      candidates.push(
+        join(cache, entry, "chrome-headless-shell-linux64", "chrome-headless-shell"),
+        join(cache, entry, "chrome-linux", "headless_shell"),
+      );
+    } else if (entry.startsWith("chromium-")) {
+      candidates.push(
+        join(cache, entry, "chrome-linux64", "chrome"),
+        join(cache, entry, "chrome-linux", "chrome"),
+      );
     }
   }
-  throw new Error("Aucun Chromium Playwright trouvé dans ~/.cache/ms-playwright.");
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  throw new Error(
+    `Aucun Chromium Playwright exécutable trouvé (attendu : ${defaultExecutable}).`,
+  );
 }
 
 async function waitForText(page, text, timeout = 20_000) {
