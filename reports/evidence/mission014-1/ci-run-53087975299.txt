@@ -1,0 +1,27 @@
+Run GitHub Actions Mission 014.1 — preuve CI (job e2e et jobs principaux)
+================================================================================
+Run : 53087975299 | https://github.com/FrancKINANI/NYC-Urban-Mobility-Demand-Operational-Intelligence-Platform/actions/runs/53087975299
+Commit : ee34254bfd51448b9c7c38111e8604eaaeac3bed | événement : push
+Statut : completed | conclusion : success
+Dates : 2027-01-01T04:23:19Z -> 2027-01-01T04:25:08Z
+
+Jobs :
+  - Build Java jobs and PoCs : completed / success (2027-01-01T04:23:22Z -> 2027-01-01T04:23:46Z)
+      * Build analytics jobs : success
+      * Build WordCount PoC : success
+  - Frontend lint, tests and build : completed / success (2027-01-01T04:23:23Z -> 2027-01-01T04:23:47Z)
+      * Check frontend bundle budgets : success
+  - Repository checks : completed / success (2027-01-01T04:23:23Z -> 2027-01-01T04:23:58Z)
+      * Audit Python dependencies (pip-audit) : success
+      * Run Python unit tests : success
+      * Validate Docker Compose configuration : success
+  - Deterministic E2E and service integrations : completed / success (2027-01-01T04:23:38Z -> 2027-01-01T04:25:08Z)
+      * Run service integration tests on ephemeral databases : success
+      * Start API and frontend, run Playwright E2E : success
+
+Constats vérifiés :
+  - les 4 jobs (checks, frontend, java, e2e) sont verts ;
+  - job e2e : MongoDB 8 / Redis 8 éphémères, fixture nyc_mobility_e2e_ci, 22 intégrations opt-in et E2E Playwright 30/30 ;
+  - cohérence Python, pip-audit (0 vulnérabilité), lint/tests/build frontend et budgets bundle 6/6, compilation Java jobs/PoC et validation Docker Compose dev/Lab B PASS ;
+  - le job e2e a d'abord échoué le 2027-01-01 sur le run 53072174642 (chemin Chromium Playwright 1.66), puis sur le run 53072433316 (404 favicon) ; correctifs poussés respectivement en be90d89 et ee34254 ;
+  - run 53087975299 (commit ee34254) : conclusion success ; R-001 passe CLOSED et T076 est cochée.

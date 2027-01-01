@@ -1,6 +1,6 @@
 # Rapport final — Mission 014.1 : clôture des réserves techniques
 
-**Date :** 2026-12-31 (addendum durcissement des images : 2027-01-01)  
+**Date :** 2026-12-31 (addendum durcissement des images et clôture CI : 2027-01-01)
 **Périmètre :** exécution des lots 1 à 8 de [`mission014-1-execution-plan.md`](mission014-1-execution-plan.md), puis durcissement OS/jars des images Hadoop dev et Lab B (addendum daté).  
 **Base de départ :** Mission 014 commitée (`0b340623`), Phase 0 Mission 014.1 commitée (`c8e739d`).  
 **Preuves :** `reports/evidence/mission014-1/` (JSON, captures PNG, sorties texte).  
@@ -10,7 +10,7 @@
 
 ## 1. Résumé exécutif et garde-fous respectés
 
-La Mission 014.1 clôt 21 des 36 réserves du registre (`CLOSED`), en accepte explicitement 9 et en diffère 6 avec condition de reprise ; aucune réserve ne disparaît (`docs/reviews/technical-debt-and-reservations-register.md`). Les lots exécutés couvrent : gouvernance documentaire, validation temporelle rolling-origin, fiabilité/restauration, benchmark concurrent, E2E déterministe + job CI, bundle/perf frontend, sécurité CI et reclassement du registre. Un addendum daté **2027-01-01** documente le durcissement OS/jars des images Hadoop dev et Lab B exécuté après les lots 1 à 8, qui reclasse **R-013 en `ACCEPTED`** (résiduels upstream documentés).
+La Mission 014.1 clôt 22 des 36 réserves du registre (`CLOSED`), en accepte explicitement 9 et en diffère 5 avec condition de reprise ; aucune réserve ne disparaît (`docs/reviews/technical-debt-and-reservations-register.md`). Les lots exécutés couvrent : gouvernance documentaire, validation temporelle rolling-origin, fiabilité/restauration, benchmark concurrent, E2E déterministe + job CI, bundle/perf frontend, sécurité CI et reclassement du registre. Un addendum daté **2027-01-01** documente le durcissement OS/jars des images Hadoop dev et Lab B exécuté après les lots 1 à 8, qui reclasse **R-013 en `ACCEPTED`** (résiduels upstream documentés). Un second addendum daté **2027-01-01** documente le run GitHub Actions **`53087975299` vert** (4 jobs dont `e2e` : 22 intégrations opt-in + E2E 30/30), la clôture de **R-001** et de **T076**.
 
 **Garde-fous respectés :**
 
@@ -19,12 +19,12 @@ La Mission 014.1 clôt 21 des 36 réserves du registre (`CLOSED`), en accepte ex
 - aucune opération destructive : `nyc_mobility` jamais modifiée (`dbHash` `648613804afda36048787bb7b92b247b` identique avant/après) ; bases éphémères `*_it_*`, `*_e2e_*`, `*_restore_test_*` uniquement, supprimées ; aucun conteneur partagé arrêté/redémarré ; Redis nettoyé par `SCAN`+`DEL` ciblé ;
 - hôte 4 vCPU, ~2,8 GiB disponibles : charge bornée, pas de démarrage Hadoop inutile ;
 - preuves Mission 014 intactes (`reports/evidence/mission014/` non modifié) ;
-- durcissement des images Hadoop (2027-01-01) sans suppression de volumes : images dev et Lab B reconstruites, Lab B recréé sans perte (identité NameNode et données HDFS conservées), aucun changement des résultats métier ; livrables commités et poussés sur `main` après validation, run GitHub Actions à observer (R-001).
+- durcissement des images Hadoop (2027-01-01) sans suppression de volumes : images dev et Lab B reconstruites, Lab B recréé sans perte (identité NameNode et données HDFS conservées), aucun changement des résultats métier ; livrables commités et poussés sur `main` après validation, run GitHub Actions `53087975299` vert le 2027-01-01 (R-001 `CLOSED`, T076 cochée).
 
 ## 2. Lot 1 — Gouvernance documentaire
 
 - Addenda **datés 2026-12-31** ajoutés à [`mission012-redis-cache-report.md`](mission012-redis-cache-report.md), [`mission013-dashboard-foundation-report.md`](mission013-dashboard-foundation-report.md) et [`mission014-forecasting-report.md`](mission014-forecasting-report.md), sans réécrire leurs résultats ni verdicts initiaux.
-- `specs/001-core-analytics/tasks.md` aligné sur les preuves réelles : T029, T035, T043, T081, T082, T083, T085, T086 cochées ; **T076, T080, T087 partielles assumées non cochées** ; T084/T088 partielles documentées (pas de support de soutenance dédié, cahier des charges PDF v1.9 daté Mission 014, diagrammes non régénérés pour 014.1).
+- `specs/001-core-analytics/tasks.md` aligné sur les preuves réelles : T029, T035, T043, T076, T081, T082, T083, T085, T086 cochées ; **T080, T087 partielles assumées non cochées** ; T084/T088 partielles documentées (pas de support de soutenance dédié, cahier des charges PDF v1.9 daté Mission 014, diagrammes non régénérés pour 014.1).
 - `docs/09-testing-and-validation-criteria.md` : compteurs (159 unitaires Python, 22 intégrations opt-in, 45 frontend, 37 JUnit, 5 HDFS opt-in) et table V-01..V-13 actualisée (V-07/V-09/V-10/V-11/V-12/V-13 avec limites tracées).
 - `docs/10-open-decisions-and-risks.md` : journal Mission 014.1, risques mis à jour (CI sécurité/intégration, prévisions faible volume), prochaines actions.
 - `docs/12-docker-environment.md` §3.6.1 : politique de sauvegarde/restauration (R-015/R-016), politique de tags/digests (R-014), services API/frontend hors Compose (R-036).
@@ -92,7 +92,7 @@ Exemples p50 @ concurrence 1 → 8 :
 - Résultat local : **30/30 PASS**, `reports/evidence/mission014-1/e2e-local/real-backend-verification.json`, 15 captures PNG, `console_errors=[]`, `page_errors=[]` (R-002, R-003, R-033).
 - Intégrations opt-in : **22/22 PASS** localement (12 MongoDB/API dont nouveau test d'isolation d'un autre `dataset_version`, 6 Redis réel, 4 forecast dont isolation de deux `model_version`).
 - CI (`.github/workflows/ci.yml`) : job `e2e` ajouté avec services `mongo:8`/`redis:8` éphémères, fixture `nyc_mobility_e2e_ci`, exécution des intégrations opt-in puis Playwright Chromium, upload des artefacts en échec ; YAML revalidé localement (`yaml` parse, jobs `checks`, `frontend`, `java`, `e2e`).
-- **Limite non contournée** : le commit/push n'étant effectué qu'au 2027-01-01, le job `e2e` n'a **pas encore été exécuté sur GitHub Actions**. R-002/R-003/R-033/R-010 `CLOSED` (preuves locales + config CI en place) ; **R-001 reste `DEFERRED`** jusqu'à observation d'un run GitHub vert (un échec E2E fera échouer le job ; artefacts en échec). T076 n'est pas déclarée terminée.
+- **Exécution CI et clôture** : après le push du 2027-01-01, le premier run a échoué sur `e2e` (Playwright 1.66 installe Chromium sous `chrome-linux64/` et non `chrome-linux/headless_shell`) ; correctif `be90d89`. Le second run a échoué sur `no-console-errors` (404 favicon) ; correctifs `ee34254` (`frontend/public/favicon.svg`, lien dans `index.html`, URLs d'erreurs console dans le rapport). Le run **`53087975299`** sur `main` (commit `ee34254`) est **`success`** : 4 jobs verts, job `e2e` avec 22 intégrations opt-in et E2E 30/30 ; preuve `reports/evidence/mission014-1/ci-run-53087975299.txt`. R-002/R-003/R-033/R-010/R-001 sont `CLOSED` et T076 est cochée.
 
 ## 7. Lot 6 — Bundle et performance frontend (R-004, R-005)
 
@@ -151,18 +151,18 @@ Validations relancées après l'ensemble des modifications (2026-12-31 ; preuves
 - `git diff --check` OK ; `check_readme_links.py` OK ; YAML CI revalidé ;
 - intégrité : MongoDB `nyc_mobility` `dbHash` `648613804afda36048787bb7b92b247b` inchangé, comptages inchangés (265 zones, 1 run, 6 288 forecast, 1 430 167 demand/performance, 4 349 888 od), Redis local sans clé résiduelle, bases éphémères supprimées, ports 8000/5173/18080/15173 libres, services partagés intacts.
 
-**Échecs/ignorés assumés** : 27 tests opt-in ignorés par défaut (22 intégrations + 5 HDFS non relancés) ; job CI `e2e` non encore exécuté sur GitHub (commit/push effectué le 2027-01-01, run à observer) ; restauration de volumes HDFS non testée ; tests de contrat C et orchestration absents ; revue visuelle des diagrammes non réalisée ; avertissement `StarletteDeprecationWarning` conservé avec plan.
+**Échecs/ignorés assumés** : 27 tests opt-in ignorés par défaut (22 intégrations + 5 HDFS non relancés) ; restauration de volumes HDFS non testée ; tests de contrat C et orchestration absents ; revue visuelle des diagrammes non réalisée ; avertissement `StarletteDeprecationWarning` conservé avec plan.
 
 ## 10. Limites restantes et verdict
 
-**Réserves restantes (15 sur 36) :**
+**Réserves restantes (14 sur 36) :**
 
-- `DEFERRED` (6) : R-001 (observer un run GitHub Actions vert du job `e2e`), R-012 (tests HDFS hors CI standard, Lab B requis), R-027 (override systemd, décision humaine), R-029 (revue visuelle Archify), R-031 (tests contrat C / orchestration faux YARN/WebHDFS), R-036 (compose de démonstration API/frontend).
+- `DEFERRED` (5) : R-012 (tests HDFS hors CI standard, Lab B requis), R-027 (override systemd, décision humaine), R-029 (revue visuelle Archify), R-031 (tests contrat C / orchestration faux YARN/WebHDFS), R-036 (compose de démonstration API/frontend).
 - `ACCEPTED` (9) : R-009 (métriques en mémoire), R-013 (résiduels upstream des images Hadoop durcies, loopback uniquement, condition avant exposition publique/Kiri), R-014 (digests non épinglés, politique locale), R-024 (rétrospectif 2025 uniquement), R-025 (médiane `null` D-07), R-026 (hôte unique, pas de HA), R-028 (pas d'auth, loopback D-15), R-032 (avertissement Starlette avec plan de migration), R-035 (Redis volatile sans persistance).
 
-**Limites techniques documentées** : paramètres du modèle figés (`seasonal_blend_v1`), profil seul meilleur sur avril/septembre et zones faible volume, 6 fenêtres rolling-origin perdues contre la baseline B, biais +0,868 sur cellules observées à 1 pickup, aucune cellule source à 0 pickup mais 36,33 % de cellules cibles non observées ; OD 31 jours coûteux sans cache (~330 ms `count_documents`, 1 243 ms p50 no_cache @8) ; `count_documents` incompressible avec le contrat actuel ; restauration HDFS non testée ; CI GitHub de la Mission 014.1 à observer après push ; images Hadoop durcies mais non exemptes de vulnérabilités upstream (R-013 `ACCEPTED`) ; hôte 4 vCPU / ~2,8 GiB (mesures non extrapolables).
+**Limites techniques documentées** : paramètres du modèle figés (`seasonal_blend_v1`), profil seul meilleur sur avril/septembre et zones faible volume, 6 fenêtres rolling-origin perdues contre la baseline B, biais +0,868 sur cellules observées à 1 pickup, aucune cellule source à 0 pickup mais 36,33 % de cellules cibles non observées ; OD 31 jours coûteux sans cache (~330 ms `count_documents`, 1 243 ms p50 no_cache @8) ; `count_documents` incompressible avec le contrat actuel ; restauration HDFS non testée ; images Hadoop durcies mais non exemptes de vulnérabilités upstream (R-013 `ACCEPTED`) ; hôte 4 vCPU / ~2,8 GiB (mesures non extrapolables).
 
-**Verdict : GO WITH RESERVATIONS.** Tous les lots du plan ont été exécutés avec preuves reproductibles, les garde-fous ont été respectés, 21 réserves sont closes et les 15 restantes sont explicitement statuées avec justification, impact et condition de reprise ; le durcissement des images Hadoop (addendum 2027-01-01) réduit fortement la surface OS/jars et documente les résiduels upstream acceptés en loopback. Le verdict n'est pas `GO` en raison de l'absence d'observation d'un run CI GitHub (job `e2e` inclus) et de réserves différées/acceptées documentées (HDFS hors CI, résiduels upstream de l'image Hadoop durcie, orchestration/contrat C, restauration HDFS). Il n'est pas `NO-GO` car aucune régression n'est détectée et chaque réserve restante possède une condition de reprise vérifiable.
+**Verdict : GO WITH RESERVATIONS.** Tous les lots du plan ont été exécutés avec preuves reproductibles, les garde-fous ont été respectés, 22 réserves sont closes et les 14 restantes sont explicitement statuées avec justification, impact et condition de reprise ; le durcissement des images Hadoop (addendum 2027-01-01) réduit fortement la surface OS/jars et documente les résiduels upstream acceptés en loopback, et le run CI GitHub `53087975299` est vert (job `e2e` inclus, R-001 `CLOSED`, T076 cochée). Le verdict n'est pas `GO` en raison des réserves différées/acceptées documentées (HDFS hors CI, résiduels upstream de l'image Hadoop durcie, orchestration/contrat C, restauration HDFS). Il n'est pas `NO-GO` car aucune régression n'est détectée et chaque réserve restante possède une condition de reprise vérifiable.
 
 ## Addendum — Durcissement des images Hadoop et incident ABI (2027-01-01)
 
@@ -187,4 +187,14 @@ Validations relancées après l'ensemble des modifications (2026-12-31 ; preuves
 - smoke dev : `hadoop version` 3.5.0 ; `Snappy.compress` aller-retour OK (`snappy=1.1.10`) ; lecture Parquet SNAPPY **5 lignes** (`parquet_snappy_rows=5 snappy=1.1.10.9`) ; jars `commons-configuration2-2.15.1`, `commons-io-2.22.0`, `commons-lang3-3.20.0`, `commons-text-1.15.0` et `snappy-java-1.1.10.9` présents dans `common/lib`, `hdfs/lib` et le WAR YARN ;
 - tests : **37 tests JUnit PASS** (35 `jobs/analytics-mapreduce` + 2 `poc/wordcount`, 0 échec) ; **5 tests d'intégration HDFS opt-in PASS** (`tests/integration/test_hdfs_lab_integration.py`) ; MongoDB `nyc_mobility` et Redis intacts (`healthy`), aucun volume supprimé.
 
-**Registre** : R-013 reclassée `ACCEPTED` (résiduels upstream, condition de reprise avant exposition publique/Kiri) ; compteurs finaux **21 CLOSED / 9 ACCEPTED / 6 DEFERRED / 0 OPEN**. Verdict inchangé : **GO WITH RESERVATIONS** (R-001 en attente d'observation du run GitHub après push).
+**Registre** : R-013 reclassée `ACCEPTED` (résiduels upstream, condition de reprise avant exposition publique/Kiri) ; compteurs finaux après clôture CI **22 CLOSED / 9 ACCEPTED / 5 DEFERRED / 0 OPEN**. Verdict inchangé : **GO WITH RESERVATIONS** (run GitHub `53087975299` vert, R-001 `CLOSED`, T076 cochée).
+
+## Addendum — Clôture CI, R-001 et T076 (2027-01-01)
+
+**Run final** : GitHub Actions **`53087975299`** (`push` sur `main`, commit `ee34254bfd51448b9c7c38111e8604eaaeac3bed`, `completed/success`, 4 jobs verts) : `Repository checks` (`pip-audit`, 159 tests Python, liens README, Compose), `Frontend lint, tests and build` (45 tests, budgets bundle 6/6), `Build Java jobs and PoCs` (37 JUnit), `Deterministic E2E and service integrations` (MongoDB 8/Redis 8 éphémères, 22 intégrations opt-in, E2E Playwright 30/30). Preuve : `reports/evidence/mission014-1/ci-run-53087975299.txt`.
+
+**Échecs corrigés avant le run vert** :
+- run `53072174642` (commit `68dba6b`) : job `e2e` en échec car Playwright 1.66 installe Chrome sous `chromium-1260/chrome-linux64/chrome` et `chrome-headless-shell-linux64/` alors que `verify-real-backend.mjs` cherchait `chrome-linux/headless_shell` ; correctif `be90d89` (utilisation de `chromium.executablePath()` et recherche des deux layouts) ;
+- run `53072433316` (commit `be90d89`) : 29/30 contrôles E2E passaient, seul `no-console-errors` échouait sur un 404 de favicon ; correctif `ee34254` (`frontend/public/favicon.svg` + `<link rel="icon">`, ajout de l'URL des erreurs console dans le rapport).
+
+**Conséquence registre** : R-001 passe `CLOSED`, T076 est cochée dans `specs/001-core-analytics/tasks.md` (T080 reste non cochée car les tests de contrat C complets restent différés R-031) ; compteurs finaux **22 CLOSED / 9 ACCEPTED / 5 DEFERRED / 0 OPEN**.

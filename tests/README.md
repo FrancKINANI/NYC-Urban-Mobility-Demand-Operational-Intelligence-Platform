@@ -141,7 +141,7 @@ Dernier résultat observé : **6 passed**. Benchmark réel associé : `scripts/b
 - Job `frontend` : `npm ci`, `npm run lint`, `npm test` (**45 passed**), `npm run build`, **`node scripts/analyze-bundle.mjs`** (6/6 budgets PASS attendus).
 - Job `java` : cycle Maven `verify` des trois modules Java (**37 tests JUnit Java**).
 - Job `e2e` (ajouté Mission 014.1) : services `mongo:8`/`redis:8` éphémères, fixture déterministe `nyc_mobility_e2e_ci`, **22 intégrations opt-in** (MongoDB/API, Redis réel, forecast), build frontend, **E2E Playwright 30 contrôles**, upload des artefacts en cas d'échec.
-- **Limites CI** : les 5 tests HDFS restent opt-in hors CI (R-012) ; Trivy n'est pas exécuté en CI standard (stratégie documentée `docs/12` §3.6.1) ; **aucun run GitHub Actions n'a encore été observé pour la Mission 014.1** (commit/push effectué le 2027-01-01) — le job `e2e` et le nouvel audit doivent être observés sur ce run (R-001 `DEFERRED`). Dernier run CI connu (Mission 013) : run `52961861352`, `success`, commit `ad6eae5`.
+- **Limites CI** : les 5 tests HDFS restent opt-in hors CI (R-012) ; Trivy n'est pas exécuté en CI standard (stratégie documentée `docs/12` §3.6.1) ; run GitHub Actions `53087975299` **`success`** sur `main` au commit `ee34254` (2027-01-01) : jobs `checks` (dont `pip-audit`), `frontend` (budgets bundle), `java` et `e2e` (22 intégrations opt-in + E2E 30/30) verts ; R-001 `CLOSED`, T076 cochée.
 
 ## 6. Structure cible
 
