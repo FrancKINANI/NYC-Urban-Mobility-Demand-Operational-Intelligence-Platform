@@ -54,7 +54,7 @@ Les profilages ont été réalisés hors pipeline (DuckDB local). Depuis la Miss
 
 ## Mission 014.1 — Clôture des réserves techniques (2026-12-31 ; durcissement images et clôture CI 2027-01-01)
 
-- Rapport final : `docs/reviews/mission014-1-final-report.md` (10 sections, verdict **GO WITH RESERVATIONS**) ; registre final : `docs/reviews/technical-debt-and-reservations-register.md` (22 CLOSED, 9 ACCEPTED, 5 DEFERRED, 0 OPEN) ; run CI GitHub Actions `53087975299` vert (R-001 `CLOSED`, T076 cochée).
+- Rapport final : `docs/reviews/mission014-1-final-report.md` (10 sections, verdict **GO WITH RESERVATIONS**) ; registre à la clôture 014.1 : 22 CLOSED, 9 ACCEPTED, 5 DEFERRED, 0 OPEN (après Mission 014.2 : 20 CLOSED, 10 ACCEPTED, 5 DEFERRED, 2 OPEN) ; run CI GitHub Actions `53087975299` vert (R-001 `CLOSED`, T076 cochée).
 - Preuves `reports/evidence/mission014-1/` :
   - `forecast-rolling-origin.json` — 32 origines (2025-02-05 → 2025-12-12), paramètres figés `seasonal_blend_v1`, masque commun n=97 252, blend MAE/RMSE 8,121385/18,544398 vs A 13,413493/34,398429, B 9,799223/22,749146, profil 8,481681/19,595501 ; segments mois/type de jour/période/palier de volume ; diagnostics faible volume (aucune cellule source à 0, 36,33 % de cibles non observées, biais +0,868 sur cellules à 1 pickup) ; `leakage_checks.all_passed=true`.
   - `reliability-scenarios.json` — 6 scénarios PASS : Redis indisponible/retour, MongoDB 503 `MONGODB_UNAVAILABLE`, cache corrompu/TTL 2 s/isolation `model_version`, sauvegarde `mongodump` 125,9 Mo (23,8 s) et restauration 133,1 s dans `nyc_mobility_restore_test_*` (comptages/`dbHash`/index identiques, source intacte, temporaires supprimés).
@@ -65,6 +65,13 @@ Les profilages ont été réalisés hors pipeline (DuckDB local). Depuis la Miss
   - `security-pip-audit.txt` — `pip-audit 2.10.1`, « No known vulnerabilities found », `EXIT=0`.
   - `ci-run-53087975299.txt` — preuve du run GitHub Actions vert du 2027-01-01 (commit `ee34254`) : 4 jobs `success`, job `e2e` avec 22 intégrations opt-in et E2E Playwright 30/30 ; correctifs `be90d89` et `ee34254` ; R-001 `CLOSED`, T076 cochée.
   - `security-trivy-hardening.txt` (+ `security-trivy-dev-final.json`, `security-trivy-lab-final.json`) — durcissement OS/jars des images Hadoop dev/Lab B : `apt-get -y upgrade`, 63 jars remplacés depuis Maven Central avec SHA-256 vérifié, WAR YARN reconstruit, composants optionnels retirés ; scans Trivy 0.77.0 avant/après : OS 13 HIGH / 1 036 MEDIUM / 78 LOW → 0 HIGH / 145 MEDIUM / 15 LOW (0 fix disponible), jars 12 CRITICAL / 211 HIGH / 179 MEDIUM / 6 LOW → 0 CRITICAL / 8 HIGH / 9 MEDIUM / 0 LOW, Python 9 findings → 0 ; résiduels upstream documentés (R-013 `ACCEPTED`) ; smoke Snappy/Parquet et non-régression Lab B.
+
+## Mission 014.2 — Réconciliation des preuves (2027-01-01)
+
+- Rapport final : `docs/reviews/mission014-2-final-report.md` (11 sections, verdict **GO WITH RESERVATIONS**) ; rapports de lots : `mission014-2-r015-reconciliation.md`, `mission014-2-r021-reconciliation.md`, `mission014-2-r022-reconciliation.md`, `mission014-2-documentation-reconciliation.md`.
+- Preuves `reports/evidence/mission014-2/december-reproduction.json` — reproduction exacte du split TEST décembre (lecture seule, `scripts/reproduce_forecast_december.py`, paramètres figés `seasonal_blend_v1`, 744 h, masque commun n=97 160) : `reproduction_check.all_metrics_match_original=true` ; blend MAE/RMSE 12,498587/30,286072 vs naïve t-24 12,185056/30,173132, B 14,649928/36,540783 ; Mean Error blend −1,578208 vs naïve −0,035179 ; segments par heure, type de jour, niveau de demande, palier de zone et 236 zones ; rolling-origin décembre couvre 2 jours seulement (3 et 13 décembre) ; réexécution du script identique hors horodatage.
+- Réconciliation R-015 : R-015a MongoDB `CLOSED` (preuves `mission014-1/reliability-scenarios.json`), R-015b HDFS `OPEN` (restauration non démontrée, aucune opération de volume ni démarrage Lab B).
+- Registre consolidé : `docs/reviews/technical-debt-and-reservations-register.md` — 37 réserves courantes : 20 CLOSED, 10 ACCEPTED, 5 DEFERRED, 2 OPEN (R-015b, R-021).
 
 ## Correctif runtime (2026-12-30)
 
