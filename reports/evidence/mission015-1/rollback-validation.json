@@ -1,0 +1,342 @@
+{
+  "active_database": "nyc_mobility",
+  "active_dbhash_after": "e8cd30f8d90b3206d1d9990d259ba1da",
+  "active_dbhash_before": "e8cd30f8d90b3206d1d9990d259ba1da",
+  "all_passed": true,
+  "backup_count": 6288,
+  "backup_digest": "cb3b98ddc61f8662265534173da0aa58a70e8feda6318c2eceadf35704fdd904",
+  "backup_path": "/home/julius/backups/nyc-mobility-mission015-1/pre_v2_forecast_hourly_zone.jsonl",
+  "candidate_path": "/home/julius/backups/nyc-mobility-mission015-1/v2-candidate-documents.jsonl",
+  "captured_at": "2027-01-02T04:16:56Z",
+  "checks": {
+    "active_database_untouched": true,
+    "api_default_v1_after_rollback": true,
+    "api_default_v2_before_rollback": true,
+    "rollback_restores_v1_exact": true,
+    "setup_v1_only_exact": true,
+    "v2_deployed_isolated": true
+  },
+  "cleanup": {
+    "isolated_database_dropped": true,
+    "isolated_redis_prefix_cleanup": {
+      "dry_run": false,
+      "matched": 0,
+      "pattern": "nyc-mob-it-rollback-b45bf525:*",
+      "remaining": 0
+    }
+  },
+  "environment": "base MongoDB éphémère isolée + préfixe Redis isolé",
+  "isolated_db": "nyc_mobility_it_rollback_2726670c53",
+  "isolated_redis_prefix": "nyc-mob-it-rollback-b45bf525",
+  "manifest_type": "forecast_rollback_validation",
+  "note": "Le rollback est validé de bout en bout sur une base isolée et un préfixe Redis isolé ; il n'a pas été exécuté sur la base active nyc_mobility, laquelle reste saine avec V1 + V2 publiées.",
+  "rollback_tested_on_active_data": false,
+  "steps": {
+    "after_rollback": {
+      "api_default_model_version": "seasonal_blend_v1",
+      "api_explicit_v1_status": 200,
+      "api_explicit_v2_code": "FORECAST_NOT_FOUND",
+      "api_explicit_v2_status": 404,
+      "redis_invalidation_after": {
+        "deleted_keys": [],
+        "dry_run": false,
+        "matched": 1,
+        "operation": "SCAN + DEL ciblé (aucun FLUSHDB/FLUSHALL)",
+        "pattern": "nyc-mob-it-rollback-b45bf525:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:*",
+        "remaining": 0,
+        "scanned": 1
+      },
+      "redis_keys": [
+        "nyc-mob-it-rollback-b45bf525:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161"
+      ]
+    },
+    "before_rollback": {
+      "api_default_model_version": "seasonal_blend_v2",
+      "api_explicit_v1_status": 200,
+      "redis_keys": [
+        "nyc-mob-it-rollback-b45bf525:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161",
+        "nyc-mob-it-rollback-b45bf525:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161"
+      ]
+    },
+    "deployment_v2": {
+      "activation_status": "ACTIVATED",
+      "staging_status": "STAGED",
+      "state": {
+        "collection": "forecast_hourly_zone",
+        "count": 12576,
+        "count_by_model_version": {
+          "seasonal_blend_v1": 6288,
+          "seasonal_blend_v2": 6288
+        },
+        "digest": "bc11d43ee211ab478a4c7eef7896c8109f415b1d8613bd15f4c02e01e34b8ac2",
+        "indexes": {
+          "_id_": {
+            "key": [
+              [
+                "_id",
+                1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_latest_model": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "run_id",
+                1
+              ],
+              [
+                "forecast_timestamp",
+                -1
+              ],
+              [
+                "model_version",
+                -1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_query_by_run_target": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "run_id",
+                1
+              ],
+              [
+                "model_version",
+                1
+              ],
+              [
+                "target_hour",
+                1
+              ],
+              [
+                "pickup_location_id",
+                1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_unique_logical_key": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "model_version",
+                1
+              ],
+              [
+                "pickup_location_id",
+                1
+              ],
+              [
+                "target_hour",
+                1
+              ]
+            ],
+            "unique": true
+          }
+        }
+      }
+    },
+    "rollback": {
+      "atomic_operation": "renameCollection dropTarget=true",
+      "redis_invalidation_before": {
+        "deleted_keys": [],
+        "dry_run": false,
+        "matched": 2,
+        "operation": "SCAN + DEL ciblé (aucun FLUSHDB/FLUSHALL)",
+        "pattern": "nyc-mob-it-rollback-b45bf525:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:*",
+        "remaining": 0,
+        "scanned": 2
+      },
+      "rollback_status": "ROLLED_BACK",
+      "state_after": {
+        "collection": "forecast_hourly_zone",
+        "count": 6288,
+        "count_by_model_version": {
+          "seasonal_blend_v1": 6288
+        },
+        "digest": "cb3b98ddc61f8662265534173da0aa58a70e8feda6318c2eceadf35704fdd904",
+        "indexes": {
+          "_id_": {
+            "key": [
+              [
+                "_id",
+                1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_latest_model": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "run_id",
+                1
+              ],
+              [
+                "forecast_timestamp",
+                -1
+              ],
+              [
+                "model_version",
+                -1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_query_by_run_target": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "run_id",
+                1
+              ],
+              [
+                "model_version",
+                1
+              ],
+              [
+                "target_hour",
+                1
+              ],
+              [
+                "pickup_location_id",
+                1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_unique_logical_key": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "model_version",
+                1
+              ],
+              [
+                "pickup_location_id",
+                1
+              ],
+              [
+                "target_hour",
+                1
+              ]
+            ],
+            "unique": true
+          }
+        }
+      }
+    },
+    "setup": {
+      "backup_digest": "cb3b98ddc61f8662265534173da0aa58a70e8feda6318c2eceadf35704fdd904",
+      "isolated_db": "nyc_mobility_it_rollback_2726670c53",
+      "state": {
+        "collection": "forecast_hourly_zone",
+        "count": 6288,
+        "count_by_model_version": {
+          "seasonal_blend_v1": 6288
+        },
+        "digest": "cb3b98ddc61f8662265534173da0aa58a70e8feda6318c2eceadf35704fdd904",
+        "indexes": {
+          "_id_": {
+            "key": [
+              [
+                "_id",
+                1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_latest_model": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "run_id",
+                1
+              ],
+              [
+                "forecast_timestamp",
+                -1
+              ],
+              [
+                "model_version",
+                -1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_query_by_run_target": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "run_id",
+                1
+              ],
+              [
+                "model_version",
+                1
+              ],
+              [
+                "target_hour",
+                1
+              ],
+              [
+                "pickup_location_id",
+                1
+              ]
+            ],
+            "unique": false
+          },
+          "forecast_unique_logical_key": {
+            "key": [
+              [
+                "dataset_version",
+                1
+              ],
+              [
+                "model_version",
+                1
+              ],
+              [
+                "pickup_location_id",
+                1
+              ],
+              [
+                "target_hour",
+                1
+              ]
+            ],
+            "unique": true
+          }
+        }
+      }
+    }
+  }
+}

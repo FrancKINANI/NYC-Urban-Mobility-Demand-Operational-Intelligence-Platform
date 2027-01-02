@@ -1,0 +1,3 @@
+'/home/julius/backups/nyc-mobility-mission015/lab_namenode_STAMP=20270101T234831Z.tgz': OK
+'/home/julius/backups/nyc-mobility-mission015/lab_worker1_datanode_STAMP=20270101T234831Z.tgz': OK
+'/home/julius/backups/nyc-mobility-mission015/lab_worker2_datanode_STAMP=20270101T234831Z.tgz': OK

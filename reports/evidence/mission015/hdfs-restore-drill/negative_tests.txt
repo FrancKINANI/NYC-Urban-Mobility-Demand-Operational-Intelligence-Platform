@@ -1,0 +1,18 @@
+--- incomplete_namenode.tgz verify ---
+ERREUR: archive NameNode incomplète: current/VERSION absent
+rc=1
+--- notarchive.tgz verify ---
+ERREUR: archive gzip corrompue ou tronquée: /tmp/opencode/mission015-neg.pog6Ad/notarchive.tgz
+rc=1
+--- cible non autorisée forbidden_target ---
+OK archive name_node valide: /home/julius/backups/nyc-mobility-mission015/lab_namenode_STAMP=20270101T234831Z.tgz (64329 octets, 20 entrées)
+ERREUR: volume cible refusé (préfixe mission015_restore_ ou restore_test_ requis): forbidden_target
+rc=1
+--- cible existante mission015_restore_guard_test ---
+OK archive name_node valide: /home/julius/backups/nyc-mobility-mission015/lab_namenode_STAMP=20270101T234831Z.tgz (64329 octets, 20 entrées)
+ERREUR: volume cible déjà existant, refus d'écrasement: mission015_restore_guard_test
+rc=1
+--- archive incomplète vers cible autorisée (aucun volume ne doit rester) ---
+ERREUR: archive NameNode incomplète: current/VERSION absent
+rc=1
+--- volumes mission015 restants hors drill (doit être vide) ---

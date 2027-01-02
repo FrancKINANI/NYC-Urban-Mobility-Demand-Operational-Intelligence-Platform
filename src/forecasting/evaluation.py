@@ -26,6 +26,14 @@ HORIZON_HOURS = 24
 MODEL_VERSION = "seasonal_blend_v1"
 MODEL_TYPE = "seasonal_profile_blend"
 MODEL_TYPE_LABEL = "profil saisonnier hiérarchique zone×heure×jour + lag hebdomadaire (t-168 h)"
+# Mission 015 : modèle retenu après validation indépendante (R-021).
+MODEL_VERSION_V2 = "seasonal_blend_v2"
+MODEL_TYPE_V2 = "seasonal_two_lag_blend"
+MODEL_TYPE_LABEL_V2 = (
+    "profil saisonnier hiérarchique + lags t-24 h et t-168 h à poids fixes "
+    "(0,6 / 0,1 / 0,3), repli pondéré si un lag est absent"
+)
+DEFAULT_MODEL_VERSION = MODEL_VERSION_V2
 LOW_VOLUME_PICKUPS_THRESHOLD = 1000.0
 
 
@@ -374,6 +382,99 @@ def predict_candidate(
     )
     prediction = np.clip(blend, 0.0, None)
     return CandidatePrediction(profile=profile, lag_weekly=lag_weekly, prediction=prediction)
+
+
+@dataclass(frozen=True)
+class TwoLagBlendParams:
+    """Poids fixes du blend `seasonal_blend_v2` (figés avant l'évaluation finale)."""
+
+    profile_weight: float = 0.6
+    lag24_weight: float = 0.1
+    lag168_weight: float = 0.3
+    alpha_zone_hour: float = 1.0
+    alpha_zone_hour_dow: float = 1.0
+
+    def __post_init__(self) -> None:
+        weights = (self.profile_weight, self.lag24_weight, self.lag168_weight)
+        if any(weight < 0.0 for weight in weights):
+            raise ValueError("les poids du blend v2 doivent être positifs ou nuls")
+        if abs(sum(weights) - 1.0) > 1e-9:
+            raise ValueError("les poids du blend v2 doivent sommer à 1")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "profile_weight": self.profile_weight,
+            "lag24_weight": self.lag24_weight,
+            "lag168_weight": self.lag168_weight,
+            "alpha_zone_hour": self.alpha_zone_hour,
+            "alpha_zone_hour_dow": self.alpha_zone_hour_dow,
+            "fallback_policy": "renormalisation sur composantes disponibles, sinon profil",
+        }
+
+
+@dataclass(frozen=True)
+class TwoLagPrediction:
+    profile: np.ndarray
+    lag24: np.ndarray
+    lag168: np.ndarray
+    prediction: np.ndarray
+
+
+def predict_seasonal_blend_v2(
+    model: FittedForecastModel,
+    hours: list[datetime],
+    values: np.ndarray,
+    target_indices: np.ndarray,
+    lag24_source: np.ndarray,
+    lag168_source: np.ndarray,
+    params: TwoLagBlendParams = TwoLagBlendParams(),
+) -> TwoLagPrediction:
+    """Blend profil + lags t-24 h et t-168 h, sans fuite et sans zéro implicite.
+
+    Si un lag est absent (`NaN` ou source hors grille), les poids sont
+    renormalisés sur les composantes finies disponibles ; si aucun lag n'est
+    disponible, la prédiction retombe sur le profil. Une valeur absente n'est
+    jamais remplacée par zéro.
+    """
+    target_indices = np.asarray(target_indices, dtype=np.int32)
+    profile = np.empty((len(model.zones), len(target_indices)), dtype=np.float64)
+    for column, index in enumerate(target_indices):
+        hour = hours[int(index)]
+        profile[:, column] = model.profile[:, hour.hour, hour.weekday()]
+    lag24 = lagged_values(values, lag24_source)[:, target_indices]
+    lag168 = lagged_values(values, lag168_source)[:, target_indices]
+    available = np.stack(
+        [
+            np.ones_like(profile, dtype=bool),
+            np.isfinite(lag24),
+            np.isfinite(lag168),
+        ]
+    )
+    values_stack = np.stack(
+        [
+            profile,
+            np.where(np.isfinite(lag24), lag24, 0.0),
+            np.where(np.isfinite(lag168), lag168, 0.0),
+        ]
+    )
+    weight_vector = np.array(
+        [params.profile_weight, params.lag24_weight, params.lag168_weight],
+        dtype=np.float64,
+    ).reshape(3, 1, 1)
+    effective = np.where(available, weight_vector, 0.0)
+    weight_sum = effective.sum(axis=0)
+    fallback = weight_sum <= 0.0
+    if np.any(fallback):
+        effective[0, fallback] = 1.0
+        weight_sum = np.where(fallback, 1.0, weight_sum)
+    blended = (effective * values_stack).sum(axis=0) / weight_sum
+    prediction = np.clip(blended, 0.0, None)
+    return TwoLagPrediction(
+        profile=profile,
+        lag24=lag24,
+        lag168=lag168,
+        prediction=prediction,
+    )
 
 
 def select_hyperparameters(

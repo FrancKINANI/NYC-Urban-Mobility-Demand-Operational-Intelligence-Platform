@@ -1,0 +1,14 @@
+{
+  "captured_at": "2027-01-02T04:12:30Z",
+  "dataset_version": "yellow_2025_v001",
+  "deleted_keys": [],
+  "dry_run": false,
+  "endpoint": "forecast",
+  "matched": 0,
+  "operation": "SCAN + DEL ciblé (aucun FLUSHDB/FLUSHALL)",
+  "pattern": "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:*",
+  "redis_url": "redis://127.0.0.1:6379/0",
+  "remaining": 0,
+  "run_id": "run_20261229T1842Z_m009_c",
+  "scanned": 0
+}

@@ -1,0 +1,3427 @@
+{
+  "active_run": {
+    "code_version": "git:e6671305b06b9bae74b05e81589763fbf271583b",
+    "completed_at": "2026-12-29T19:21:08.467248+00:00",
+    "config_hash": "22c95be3ababa7bc8cc9699ece1851d3c071e90f37c2c02ff4c4ae42ad7fd90e",
+    "dataset_version": "yellow_2025_v001",
+    "flagged_rows": 13710295,
+    "input_files": 12,
+    "notes": "Publication validée (comptages vérifiés par collection et par version) ; upserts idempotents sur _id logique.",
+    "raw_rows": 48722602,
+    "rejected_rows": 2449,
+    "run_id": "run_20261229T1842Z_m009_c",
+    "stage_metrics": {
+      "analytics": {
+        "independent_sample_seconds": 7.96,
+        "jobs": {
+          "job_a": {
+            "observed_resources": {
+              "host_mem_available_min_bytes": 5534285824,
+              "host_mem_available_min_gib": 5.154,
+              "note": "échantillonnage docker stats et /proc/meminfo toutes les 5 s pendant le job ; les pics sont des observations ponctuelles, pas des maxima garantis",
+              "peak_by_container": {
+                "nyc-mobility-lab-master": {
+                  "max_cpu_percent": 106.22,
+                  "peak_mem_mib": 927.3
+                },
+                "nyc-mobility-lab-worker1": {
+                  "max_cpu_percent": 104.83,
+                  "peak_mem_mib": 1402.88
+                },
+                "nyc-mobility-lab-worker2": {
+                  "max_cpu_percent": 104.68,
+                  "peak_mem_mib": 1652.74
+                }
+              },
+              "sample_interval_seconds": 5.0,
+              "samples": [
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 99.77,
+                      "mem_mib": 789.8,
+                      "mem_usage_raw": "789.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.41,
+                      "mem_mib": 528.5,
+                      "mem_usage_raw": "528.5MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 0.4,
+                      "mem_mib": 540.6,
+                      "mem_usage_raw": "540.6MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 9.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 102.74,
+                      "mem_mib": 811.2,
+                      "mem_usage_raw": "811.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.35,
+                      "mem_mib": 528.3,
+                      "mem_usage_raw": "528.3MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 0.43,
+                      "mem_mib": 540.9,
+                      "mem_usage_raw": "540.9MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 16.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 99.59,
+                      "mem_mib": 918.7,
+                      "mem_usage_raw": "918.7MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.36,
+                      "mem_mib": 528.3,
+                      "mem_usage_raw": "528.3MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 104.2,
+                      "mem_mib": 642.8,
+                      "mem_usage_raw": "642.8MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 23.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 9.15,
+                      "mem_mib": 812.2,
+                      "mem_usage_raw": "812.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.47,
+                      "mem_mib": 528.3,
+                      "mem_usage_raw": "528.3MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.08,
+                      "mem_mib": 716.9,
+                      "mem_usage_raw": "716.9MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 30.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 99.71,
+                      "mem_mib": 880.0,
+                      "mem_usage_raw": "880MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.39,
+                      "mem_mib": 528.3,
+                      "mem_usage_raw": "528.3MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 101.4,
+                      "mem_mib": 802.8,
+                      "mem_usage_raw": "802.8MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 37.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 14.51,
+                      "mem_mib": 817.3,
+                      "mem_usage_raw": "817.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.72,
+                      "mem_mib": 535.0,
+                      "mem_usage_raw": "535MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 98.91,
+                      "mem_mib": 913.4,
+                      "mem_usage_raw": "913.4MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 43.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 51.03,
+                      "mem_mib": 821.2,
+                      "mem_usage_raw": "821.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 98.46,
+                      "mem_mib": 687.7,
+                      "mem_usage_raw": "687.7MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.98,
+                      "mem_mib": 1017.0,
+                      "mem_usage_raw": "1017MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 51.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 9.34,
+                      "mem_mib": 823.7,
+                      "mem_usage_raw": "823.7MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.8,
+                      "mem_mib": 755.1,
+                      "mem_usage_raw": "755.1MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.42,
+                      "mem_mib": 1099.78,
+                      "mem_usage_raw": "1.074GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 58.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 100.78,
+                      "mem_mib": 890.3,
+                      "mem_usage_raw": "890.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.75,
+                      "mem_mib": 823.3,
+                      "mem_usage_raw": "823.3MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.89,
+                      "mem_mib": 1313.79,
+                      "mem_usage_raw": "1.283GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 65.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 90.72,
+                      "mem_mib": 828.3,
+                      "mem_usage_raw": "828.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.25,
+                      "mem_mib": 1065.98,
+                      "mem_usage_raw": "1.041GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.45,
+                      "mem_mib": 1513.47,
+                      "mem_usage_raw": "1.478GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 72.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 6.94,
+                      "mem_mib": 824.2,
+                      "mem_usage_raw": "824.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.32,
+                      "mem_mib": 1261.57,
+                      "mem_usage_raw": "1.232GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.9,
+                      "mem_mib": 1588.22,
+                      "mem_usage_raw": "1.551GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 79.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 6.43,
+                      "mem_mib": 824.6,
+                      "mem_usage_raw": "824.6MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.2,
+                      "mem_mib": 1354.75,
+                      "mem_usage_raw": "1.323GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.83,
+                      "mem_mib": 1624.06,
+                      "mem_usage_raw": "1.586GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 86.6
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.27,
+                      "mem_mib": 824.9,
+                      "mem_usage_raw": "824.9MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.53,
+                      "mem_mib": 1342.46,
+                      "mem_usage_raw": "1.311GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 95.83,
+                      "mem_mib": 1636.35,
+                      "mem_usage_raw": "1.598GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 93.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.12,
+                      "mem_mib": 825.7,
+                      "mem_usage_raw": "825.7MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.54,
+                      "mem_mib": 1337.34,
+                      "mem_usage_raw": "1.306GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.85,
+                      "mem_mib": 1639.42,
+                      "mem_usage_raw": "1.601GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 100.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.12,
+                      "mem_mib": 825.8,
+                      "mem_usage_raw": "825.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.91,
+                      "mem_mib": 1342.46,
+                      "mem_usage_raw": "1.311GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.83,
+                      "mem_mib": 1643.52,
+                      "mem_usage_raw": "1.605GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 108.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.54,
+                      "mem_mib": 825.5,
+                      "mem_usage_raw": "825.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.32,
+                      "mem_mib": 1349.63,
+                      "mem_usage_raw": "1.318GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 101.61,
+                      "mem_mib": 1641.47,
+                      "mem_usage_raw": "1.603GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 115.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.74,
+                      "mem_mib": 825.5,
+                      "mem_usage_raw": "825.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.22,
+                      "mem_mib": 1345.54,
+                      "mem_usage_raw": "1.314GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 98.73,
+                      "mem_mib": 1646.59,
+                      "mem_usage_raw": "1.608GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 122.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 5.37,
+                      "mem_mib": 826.2,
+                      "mem_usage_raw": "826.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.26,
+                      "mem_mib": 1372.16,
+                      "mem_usage_raw": "1.34GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.76,
+                      "mem_mib": 1652.74,
+                      "mem_usage_raw": "1.614GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 129.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.29,
+                      "mem_mib": 826.1,
+                      "mem_usage_raw": "826.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 93.73,
+                      "mem_mib": 1373.18,
+                      "mem_usage_raw": "1.341GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 96.14,
+                      "mem_mib": 1651.71,
+                      "mem_usage_raw": "1.613GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 137.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 20.02,
+                      "mem_mib": 826.5,
+                      "mem_usage_raw": "826.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 91.83,
+                      "mem_mib": 1382.4,
+                      "mem_usage_raw": "1.35GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 91.65,
+                      "mem_mib": 1643.52,
+                      "mem_usage_raw": "1.605GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 144.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.54,
+                      "mem_mib": 826.4,
+                      "mem_usage_raw": "826.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 102.02,
+                      "mem_mib": 1376.26,
+                      "mem_usage_raw": "1.344GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.18,
+                      "mem_mib": 1643.52,
+                      "mem_usage_raw": "1.605GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 151.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 27.41,
+                      "mem_mib": 827.7,
+                      "mem_usage_raw": "827.7MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 95.42,
+                      "mem_mib": 964.6,
+                      "mem_usage_raw": "964.6MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.21,
+                      "mem_mib": 1296.38,
+                      "mem_usage_raw": "1.266GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 159.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 13.73,
+                      "mem_mib": 827.4,
+                      "mem_usage_raw": "827.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.0,
+                      "mem_mib": 729.9,
+                      "mem_usage_raw": "729.9MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.08,
+                      "mem_mib": 972.9,
+                      "mem_usage_raw": "972.9MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 166.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 5.28,
+                      "mem_mib": 827.8,
+                      "mem_usage_raw": "827.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.2,
+                      "mem_mib": 806.3,
+                      "mem_usage_raw": "806.3MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.76,
+                      "mem_mib": 1053.7,
+                      "mem_usage_raw": "1.029GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 173.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 5.64,
+                      "mem_mib": 828.5,
+                      "mem_usage_raw": "828.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.83,
+                      "mem_mib": 934.3,
+                      "mem_usage_raw": "934.3MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.01,
+                      "mem_mib": 1273.86,
+                      "mem_usage_raw": "1.244GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 180.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 100.89,
+                      "mem_mib": 927.3,
+                      "mem_usage_raw": "927.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.76,
+                      "mem_mib": 1205.25,
+                      "mem_usage_raw": "1.177GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 96.69,
+                      "mem_mib": 1376.26,
+                      "mem_usage_raw": "1.344GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 187.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.42,
+                      "mem_mib": 829.0,
+                      "mem_usage_raw": "829MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.37,
+                      "mem_mib": 1304.58,
+                      "mem_usage_raw": "1.274GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.71,
+                      "mem_mib": 1418.24,
+                      "mem_usage_raw": "1.385GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 194.6
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.71,
+                      "mem_mib": 829.1,
+                      "mem_usage_raw": "829.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.92,
+                      "mem_mib": 1328.13,
+                      "mem_usage_raw": "1.297GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.48,
+                      "mem_mib": 1421.31,
+                      "mem_usage_raw": "1.388GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 201.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.87,
+                      "mem_mib": 829.5,
+                      "mem_usage_raw": "829.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.53,
+                      "mem_mib": 1314.82,
+                      "mem_usage_raw": "1.284GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 104.68,
+                      "mem_mib": 1422.34,
+                      "mem_usage_raw": "1.389GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 208.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 15.17,
+                      "mem_mib": 829.4,
+                      "mem_usage_raw": "829.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.18,
+                      "mem_mib": 1324.03,
+                      "mem_usage_raw": "1.293GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 102.39,
+                      "mem_mib": 1421.31,
+                      "mem_usage_raw": "1.388GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 215.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.66,
+                      "mem_mib": 829.1,
+                      "mem_usage_raw": "829.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.15,
+                      "mem_mib": 1339.39,
+                      "mem_usage_raw": "1.308GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.94,
+                      "mem_mib": 1115.14,
+                      "mem_usage_raw": "1.089GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 222.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.59,
+                      "mem_mib": 830.0,
+                      "mem_usage_raw": "830MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.85,
+                      "mem_mib": 1339.39,
+                      "mem_usage_raw": "1.308GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.23,
+                      "mem_mib": 1286.14,
+                      "mem_usage_raw": "1.256GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 230.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 6.46,
+                      "mem_mib": 830.2,
+                      "mem_usage_raw": "830.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.02,
+                      "mem_mib": 1342.46,
+                      "mem_usage_raw": "1.311GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 98.05,
+                      "mem_mib": 1404.93,
+                      "mem_usage_raw": "1.372GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 237.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.08,
+                      "mem_mib": 830.0,
+                      "mem_usage_raw": "830MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.87,
+                      "mem_mib": 1341.44,
+                      "mem_usage_raw": "1.31GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.94,
+                      "mem_mib": 1423.36,
+                      "mem_usage_raw": "1.39GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 244.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.18,
+                      "mem_mib": 830.8,
+                      "mem_usage_raw": "830.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.2,
+                      "mem_mib": 1335.3,
+                      "mem_usage_raw": "1.304GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 102.27,
+                      "mem_mib": 1423.36,
+                      "mem_usage_raw": "1.39GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 251.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.5,
+                      "mem_mib": 830.8,
+                      "mem_usage_raw": "830.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.15,
+                      "mem_mib": 679.8,
+                      "mem_usage_raw": "679.8MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.09,
+                      "mem_mib": 1442.82,
+                      "mem_usage_raw": "1.409GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 258.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 6.35,
+                      "mem_mib": 831.3,
+                      "mem_usage_raw": "831.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.39,
+                      "mem_mib": 777.0,
+                      "mem_usage_raw": "777MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.59,
+                      "mem_mib": 1127.42,
+                      "mem_usage_raw": "1.101GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 265.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.04,
+                      "mem_mib": 830.9,
+                      "mem_usage_raw": "830.9MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.04,
+                      "mem_mib": 854.1,
+                      "mem_usage_raw": "854.1MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.38,
+                      "mem_mib": 1173.5,
+                      "mem_usage_raw": "1.146GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 272.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.48,
+                      "mem_mib": 831.3,
+                      "mem_usage_raw": "831.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.86,
+                      "mem_mib": 1168.38,
+                      "mem_usage_raw": "1.141GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 2.21,
+                      "mem_mib": 1245.18,
+                      "mem_usage_raw": "1.216GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 279.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 99.94,
+                      "mem_mib": 924.3,
+                      "mem_usage_raw": "924.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.56,
+                      "mem_mib": 1334.27,
+                      "mem_usage_raw": "1.303GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 7.03,
+                      "mem_mib": 1242.11,
+                      "mem_usage_raw": "1.213GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 286.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.49,
+                      "mem_mib": 830.6,
+                      "mem_usage_raw": "830.6MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.81,
+                      "mem_mib": 1374.21,
+                      "mem_usage_raw": "1.342GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 6.0,
+                      "mem_mib": 1242.11,
+                      "mem_usage_raw": "1.213GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 293.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 8.23,
+                      "mem_mib": 831.2,
+                      "mem_usage_raw": "831.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.56,
+                      "mem_mib": 1398.78,
+                      "mem_usage_raw": "1.366GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 3.21,
+                      "mem_mib": 1242.11,
+                      "mem_usage_raw": "1.213GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 300.6
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 13.65,
+                      "mem_mib": 831.3,
+                      "mem_usage_raw": "831.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.57,
+                      "mem_mib": 1397.76,
+                      "mem_usage_raw": "1.365GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.52,
+                      "mem_mib": 1242.11,
+                      "mem_usage_raw": "1.213GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 307.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.92,
+                      "mem_mib": 831.6,
+                      "mem_usage_raw": "831.6MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 98.99,
+                      "mem_mib": 1399.81,
+                      "mem_usage_raw": "1.367GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.31,
+                      "mem_mib": 1242.11,
+                      "mem_usage_raw": "1.213GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 314.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.15,
+                      "mem_mib": 831.0,
+                      "mem_usage_raw": "831MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.32,
+                      "mem_mib": 1398.78,
+                      "mem_usage_raw": "1.366GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 5.84,
+                      "mem_mib": 1243.14,
+                      "mem_usage_raw": "1.214GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 321.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 13.04,
+                      "mem_mib": 831.6,
+                      "mem_usage_raw": "831.6MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.39,
+                      "mem_mib": 1402.88,
+                      "mem_usage_raw": "1.37GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.42,
+                      "mem_mib": 1243.14,
+                      "mem_usage_raw": "1.214GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 328.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.17,
+                      "mem_mib": 831.8,
+                      "mem_usage_raw": "831.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.21,
+                      "mem_mib": 1398.78,
+                      "mem_usage_raw": "1.366GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.46,
+                      "mem_mib": 1242.11,
+                      "mem_usage_raw": "1.213GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 335.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.68,
+                      "mem_mib": 831.4,
+                      "mem_usage_raw": "831.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.57,
+                      "mem_mib": 752.8,
+                      "mem_usage_raw": "752.8MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 5.36,
+                      "mem_mib": 1250.3,
+                      "mem_usage_raw": "1.221GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 342.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.79,
+                      "mem_mib": 831.8,
+                      "mem_usage_raw": "831.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 104.83,
+                      "mem_mib": 843.5,
+                      "mem_usage_raw": "843.5MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 2.22,
+                      "mem_mib": 1250.3,
+                      "mem_usage_raw": "1.221GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 350.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 9.09,
+                      "mem_mib": 831.4,
+                      "mem_usage_raw": "831.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.43,
+                      "mem_mib": 980.2,
+                      "mem_usage_raw": "980.2MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.58,
+                      "mem_mib": 1250.3,
+                      "mem_usage_raw": "1.221GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 357.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.59,
+                      "mem_mib": 831.8,
+                      "mem_usage_raw": "831.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 104.36,
+                      "mem_mib": 1248.26,
+                      "mem_usage_raw": "1.219GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.54,
+                      "mem_mib": 1250.3,
+                      "mem_usage_raw": "1.221GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 364.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.09,
+                      "mem_mib": 832.4,
+                      "mem_usage_raw": "832.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.7,
+                      "mem_mib": 1363.97,
+                      "mem_usage_raw": "1.332GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 2.02,
+                      "mem_mib": 1250.3,
+                      "mem_usage_raw": "1.221GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 371.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.31,
+                      "mem_mib": 832.4,
+                      "mem_usage_raw": "832.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.37,
+                      "mem_mib": 1383.42,
+                      "mem_usage_raw": "1.351GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 9.92,
+                      "mem_mib": 1250.3,
+                      "mem_usage_raw": "1.221GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 378.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.04,
+                      "mem_mib": 832.0,
+                      "mem_usage_raw": "832MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.63,
+                      "mem_mib": 1383.42,
+                      "mem_usage_raw": "1.351GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 2.89,
+                      "mem_mib": 1250.3,
+                      "mem_usage_raw": "1.221GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 385.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.16,
+                      "mem_mib": 832.0,
+                      "mem_usage_raw": "832MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.39,
+                      "mem_mib": 1388.54,
+                      "mem_usage_raw": "1.356GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 2.26,
+                      "mem_mib": 1250.3,
+                      "mem_usage_raw": "1.221GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 392.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 17.25,
+                      "mem_mib": 832.3,
+                      "mem_usage_raw": "832.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.73,
+                      "mem_mib": 1388.54,
+                      "mem_usage_raw": "1.356GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.57,
+                      "mem_mib": 1251.33,
+                      "mem_usage_raw": "1.222GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 399.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.23,
+                      "mem_mib": 832.1,
+                      "mem_usage_raw": "832.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 102.8,
+                      "mem_mib": 1389.57,
+                      "mem_usage_raw": "1.357GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.85,
+                      "mem_mib": 1252.35,
+                      "mem_usage_raw": "1.223GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 406.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.02,
+                      "mem_mib": 832.0,
+                      "mem_usage_raw": "832MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.07,
+                      "mem_mib": 1383.42,
+                      "mem_usage_raw": "1.351GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 1.86,
+                      "mem_mib": 1253.38,
+                      "mem_usage_raw": "1.224GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 413.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 104.56,
+                      "mem_mib": 906.3,
+                      "mem_usage_raw": "906.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.79,
+                      "mem_mib": 595.0,
+                      "mem_usage_raw": "595MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 101.15,
+                      "mem_mib": 1288.19,
+                      "mem_usage_raw": "1.258GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 420.6
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.3,
+                      "mem_mib": 832.4,
+                      "mem_usage_raw": "832.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 2.47,
+                      "mem_mib": 596.9,
+                      "mem_usage_raw": "596.9MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 101.4,
+                      "mem_mib": 1342.46,
+                      "mem_usage_raw": "1.311GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 427.6
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.6,
+                      "mem_mib": 832.5,
+                      "mem_usage_raw": "832.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 2.72,
+                      "mem_mib": 597.6,
+                      "mem_usage_raw": "597.6MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.96,
+                      "mem_mib": 1345.54,
+                      "mem_usage_raw": "1.314GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 434.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.7,
+                      "mem_mib": 832.0,
+                      "mem_usage_raw": "832MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 7.79,
+                      "mem_mib": 597.6,
+                      "mem_usage_raw": "597.6MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.21,
+                      "mem_mib": 1376.26,
+                      "mem_usage_raw": "1.344GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 441.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.5,
+                      "mem_mib": 832.0,
+                      "mem_usage_raw": "832MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 6.93,
+                      "mem_mib": 597.8,
+                      "mem_usage_raw": "597.8MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.14,
+                      "mem_mib": 1397.76,
+                      "mem_usage_raw": "1.365GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 448.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.78,
+                      "mem_mib": 832.8,
+                      "mem_usage_raw": "832.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 8.68,
+                      "mem_mib": 598.0,
+                      "mem_usage_raw": "598MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.94,
+                      "mem_mib": 1378.3,
+                      "mem_usage_raw": "1.346GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 455.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.19,
+                      "mem_mib": 832.1,
+                      "mem_usage_raw": "832.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 21.05,
+                      "mem_mib": 610.1,
+                      "mem_usage_raw": "610.1MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.37,
+                      "mem_mib": 1380.35,
+                      "mem_usage_raw": "1.348GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 462.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 13.87,
+                      "mem_mib": 832.4,
+                      "mem_usage_raw": "832.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 6.06,
+                      "mem_mib": 598.8,
+                      "mem_usage_raw": "598.8MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.21,
+                      "mem_mib": 1382.4,
+                      "mem_usage_raw": "1.35GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 470.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.58,
+                      "mem_mib": 832.1,
+                      "mem_usage_raw": "832.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 8.28,
+                      "mem_mib": 599.2,
+                      "mem_usage_raw": "599.2MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 101.68,
+                      "mem_mib": 1383.42,
+                      "mem_usage_raw": "1.351GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 477.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.43,
+                      "mem_mib": 832.4,
+                      "mem_usage_raw": "832.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 23.95,
+                      "mem_mib": 599.6,
+                      "mem_usage_raw": "599.6MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.12,
+                      "mem_mib": 1383.42,
+                      "mem_usage_raw": "1.351GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 484.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 106.22,
+                      "mem_mib": 902.0,
+                      "mem_usage_raw": "902MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 7.9,
+                      "mem_mib": 599.0,
+                      "mem_usage_raw": "599MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.01,
+                      "mem_mib": 1383.42,
+                      "mem_usage_raw": "1.351GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 491.2
+                }
+              ],
+              "samples_count": 69
+            },
+            "tasks_summary": null,
+            "wall_seconds": 496.02,
+            "yarn_app": {
+              "allocatedMB": 256,
+              "allocatedVCores": 1,
+              "amContainerLogs": "http://worker2:8042/node/containerlogs/container_1798566101940_0001_01_000001/ubuntu",
+              "amHostHttpAddress": "worker2:8042",
+              "amNodeLabelExpression": "",
+              "amRPCAddress": "worker2:42307",
+              "applicationTags": "",
+              "applicationType": "MAPREDUCE",
+              "clusterId": 1798566101940,
+              "clusterUsagePercentage": 12.5,
+              "diagnostics": "",
+              "elapsedTime": 479696,
+              "finalStatus": "SUCCEEDED",
+              "finishedTime": 1798570044926,
+              "id": "application_1798566101940_0001",
+              "launchTime": 1798569568454,
+              "logAggregationStatus": "DISABLED",
+              "masterNodeId": "worker2:37301",
+              "memorySeconds": 757946,
+              "name": "nyc-mobility-job-a-demand-performance",
+              "numAMContainerPreempted": 0,
+              "numNonAMContainerPreempted": 0,
+              "preemptedMemorySeconds": 0,
+              "preemptedResourceMB": 0,
+              "preemptedResourceVCores": 0,
+              "preemptedVcoreSeconds": 0,
+              "priority": 0,
+              "progress": 100.0,
+              "queue": "root.default",
+              "queueUsagePercentage": 12.5,
+              "reservedMB": 0,
+              "reservedVCores": 0,
+              "resourceInfo": {
+                "resourceUsagesByPartition": [
+                  {
+                    "amLimit": {
+                      "memory": 0,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 0
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "vCores": 0
+                    },
+                    "amUsed": {
+                      "memory": 256,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 256
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "vCores": 1
+                    },
+                    "partitionName": "",
+                    "pending": {
+                      "memory": 0,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 0
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "vCores": 0
+                    },
+                    "reserved": {
+                      "memory": 0,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 0
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "vCores": 0
+                    },
+                    "used": {
+                      "memory": 256,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 256
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "vCores": 1
+                    },
+                    "userAmLimit": {
+                      "memory": 0,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 0
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "vCores": 0
+                    }
+                  }
+                ]
+              },
+              "resourceSecondsMap": {
+                "entry": [
+                  {
+                    "key": "memory-mb",
+                    "value": 757946
+                  },
+                  {
+                    "key": "vcores",
+                    "value": 2126
+                  }
+                ]
+              },
+              "runningContainers": 1,
+              "startedTime": 1798569565230,
+              "state": "FINISHED",
+              "timeouts": {
+                "timeout": [
+                  {
+                    "expiryTime": "UNLIMITED",
+                    "remainingTimeInSeconds": -1,
+                    "type": "LIFETIME"
+                  }
+                ]
+              },
+              "trackingUI": "History",
+              "trackingUrl": "http://master:8088/proxy/application_1798566101940_0001/",
+              "unmanagedApplication": false,
+              "user": "ubuntu",
+              "vcoreSeconds": 2126
+            }
+          },
+          "job_b": {
+            "observed_resources": {
+              "host_mem_available_min_bytes": 5820612608,
+              "host_mem_available_min_gib": 5.421,
+              "note": "échantillonnage docker stats et /proc/meminfo toutes les 5 s pendant le job ; les pics sont des observations ponctuelles, pas des maxima garantis",
+              "peak_by_container": {
+                "nyc-mobility-lab-master": {
+                  "max_cpu_percent": 104.65,
+                  "peak_mem_mib": 947.0
+                },
+                "nyc-mobility-lab-worker1": {
+                  "max_cpu_percent": 104.17,
+                  "peak_mem_mib": 1421.31
+                },
+                "nyc-mobility-lab-worker2": {
+                  "max_cpu_percent": 105.35,
+                  "peak_mem_mib": 1709.06
+                }
+              },
+              "sample_interval_seconds": 5.0,
+              "samples": [
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 100.65,
+                      "mem_mib": 804.8,
+                      "mem_usage_raw": "804.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.48,
+                      "mem_mib": 599.9,
+                      "mem_usage_raw": "599.9MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 0.55,
+                      "mem_mib": 611.7,
+                      "mem_usage_raw": "611.7MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 9.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 100.64,
+                      "mem_mib": 873.8,
+                      "mem_usage_raw": "873.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.66,
+                      "mem_mib": 599.5,
+                      "mem_usage_raw": "599.5MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 9.42,
+                      "mem_mib": 612.1,
+                      "mem_usage_raw": "612.1MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 16.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 54.66,
+                      "mem_mib": 830.6,
+                      "mem_usage_raw": "830.6MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.33,
+                      "mem_mib": 599.7,
+                      "mem_usage_raw": "599.7MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 97.82,
+                      "mem_mib": 673.7,
+                      "mem_usage_raw": "673.7MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 23.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.2,
+                      "mem_mib": 818.9,
+                      "mem_usage_raw": "818.9MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.44,
+                      "mem_mib": 599.7,
+                      "mem_usage_raw": "599.7MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.31,
+                      "mem_mib": 785.5,
+                      "mem_usage_raw": "785.5MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 30.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.07,
+                      "mem_mib": 818.7,
+                      "mem_usage_raw": "818.7MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 5.47,
+                      "mem_mib": 603.4,
+                      "mem_usage_raw": "603.4MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.98,
+                      "mem_mib": 842.0,
+                      "mem_usage_raw": "842MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 37.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 97.33,
+                      "mem_mib": 947.0,
+                      "mem_usage_raw": "947MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.37,
+                      "mem_mib": 721.6,
+                      "mem_usage_raw": "721.6MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.86,
+                      "mem_mib": 1020.0,
+                      "mem_usage_raw": "1020MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 44.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 7.9,
+                      "mem_mib": 819.4,
+                      "mem_usage_raw": "819.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.32,
+                      "mem_mib": 801.2,
+                      "mem_usage_raw": "801.2MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.18,
+                      "mem_mib": 1069.06,
+                      "mem_usage_raw": "1.044GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 51.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.88,
+                      "mem_mib": 819.9,
+                      "mem_usage_raw": "819.9MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.1,
+                      "mem_mib": 846.7,
+                      "mem_usage_raw": "846.7MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.19,
+                      "mem_mib": 1138.69,
+                      "mem_usage_raw": "1.112GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 58.6
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 6.48,
+                      "mem_mib": 819.4,
+                      "mem_usage_raw": "819.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 103.21,
+                      "mem_mib": 1117.18,
+                      "mem_usage_raw": "1.091GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.99,
+                      "mem_mib": 1437.7,
+                      "mem_usage_raw": "1.404GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 65.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.59,
+                      "mem_mib": 819.5,
+                      "mem_usage_raw": "819.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.68,
+                      "mem_mib": 1331.2,
+                      "mem_usage_raw": "1.3GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 101.65,
+                      "mem_mib": 1592.32,
+                      "mem_usage_raw": "1.555GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 72.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.74,
+                      "mem_mib": 819.8,
+                      "mem_usage_raw": "819.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.28,
+                      "mem_mib": 1362.94,
+                      "mem_usage_raw": "1.331GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.08,
+                      "mem_mib": 1654.78,
+                      "mem_usage_raw": "1.616GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 79.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.31,
+                      "mem_mib": 820.1,
+                      "mem_usage_raw": "820.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.0,
+                      "mem_mib": 1368.06,
+                      "mem_usage_raw": "1.336GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.69,
+                      "mem_mib": 1696.77,
+                      "mem_usage_raw": "1.657GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 86.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.04,
+                      "mem_mib": 820.4,
+                      "mem_usage_raw": "820.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.59,
+                      "mem_mib": 1356.8,
+                      "mem_usage_raw": "1.325GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.84,
+                      "mem_mib": 1699.84,
+                      "mem_usage_raw": "1.66GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 94.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.95,
+                      "mem_mib": 820.4,
+                      "mem_usage_raw": "820.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 104.17,
+                      "mem_mib": 1358.85,
+                      "mem_usage_raw": "1.327GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 102.34,
+                      "mem_mib": 1709.06,
+                      "mem_usage_raw": "1.669GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 101.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 13.21,
+                      "mem_mib": 820.1,
+                      "mem_usage_raw": "820.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.74,
+                      "mem_mib": 1354.75,
+                      "mem_usage_raw": "1.323GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.62,
+                      "mem_mib": 1641.47,
+                      "mem_usage_raw": "1.603GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 108.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.72,
+                      "mem_mib": 820.6,
+                      "mem_usage_raw": "820.6MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.4,
+                      "mem_mib": 1352.7,
+                      "mem_usage_raw": "1.321GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.79,
+                      "mem_mib": 1636.35,
+                      "mem_usage_raw": "1.598GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 115.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.2,
+                      "mem_mib": 820.4,
+                      "mem_usage_raw": "820.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.14,
+                      "mem_mib": 1351.68,
+                      "mem_usage_raw": "1.32GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.85,
+                      "mem_mib": 1636.35,
+                      "mem_usage_raw": "1.598GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 122.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.04,
+                      "mem_mib": 820.7,
+                      "mem_usage_raw": "820.7MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.59,
+                      "mem_mib": 1360.9,
+                      "mem_usage_raw": "1.329GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.9,
+                      "mem_mib": 1636.35,
+                      "mem_usage_raw": "1.598GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 129.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.53,
+                      "mem_mib": 821.2,
+                      "mem_usage_raw": "821.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.46,
+                      "mem_mib": 1074.18,
+                      "mem_usage_raw": "1.049GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.72,
+                      "mem_mib": 1654.78,
+                      "mem_usage_raw": "1.616GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 136.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.25,
+                      "mem_mib": 821.2,
+                      "mem_usage_raw": "821.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.53,
+                      "mem_mib": 772.1,
+                      "mem_usage_raw": "772.1MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.93,
+                      "mem_mib": 1341.44,
+                      "mem_usage_raw": "1.31GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 143.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 104.65,
+                      "mem_mib": 897.4,
+                      "mem_usage_raw": "897.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.44,
+                      "mem_mib": 957.7,
+                      "mem_usage_raw": "957.7MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.9,
+                      "mem_mib": 1092.61,
+                      "mem_usage_raw": "1.067GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 150.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 8.45,
+                      "mem_mib": 821.4,
+                      "mem_usage_raw": "821.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.99,
+                      "mem_mib": 1081.34,
+                      "mem_usage_raw": "1.056GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.32,
+                      "mem_mib": 1156.1,
+                      "mem_usage_raw": "1.129GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 157.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.95,
+                      "mem_mib": 821.8,
+                      "mem_usage_raw": "821.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.25,
+                      "mem_mib": 1267.71,
+                      "mem_usage_raw": "1.238GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.81,
+                      "mem_mib": 1335.3,
+                      "mem_usage_raw": "1.304GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 164.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.14,
+                      "mem_mib": 822.2,
+                      "mem_usage_raw": "822.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.57,
+                      "mem_mib": 1341.44,
+                      "mem_usage_raw": "1.31GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.69,
+                      "mem_mib": 1448.96,
+                      "mem_usage_raw": "1.415GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 171.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.94,
+                      "mem_mib": 822.3,
+                      "mem_usage_raw": "822.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 103.64,
+                      "mem_mib": 1386.5,
+                      "mem_usage_raw": "1.354GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 95.98,
+                      "mem_mib": 1448.96,
+                      "mem_usage_raw": "1.415GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 179.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.08,
+                      "mem_mib": 822.9,
+                      "mem_usage_raw": "822.9MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.15,
+                      "mem_mib": 1383.42,
+                      "mem_usage_raw": "1.351GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 98.21,
+                      "mem_mib": 1452.03,
+                      "mem_usage_raw": "1.418GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 186.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.1,
+                      "mem_mib": 822.5,
+                      "mem_usage_raw": "822.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.79,
+                      "mem_mib": 1388.54,
+                      "mem_usage_raw": "1.356GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 101.47,
+                      "mem_mib": 1454.08,
+                      "mem_usage_raw": "1.42GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 193.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.62,
+                      "mem_mib": 822.8,
+                      "mem_usage_raw": "822.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.6,
+                      "mem_mib": 1416.19,
+                      "mem_usage_raw": "1.383GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.96,
+                      "mem_mib": 1169.41,
+                      "mem_usage_raw": "1.142GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 200.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.37,
+                      "mem_mib": 822.7,
+                      "mem_usage_raw": "822.7MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 100.07,
+                      "mem_mib": 1421.31,
+                      "mem_usage_raw": "1.388GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.04,
+                      "mem_mib": 1327.1,
+                      "mem_usage_raw": "1.296GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 207.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.48,
+                      "mem_mib": 823.3,
+                      "mem_usage_raw": "823.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.11,
+                      "mem_mib": 1421.31,
+                      "mem_usage_raw": "1.388GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 105.35,
+                      "mem_mib": 1455.1,
+                      "mem_usage_raw": "1.421GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 214.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 9.61,
+                      "mem_mib": 823.1,
+                      "mem_usage_raw": "823.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.6,
+                      "mem_mib": 1067.01,
+                      "mem_usage_raw": "1.042GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 96.27,
+                      "mem_mib": 1463.3,
+                      "mem_usage_raw": "1.429GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 221.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.08,
+                      "mem_mib": 823.6,
+                      "mem_usage_raw": "823.6MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.94,
+                      "mem_mib": 793.6,
+                      "mem_usage_raw": "793.6MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 92.06,
+                      "mem_mib": 1464.32,
+                      "mem_usage_raw": "1.43GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 228.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.49,
+                      "mem_mib": 823.7,
+                      "mem_usage_raw": "823.7MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.99,
+                      "mem_mib": 868.0,
+                      "mem_usage_raw": "868MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 33.23,
+                      "mem_mib": 1085.44,
+                      "mem_usage_raw": "1.06GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 235.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 7.58,
+                      "mem_mib": 824.2,
+                      "mem_usage_raw": "824.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 101.41,
+                      "mem_mib": 1047.55,
+                      "mem_usage_raw": "1.023GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.47,
+                      "mem_mib": 1201.15,
+                      "mem_usage_raw": "1.173GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 242.6
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.57,
+                      "mem_mib": 824.1,
+                      "mem_usage_raw": "824.1MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 98.91,
+                      "mem_mib": 1212.42,
+                      "mem_usage_raw": "1.184GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 103.82,
+                      "mem_mib": 1433.6,
+                      "mem_usage_raw": "1.4GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 249.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 4.27,
+                      "mem_mib": 824.0,
+                      "mem_usage_raw": "824MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 98.68,
+                      "mem_mib": 1204.22,
+                      "mem_usage_raw": "1.176GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.46,
+                      "mem_mib": 1467.39,
+                      "mem_usage_raw": "1.433GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 256.7
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.86,
+                      "mem_mib": 823.5,
+                      "mem_usage_raw": "823.5MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 96.31,
+                      "mem_mib": 1215.49,
+                      "mem_usage_raw": "1.187GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.74,
+                      "mem_mib": 1469.44,
+                      "mem_usage_raw": "1.435GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 263.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.95,
+                      "mem_mib": 823.8,
+                      "mem_usage_raw": "823.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 42.36,
+                      "mem_mib": 829.9,
+                      "mem_usage_raw": "829.9MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.04,
+                      "mem_mib": 1474.56,
+                      "mem_usage_raw": "1.44GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 270.8
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.43,
+                      "mem_mib": 823.8,
+                      "mem_usage_raw": "823.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.49,
+                      "mem_mib": 960.7,
+                      "mem_usage_raw": "960.7MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.33,
+                      "mem_mib": 1164.29,
+                      "mem_usage_raw": "1.137GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 277.9
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 9.35,
+                      "mem_mib": 827.8,
+                      "mem_usage_raw": "827.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.49,
+                      "mem_mib": 1174.53,
+                      "mem_usage_raw": "1.147GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.67,
+                      "mem_mib": 1342.46,
+                      "mem_usage_raw": "1.311GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 285.0
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.16,
+                      "mem_mib": 823.8,
+                      "mem_usage_raw": "823.8MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 96.99,
+                      "mem_mib": 1205.25,
+                      "mem_usage_raw": "1.177GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 101.45,
+                      "mem_mib": 1461.25,
+                      "mem_usage_raw": "1.427GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 292.1
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.78,
+                      "mem_mib": 824.4,
+                      "mem_usage_raw": "824.4MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 97.4,
+                      "mem_mib": 1208.32,
+                      "mem_usage_raw": "1.18GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 99.98,
+                      "mem_mib": 1478.66,
+                      "mem_usage_raw": "1.444GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 299.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.13,
+                      "mem_mib": 824.2,
+                      "mem_usage_raw": "824.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 102.42,
+                      "mem_mib": 1204.22,
+                      "mem_usage_raw": "1.176GiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 97.76,
+                      "mem_mib": 1477.63,
+                      "mem_usage_raw": "1.443GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 306.2
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.21,
+                      "mem_mib": 824.2,
+                      "mem_usage_raw": "824.2MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 99.39,
+                      "mem_mib": 835.9,
+                      "mem_usage_raw": "835.9MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 62.22,
+                      "mem_mib": 1098.75,
+                      "mem_usage_raw": "1.073GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 313.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.57,
+                      "mem_mib": 824.3,
+                      "mem_usage_raw": "824.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 97.28,
+                      "mem_mib": 923.2,
+                      "mem_usage_raw": "923.2MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 100.16,
+                      "mem_mib": 1192.96,
+                      "mem_usage_raw": "1.165GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 320.3
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 2.43,
+                      "mem_mib": 824.0,
+                      "mem_usage_raw": "824MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 97.97,
+                      "mem_mib": 926.5,
+                      "mem_usage_raw": "926.5MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 97.36,
+                      "mem_mib": 1191.94,
+                      "mem_usage_raw": "1.164GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 327.4
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 3.21,
+                      "mem_mib": 824.3,
+                      "mem_usage_raw": "824.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 97.88,
+                      "mem_mib": 927.6,
+                      "mem_usage_raw": "927.6MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 96.95,
+                      "mem_mib": 1191.94,
+                      "mem_usage_raw": "1.164GiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 334.5
+                },
+                {
+                  "containers": [
+                    {
+                      "container": "nyc-mobility-lab-master",
+                      "cpu_percent": 15.55,
+                      "mem_mib": 829.3,
+                      "mem_usage_raw": "829.3MiB / 1.5GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker1",
+                      "cpu_percent": 0.37,
+                      "mem_mib": 648.2,
+                      "mem_usage_raw": "648.2MiB / 2GiB"
+                    },
+                    {
+                      "container": "nyc-mobility-lab-worker2",
+                      "cpu_percent": 3.66,
+                      "mem_mib": 895.6,
+                      "mem_usage_raw": "895.6MiB / 2GiB"
+                    }
+                  ],
+                  "elapsed_seconds": 341.6
+                }
+              ],
+              "samples_count": 48
+            },
+            "tasks_summary": null,
+            "wall_seconds": 342.366,
+            "yarn_app": {
+              "allocatedMB": 256,
+              "allocatedVCores": 1,
+              "amContainerLogs": "http://worker2:8042/node/containerlogs/container_1798566101940_0002_01_000001/ubuntu",
+              "amHostHttpAddress": "worker2:8042",
+              "amNodeLabelExpression": "",
+              "amRPCAddress": "worker2:41097",
+              "applicationTags": "",
+              "applicationType": "MAPREDUCE",
+              "clusterId": 1798566101940,
+              "clusterUsagePercentage": 12.5,
+              "diagnostics": "",
+              "elapsedTime": 319288,
+              "finalStatus": "SUCCEEDED",
+              "finishedTime": 1798570386715,
+              "id": "application_1798566101940_0002",
+              "launchTime": 1798570067547,
+              "logAggregationStatus": "DISABLED",
+              "masterNodeId": "worker2:37301",
+              "memorySeconds": 519515,
+              "name": "nyc-mobility-job-b-od-flows",
+              "numAMContainerPreempted": 0,
+              "numNonAMContainerPreempted": 0,
+              "preemptedMemorySeconds": 0,
+              "preemptedResourceMB": 0,
+              "preemptedResourceVCores": 0,
+              "preemptedVcoreSeconds": 0,
+              "priority": 0,
+              "progress": 100.0,
+              "queue": "root.default",
+              "queueUsagePercentage": 12.5,
+              "reservedMB": 0,
+              "reservedVCores": 0,
+              "resourceInfo": {
+                "resourceUsagesByPartition": [
+                  {
+                    "amLimit": {
+                      "memory": 0,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 0
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "vCores": 0
+                    },
+                    "amUsed": {
+                      "memory": 256,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 256
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "vCores": 1
+                    },
+                    "partitionName": "",
+                    "pending": {
+                      "memory": 0,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 0
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "vCores": 0
+                    },
+                    "reserved": {
+                      "memory": 0,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 0
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "vCores": 0
+                    },
+                    "used": {
+                      "memory": 256,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 256
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "vCores": 1
+                    },
+                    "userAmLimit": {
+                      "memory": 0,
+                      "resourceInformations": {
+                        "resourceInformation": [
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "memory-mb",
+                            "resourceType": "COUNTABLE",
+                            "units": "Mi",
+                            "value": 0
+                          },
+                          {
+                            "maximumAllocation": 9223372036854775807,
+                            "minimumAllocation": 0,
+                            "name": "vcores",
+                            "resourceType": "COUNTABLE",
+                            "units": "",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "vCores": 0
+                    }
+                  }
+                ]
+              },
+              "resourceSecondsMap": {
+                "entry": [
+                  {
+                    "key": "memory-mb",
+                    "value": 519515
+                  },
+                  {
+                    "key": "vcores",
+                    "value": 1453
+                  }
+                ]
+              },
+              "runningContainers": 1,
+              "startedTime": 1798570067427,
+              "state": "FINISHED",
+              "timeouts": {
+                "timeout": [
+                  {
+                    "expiryTime": "UNLIMITED",
+                    "remainingTimeInSeconds": -1,
+                    "type": "LIFETIME"
+                  }
+                ]
+              },
+              "trackingUI": "History",
+              "trackingUrl": "http://master:8088/proxy/application_1798566101940_0002/",
+              "unmanagedApplication": false,
+              "user": "ubuntu",
+              "vcoreSeconds": 1453
+            }
+          }
+        },
+        "preflight_initial": {
+          "docker_stats": [
+            {
+              "container": "nyc-mobility-lab-master",
+              "cpu_percent": 1.93,
+              "mem_mib": 599.6,
+              "mem_usage_raw": "599.6MiB / 1.5GiB"
+            },
+            {
+              "container": "nyc-mobility-lab-worker1",
+              "cpu_percent": 0.44,
+              "mem_mib": 528.5,
+              "mem_usage_raw": "528.5MiB / 2GiB"
+            },
+            {
+              "container": "nyc-mobility-lab-worker2",
+              "cpu_percent": 0.51,
+              "mem_mib": 540.9,
+              "mem_usage_raw": "540.9MiB / 2GiB"
+            }
+          ],
+          "loadavg": [
+            2.39990234375,
+            3.95556640625,
+            4.8369140625
+          ],
+          "mem_available_bytes": 7724523520,
+          "mem_available_gib": 7.194,
+          "mem_free_bytes": 1079357440,
+          "mem_total_bytes": 16623280128,
+          "psi": {
+            "cpu": "some avg10=2.30 avg60=11.41 avg300=18.80 total=1862882908 | full avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+            "io": "some avg10=9.47 avg60=10.24 avg300=11.85 total=611827891 | full avg10=7.99 avg60=6.95 avg300=6.69 total=253049979",
+            "memory": "some avg10=0.00 avg60=0.00 avg300=0.05 total=3279036 | full avg10=0.00 avg60=0.00 avg300=0.03 total=2585951"
+          },
+          "reassessment": "MemAvailable ~7.1 GiB (BORDERLINE 6.5-7.5 GiB) apres preparation B reussie (RSS pic 247,6 MiB) ; jobs bornes AM 256 Mo + maps/reduces 384 Mo, marge estimee > 5 GiB ; PSI memoire courant 0.00 ; rien d'autre lance en parallele",
+          "swap_free_bytes": 16238469120,
+          "swap_total_bytes": 16623071232,
+          "thresholds_gib": {
+            "go": 7.5,
+            "no_go_below": 6.5
+          },
+          "timestamp": "2026-12-29T18:38:55.325336+00:00",
+          "verdict": "BORDERLINE_REASSESSMENT_REQUIRED"
+        },
+        "runner_wall_seconds": 1068.531,
+        "validation_seconds": 205.831
+      },
+      "jobs": {
+        "job_a": {
+          "application_id": "application_1798566101940_0001",
+          "wall_seconds": 496.02
+        },
+        "job_b": {
+          "application_id": "application_1798566101940_0002",
+          "wall_seconds": 342.366
+        }
+      },
+      "preparation": {
+        "duration_seconds": 813.067,
+        "peak_rss_mib": 247.61,
+        "run_id": "run_20261229T181713Z_m009_b"
+      },
+      "validation": {
+        "duration_seconds": 205.831,
+        "status": "SUCCEEDED"
+      }
+    },
+    "started_at": "2026-12-29T18:38:55.316485+00:00",
+    "status": "SUCCEEDED",
+    "valid_rows": 48720153
+  },
+  "captured_at": "2027-01-02T04:02:28Z",
+  "collection_counts": {
+    "demand_hourly_zone": 1430167,
+    "forecast_hourly_zone": 6288,
+    "od_flows": 4349888,
+    "performance_hourly_zone": 1430167,
+    "pipeline_runs": 1,
+    "zones": 265
+  },
+  "collections": [
+    "demand_hourly_zone",
+    "forecast_hourly_zone",
+    "od_flows",
+    "performance_hourly_zone",
+    "pipeline_runs",
+    "zones"
+  ],
+  "database": "nyc_mobility",
+  "dbHash": {
+    "capped": [],
+    "collections": {
+      "demand_hourly_zone": "3005950b56b6fddb6788c9e5be3fbc64",
+      "forecast_hourly_zone": "bdda316ea6f7f88dfdd963839b12a6d6",
+      "od_flows": "ecf654e901d7d32b65449e52fa47af2e",
+      "performance_hourly_zone": "9f850df7536a459cdcc2f0388df5549a",
+      "pipeline_runs": "5563c32b95d5bcea7bdfeae93638011d",
+      "zones": "342028f12bbf13b1889a3931219bda72"
+    },
+    "host": "fa8d1d42e2e2",
+    "md5": "648613804afda36048787bb7b92b247b",
+    "ok": 1.0,
+    "timeMillis": 24521,
+    "uuids": {
+      "demand_hourly_zone": "b'\\xa6\\xab\\xd2\\xb2a\\x1fB\\xe0\\xa4\\xcf\\x9d1\\x1a\\x8f\\x88$'",
+      "forecast_hourly_zone": "b'1\\x1d\\xb7\\xa21wI\\x81\\x90XE\\xec\\x95\\x82@\\x04'",
+      "od_flows": "b':\\xe0\\x9b\\xdfgdL\\x8a\\x90\\x13{\\xf3\\xa9\\xec\\xd0\\xa0'",
+      "performance_hourly_zone": "b'u9\\xcc\\x98\\rVCV\\xacd\\x00\\xf5\\xe6\\x1f;}'",
+      "pipeline_runs": "b'\\x85W\\x18}0\\x1bBo\\xaa^\\xaa\\x08\\xe2\\\\\\x16;'",
+      "zones": "b'J:L\\xc58\\x8f@\\xf6\\x85>\\xff g\\xb5\\xe4\\xb0'"
+    }
+  },
+  "forecast_hourly_zone": {
+    "canonical_sha256": "d78cbb31dc66d942fa0569702af51f031607ca9cc892341784048bbe49ed7765",
+    "count": 6288,
+    "count_by_model_version": {
+      "seasonal_blend_v1": 6288
+    },
+    "distinct_dataset_versions": [
+      "yellow_2025_v001"
+    ],
+    "distinct_forecast_origin": [
+      "2025-10-31T23:00:00"
+    ],
+    "distinct_run_ids": [
+      "run_20261229T1842Z_m009_c"
+    ],
+    "indexes": {
+      "_id_": {
+        "key": [
+          [
+            "_id",
+            1
+          ]
+        ],
+        "v": 2
+      },
+      "forecast_latest_model": {
+        "key": [
+          [
+            "dataset_version",
+            1
+          ],
+          [
+            "run_id",
+            1
+          ],
+          [
+            "forecast_timestamp",
+            -1
+          ],
+          [
+            "model_version",
+            -1
+          ]
+        ],
+        "v": 2
+      },
+      "forecast_query_by_run_target": {
+        "key": [
+          [
+            "dataset_version",
+            1
+          ],
+          [
+            "run_id",
+            1
+          ],
+          [
+            "model_version",
+            1
+          ],
+          [
+            "target_hour",
+            1
+          ],
+          [
+            "pickup_location_id",
+            1
+          ]
+        ],
+        "v": 2
+      },
+      "forecast_unique_logical_key": {
+        "key": [
+          [
+            "dataset_version",
+            1
+          ],
+          [
+            "model_version",
+            1
+          ],
+          [
+            "pickup_location_id",
+            1
+          ],
+          [
+            "target_hour",
+            1
+          ]
+        ],
+        "unique": true,
+        "v": 2
+      }
+    },
+    "target_hours": [
+      "2025-11-01T00:00:00",
+      "2025-11-01T01:00:00",
+      "2025-11-01T02:00:00",
+      "2025-11-01T03:00:00",
+      "2025-11-01T04:00:00",
+      "2025-11-01T05:00:00",
+      "2025-11-01T06:00:00",
+      "2025-11-01T07:00:00",
+      "2025-11-01T08:00:00",
+      "2025-11-01T09:00:00",
+      "2025-11-01T10:00:00",
+      "2025-11-01T11:00:00",
+      "2025-11-01T12:00:00",
+      "2025-11-01T13:00:00",
+      "2025-11-01T14:00:00",
+      "2025-11-01T15:00:00",
+      "2025-11-01T16:00:00",
+      "2025-11-01T17:00:00",
+      "2025-11-01T18:00:00",
+      "2025-11-01T19:00:00",
+      "2025-11-01T20:00:00",
+      "2025-11-01T21:00:00",
+      "2025-11-01T22:00:00",
+      "2025-11-01T23:00:00"
+    ],
+    "zones_count": 262
+  },
+  "mongo_uri": "mongodb://127.0.0.1:27017"
+}

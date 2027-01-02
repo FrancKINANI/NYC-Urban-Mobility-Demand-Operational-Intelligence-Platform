@@ -1,0 +1,156 @@
+{
+  "all_passed": true,
+  "captured_at": "2027-01-02T04:12:32Z",
+  "counts_by_model_version": {
+    "seasonal_blend_v1": 6288,
+    "seasonal_blend_v2": 6288
+  },
+  "database": "nyc_mobility",
+  "dataset_version": "yellow_2025_v001",
+  "default_resolution": "seasonal_blend_v2",
+  "manifest_type": "forecast_publication_verify",
+  "model_version": "seasonal_blend_v2",
+  "run_id": "run_20261229T1842Z_m009_c",
+  "state": {
+    "collection": "forecast_hourly_zone",
+    "count": 12576,
+    "count_by_model_version": {
+      "seasonal_blend_v1": 6288,
+      "seasonal_blend_v2": 6288
+    },
+    "digest": "bc11d43ee211ab478a4c7eef7896c8109f415b1d8613bd15f4c02e01e34b8ac2",
+    "indexes": {
+      "_id_": {
+        "key": [
+          [
+            "_id",
+            1
+          ]
+        ],
+        "unique": false
+      },
+      "forecast_latest_model": {
+        "key": [
+          [
+            "dataset_version",
+            1
+          ],
+          [
+            "run_id",
+            1
+          ],
+          [
+            "forecast_timestamp",
+            -1
+          ],
+          [
+            "model_version",
+            -1
+          ]
+        ],
+        "unique": false
+      },
+      "forecast_query_by_run_target": {
+        "key": [
+          [
+            "dataset_version",
+            1
+          ],
+          [
+            "run_id",
+            1
+          ],
+          [
+            "model_version",
+            1
+          ],
+          [
+            "target_hour",
+            1
+          ],
+          [
+            "pickup_location_id",
+            1
+          ]
+        ],
+        "unique": false
+      },
+      "forecast_unique_logical_key": {
+        "key": [
+          [
+            "dataset_version",
+            1
+          ],
+          [
+            "model_version",
+            1
+          ],
+          [
+            "pickup_location_id",
+            1
+          ],
+          [
+            "target_hour",
+            1
+          ]
+        ],
+        "unique": true
+      }
+    }
+  },
+  "verification": {
+    "all_passed": true,
+    "checks": {
+      "no_duplicate_logical_key": true,
+      "per_horizon_complete": true,
+      "per_zone_complete": true,
+      "predicted_pickups_valid": true,
+      "required_fields_present": true,
+      "run_count_matches": true,
+      "target_hours_match": true,
+      "total_count_matches": true,
+      "unique_index_present": true
+    },
+    "counts": {
+      "expected": 6288,
+      "expected_target_hours": 24,
+      "expected_zones": 262,
+      "horizons": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "stored_run": 6288,
+      "stored_total": 6288,
+      "target_hours": 24,
+      "zones": 262
+    },
+    "duplicate_groups_sample": 0,
+    "unique_index": {
+      "name": "forecast_unique_logical_key",
+      "present": true,
+      "unique": true
+    }
+  }
+}

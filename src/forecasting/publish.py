@@ -24,10 +24,14 @@ from src.forecasting.evaluation import (
     FORECAST_ORIGIN,
     HORIZON_HOURS,
     MODEL_TYPE,
+    MODEL_TYPE_V2,
     MODEL_VERSION,
+    MODEL_VERSION_V2,
     FittedForecastModel,
+    TwoLagBlendParams,
     lag_source_indices,
     predict_candidate,
+    predict_seasonal_blend_v2,
 )
 from src.forecasting.series import TIMEZONE_NAME, DemandSeries
 
@@ -101,6 +105,9 @@ def build_forecast_documents(
     origin: datetime = FORECAST_ORIGIN,
     horizon: int = HORIZON_HOURS,
     model_version: str = MODEL_VERSION,
+    model_type: str | None = None,
+    model_params: dict[str, Any] | None = None,
+    prediction: np.ndarray | None = None,
 ) -> list[dict[str, Any]]:
     """Construit les documents de prévision pour une fenêtre de `horizon` heures."""
     hour_index = {hour: index for index, hour in enumerate(series.hours)}
@@ -116,26 +123,65 @@ def build_forecast_documents(
         raise ForecastPublicationError("une cible doit être strictement postérieure à l'origine")
     if not np.all(np.diff(target_indices) == 1):
         raise ForecastPublicationError("les heures cibles doivent être contiguës dans la grille")
-    lag_source = lag_source_indices(series.hours, model.params.lag_hours)
-    valid_sources = lag_source[target_indices]
-    valid_sources = valid_sources[valid_sources >= 0]
-    if np.any(valid_sources > origin_index):
-        raise ForecastPublicationError(
-            "une source de lag est postérieure à l'origine de prévision (fuite)"
-        )
-    candidate = predict_candidate(
-        model, series.hours, series.values, target_indices, lag_source
-    )
+    lags_to_check = {int(model.params.lag_hours)}
+    if model_version == MODEL_VERSION_V2 or (model_type or "") == MODEL_TYPE_V2:
+        lags_to_check.update({24, 168})
+    for lag_hours in sorted(lags_to_check):
+        lag_source = lag_source_indices(series.hours, lag_hours)
+        valid_sources = lag_source[target_indices]
+        valid_sources = valid_sources[valid_sources >= 0]
+        if np.any(valid_sources > origin_index):
+            raise ForecastPublicationError(
+                "une source de lag est postérieure à l'origine de prévision (fuite)"
+            )
+    if prediction is None:
+        if model_version == MODEL_VERSION_V2 or (model_type or "") == MODEL_TYPE_V2:
+            candidate_v2 = predict_seasonal_blend_v2(
+                model,
+                series.hours,
+                series.values,
+                target_indices,
+                lag_source_indices(series.hours, 24),
+                lag_source_indices(series.hours, 168),
+                TwoLagBlendParams(),
+            )
+            prediction_values = candidate_v2.prediction
+        else:
+            candidate = predict_candidate(
+                model,
+                series.hours,
+                series.values,
+                target_indices,
+                lag_source_indices(series.hours, model.params.lag_hours),
+            )
+            prediction_values = candidate.prediction
+    else:
+        prediction_values = np.asarray(prediction, dtype=np.float64)
+        if prediction_values.shape != (len(series.zones), horizon):
+            raise ForecastPublicationError(
+                "prédiction fournie de dimension incompatible (zones × horizon)"
+            )
     timestamp = forecast_timestamp or utc_now_iso()
     generated = generated_at or timestamp
-    model_params = model.params.to_dict()
+    resolved_model_type = model_type or (
+        MODEL_TYPE_V2 if model_version == MODEL_VERSION_V2 else MODEL_TYPE
+    )
+    if model_params is not None:
+        resolved_model_params = model_params
+    elif model_version == MODEL_VERSION_V2:
+        resolved_model_params = {
+            **model.params.to_dict(),
+            **TwoLagBlendParams().to_dict(),
+        }
+    else:
+        resolved_model_params = model.params.to_dict()
     training_start = series.hours[model.fit_start_index].isoformat()
     training_end = series.hours[model.fit_end_index].isoformat()
     documents: list[dict[str, Any]] = []
     for horizon_hour, (target_hour, column) in enumerate(zip(target_hours, range(horizon)), start=1):
         target_iso = target_hour.isoformat()
         for row, zone in enumerate(series.zones):
-            predicted = max(0.0, round(float(candidate.prediction[row, column]), 3))
+            predicted = max(0.0, round(float(prediction_values[row, column]), 3))
             document_id = forecast_document_id(
                 series.dataset_version, model_version, target_iso, zone
             )
@@ -145,7 +191,7 @@ def build_forecast_documents(
                     "dataset_version": series.dataset_version,
                     "run_id": series.run_id,
                     "model_version": model_version,
-                    "model_type": MODEL_TYPE,
+                    "model_type": resolved_model_type,
                     "forecast_origin": origin.isoformat(),
                     "forecast_timestamp": timestamp,
                     "horizon_hour": horizon_hour,
@@ -156,7 +202,7 @@ def build_forecast_documents(
                     "generated_at": generated,
                     "training_start": training_start,
                     "training_end": training_end,
-                    "model_params": model_params,
+                    "model_params": resolved_model_params,
                 }
             )
     return documents
@@ -320,8 +366,10 @@ def validate_forecast_documents(
     }
 
 
-def init_indexes(db: Database) -> list[dict[str, Any]]:
-    collection = db[FORECAST_COLLECTION]
+def init_indexes(
+    db: Database, *, collection_name: str = FORECAST_COLLECTION
+) -> list[dict[str, Any]]:
+    collection = db[collection_name]
     specs = [
         (UNIQUE_INDEX_NAME, UNIQUE_INDEX_KEYS, True),
         (QUERY_INDEX_NAME, QUERY_INDEX_KEYS, False),
@@ -332,7 +380,7 @@ def init_indexes(db: Database) -> list[dict[str, Any]]:
         created_name = collection.create_index(keys, name=name, unique=unique)
         created.append(
             {
-                "collection": FORECAST_COLLECTION,
+                "collection": collection_name,
                 "name": created_name,
                 "unique": unique,
                 "keys": [list(key) for key in keys],
@@ -364,8 +412,9 @@ def verify_publication(
     expected_zones: list[int],
     expected_targets: list[str],
     horizon: int = HORIZON_HOURS,
+    collection_name: str = FORECAST_COLLECTION,
 ) -> dict[str, Any]:
-    collection = db[FORECAST_COLLECTION]
+    collection = db[collection_name]
     match = {"dataset_version": dataset_version, "model_version": model_version}
     total = collection.count_documents(match)
     run_total = collection.count_documents({**match, "run_id": run_id})

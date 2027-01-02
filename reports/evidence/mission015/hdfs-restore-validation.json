@@ -1,0 +1,762 @@
+{
+  "manifest_type": "hdfs_restore_validation",
+  "mission": "015",
+  "lot": "B — R-015b",
+  "generated_at": "2027-01-02T00:40:56Z",
+  "executed_at_utc": "2027-01-02T00:29:36Z",
+  "result": "PASS",
+  "decision": {
+    "reserve": "R-015b",
+    "status": "CLOSED"
+  },
+  "scope": {
+    "volumes_restored": [
+      "lab_namenode",
+      "lab_worker1_datanode",
+      "lab_worker2_datanode"
+    ],
+    "restore_kind": "complete (NameNode metadata + DataNode blocks for both DataNodes)",
+    "source_environment": "Lab B (nyc-mobility-lab-master/worker1/worker2), left running and read-only",
+    "isolation": "fresh volumes mission015_restore_*, internal network mission015_restore_net, no published ports, dedicated containers mission015-restore-*",
+    "source_mutated": false,
+    "secrets_included": false
+  },
+  "source_snapshot": {
+    "namenode_identity": {
+      "namespaceID": "1497113036",
+      "blockpoolID": "BP-641149703-172.19.0.2-1798500169630",
+      "storageType": "NAME_NODE",
+      "cTime": "1798500169729",
+      "clusterID": "CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb",
+      "layoutVersion": "-67"
+    },
+    "worker1_datanode_identity": {
+      "datanodeUuid": "71ff899f-d17a-409c-904a-27b9a5075b6d",
+      "storageType": "DATA_NODE",
+      "cTime": "0",
+      "clusterID": "CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb",
+      "layoutVersion": "-57",
+      "storageID": "DS-8be5a773-2e55-4486-a971-c74bf6d7e327"
+    },
+    "worker2_datanode_identity": {
+      "datanodeUuid": "a6f2e849-a6fd-4aeb-b396-47cdac0ce47b",
+      "storageType": "DATA_NODE",
+      "cTime": "0",
+      "clusterID": "CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb",
+      "layoutVersion": "-57",
+      "storageID": "DS-541550da-7881-42cf-a9aa-8a53f68abc72"
+    },
+    "hdfs_fsck_source_summary": {
+      "status": "HEALTHY",
+      "live_datanodes": 2,
+      "total_dirs": 129,
+      "total_files": 99,
+      "total_blocks_validated": 112,
+      "total_size_bytes": 5433221928,
+      "minimally_replicated_blocks": 112,
+      "default_replication_factor": 2,
+      "average_block_replication": 2.0,
+      "missing_blocks": 0,
+      "corrupt_blocks": 0,
+      "under_replicated_blocks": 0,
+      "missing_replicas": 0
+    },
+    "volumes_before_count": 33
+  },
+  "artifacts_verified": {
+    "archives_sha256_check": [
+      "'/home/julius/backups/nyc-mobility-mission015/lab_namenode_STAMP=20270101T234831Z.tgz': OK",
+      "'/home/julius/backups/nyc-mobility-mission015/lab_worker1_datanode_STAMP=20270101T234831Z.tgz': OK",
+      "'/home/julius/backups/nyc-mobility-mission015/lab_worker2_datanode_STAMP=20270101T234831Z.tgz': OK"
+    ],
+    "archives": [
+      {
+        "volume": "lab_namenode",
+        "kind": "name_node",
+        "file": "lab_namenode_STAMP=20270101T234831Z.tgz",
+        "size_bytes": 64329,
+        "sha256": "c6928e0a9d85347d3e1c1de7b9a75328caf4eaf273bfb5112db84f1a0d3a0469",
+        "tar_entries": 20,
+        "backup_started_utc": "2027-01-01T23:48:52Z",
+        "backup_finished_utc": "2027-01-01T23:48:55Z",
+        "duration_seconds": 3
+      },
+      {
+        "volume": "lab_worker1_datanode",
+        "kind": "data_node",
+        "file": "lab_worker1_datanode_STAMP=20270101T234831Z.tgz",
+        "size_bytes": 3340873523,
+        "sha256": "9e895650c8b80294ca914fb5ac29f1a6e8d00131009db0981c491e7fe6831700",
+        "tar_entries": 238,
+        "backup_started_utc": "2027-01-01T23:48:55Z",
+        "backup_finished_utc": "2027-01-01T23:53:41Z",
+        "duration_seconds": 286
+      },
+      {
+        "volume": "lab_worker2_datanode",
+        "kind": "data_node",
+        "file": "lab_worker2_datanode_STAMP=20270101T234831Z.tgz",
+        "size_bytes": 3340871530,
+        "sha256": "93cd24ac661f75eb0e016ceb2ec0911e36e846264c49a92a203bafa23edee855",
+        "tar_entries": 238,
+        "backup_started_utc": "2027-01-01T23:53:41Z",
+        "backup_finished_utc": "2027-01-01T23:57:21Z",
+        "duration_seconds": 220
+      }
+    ]
+  },
+  "restore_environment": {
+    "image": "nyc-mobility-hadoop-lab:3.5.0",
+    "image_id": "sha256:afe1e5f64f15cefc9f85886a04377c49c1b13e5c28c450855a16b6d052b5726f",
+    "hadoop_version": "3.5.0",
+    "configuration_files_sha256": {
+      "docker-compose.lab-multinode.yml": "f29f5d20e3067c61fa9693d17e7ad329a9c413580418049d46f974c213d3b484",
+      "docker/hadoop-multinode/Dockerfile": "494a88442d4f0d02f4dc48b82e0aa6d24d550b2d820a2a3a6d3139fb0a87ba40",
+      "docker/hadoop-multinode/entrypoint.sh": "a8ad9ee8c8dcbfef9157967f414e738665b47aedf62f01083ac5519c7870eed3",
+      "docker/hadoop-multinode/conf/capacity-scheduler.xml": "96a671c5a8cf978d6dca67cb09b05dd8ba7e38c355f67ba4482289e41d258ed0",
+      "docker/hadoop-multinode/conf/core-site.xml": "9d01b39a969b290588ded829c23960ee816cf9a6296c672565c6116eb4740d1f",
+      "docker/hadoop-multinode/conf/hdfs-site.xml": "c53ce4a017ac2dd7b4bdbcd1ae4612cf4dafddf17b333fe002b0637c8a73cbba",
+      "docker/hadoop-multinode/conf/mapred-site.xml": "d190ddbf06c4b31a639856182fa3986e21b1ffe93f105ea2aa59eb6b82e6f0e2",
+      "docker/hadoop-multinode/conf/yarn-site.xml": "4b4c34ed8eb543cbf521f9c0fc19cc64a13106e502ccd8cf1a1d1889d021a9d0",
+      "docker/hadoop-multinode/conf/hadoop-env.sh": "c9c4c58cdb1063e0c71982fcd2c406e2963b4ee80724dcc0589f764ff9f7077e"
+    },
+    "key_hdfs_settings": {
+      "fs.defaultFS": "hdfs://master:9000",
+      "dfs.namenode.name.dir": "file:///home/ubuntu/.data/hadoop/namenode",
+      "dfs.datanode.data.dir": "file:///home/ubuntu/.data/hadoop/datanode",
+      "dfs.replication": 2,
+      "dfs.blocksize": 134217728,
+      "dfs.namenode.http-address": "0.0.0.0:9870",
+      "dfs.datanode.http.address": "0.0.0.0:9864",
+      "hadoop.tmp.dir": "/home/ubuntu/.data/hadoop/tmp"
+    },
+    "scripts_sha256": {
+      "scripts/hdfs_restore.sh": "c272e7e8d966b23f1579249b7b66a017000dfcdc0ba12a5d92fba537b5452537",
+      "scripts/hdfs_restore_drill_mission015.sh": "25c10ee46fd730efcdcd5607482681db5f05b64ee116cd38c0eb905bc25a09ab"
+    },
+    "restore_command": "scripts/hdfs_restore.sh restore <archive> <name_node|data_node> mission015_restore_<role> (first run) ; scripts/hdfs_restore_drill_mission015.sh --reuse-restored-volumes --backup-dir <backup_dir> (validation run)"
+  },
+  "datanodes_live": [
+    {
+      "name": "172.20.0.3:9866",
+      "network": "mission015-restore-worker1.mission015_restore_net",
+      "hostname": "worker1"
+    },
+    {
+      "name": "172.20.0.4:9866",
+      "network": "mission015-restore-worker2.mission015_restore_net",
+      "hostname": "worker2"
+    }
+  ],
+  "fsck_restored_summary": {
+    "status": "HEALTHY",
+    "filesystem_healthy": true,
+    "live_datanodes": 2,
+    "total_dirs": 129,
+    "total_files": 99,
+    "total_blocks_validated": 112,
+    "total_size_bytes": 5433221928,
+    "missing_blocks": 0,
+    "corrupt_blocks": 0,
+    "under_replicated_blocks": 0,
+    "missing_replicas": 0,
+    "default_replication_factor": 2
+  },
+  "listing": {
+    "entries_source": 227,
+    "entries_restored": 227,
+    "sha256_source": "8c10b3e06b81d61e200f6e8b392a70e16e7a96c74b5dd182d06b9fc82b8a7ce7",
+    "sha256_restored": "8c10b3e06b81d61e200f6e8b392a70e16e7a96c74b5dd182d06b9fc82b8a7ce7",
+    "identical": true
+  },
+  "witness_files": [
+    {
+      "path": "/lab/a_lab/output/wordcount/part-r-00000",
+      "hdfs_checksum_algorithm": "MD5-of-0MD5-of-512CRC32C",
+      "hdfs_checksum_source": "00000200000000000000000091aabaa1b9b6999947a5906b529c77c7",
+      "hdfs_checksum_restored": "00000200000000000000000091aabaa1b9b6999947a5906b529c77c7",
+      "hdfs_checksum_match_source": true,
+      "sha256_source": "83715e6de71d0c45b2e38bb08b2d0c914037acd48944fcd8c855f469f85d3942",
+      "sha256_restored": "83715e6de71d0c45b2e38bb08b2d0c914037acd48944fcd8c855f469f85d3942",
+      "sha256_match_source": true
+    },
+    {
+      "path": "/data/nyc_mobility/quarantine/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.quarantine.parquet",
+      "hdfs_checksum_algorithm": "MD5-of-0MD5-of-512CRC32C",
+      "hdfs_checksum_source": "0000020000000000000000009f1278df7b672a0464adaf286ef50603",
+      "hdfs_checksum_restored": "0000020000000000000000009f1278df7b672a0464adaf286ef50603",
+      "hdfs_checksum_match_source": true,
+      "sha256_source": "8b701750df22be15bcceea7bef4404844e405a219dc7d83058baea01db57e73f",
+      "sha256_restored": "8b701750df22be15bcceea7bef4404844e405a219dc7d83058baea01db57e73f",
+      "sha256_match_source": true
+    },
+    {
+      "path": "/data/nyc_mobility/apps/nyc-mobility-analytics-mapreduce.jar",
+      "hdfs_checksum_algorithm": "MD5-of-0MD5-of-512CRC32C",
+      "hdfs_checksum_source": "000002000000000000000000f3160e32dd27c132bb5e88f2ab801a02",
+      "hdfs_checksum_restored": "000002000000000000000000f3160e32dd27c132bb5e88f2ab801a02",
+      "hdfs_checksum_match_source": true,
+      "sha256_source": "a5c0a86491b25de88ad484240cc5ebcdb8861f5af94b8b289502df860ba9bbb0",
+      "sha256_restored": "a5c0a86491b25de88ad484240cc5ebcdb8861f5af94b8b289502df860ba9bbb0",
+      "sha256_match_source": true
+    },
+    {
+      "path": "/data/nyc_mobility/aggregates/yellow_2025_v001/run_20261229T1842Z_m009_c/job_a/demand_hourly_zone/part-r-00000",
+      "hdfs_checksum_algorithm": "MD5-of-0MD5-of-512CRC32C",
+      "hdfs_checksum_source": "0000020000000000000000007ba5afbe77eb3a23e04636ac97a4e78c",
+      "hdfs_checksum_restored": "0000020000000000000000007ba5afbe77eb3a23e04636ac97a4e78c",
+      "hdfs_checksum_match_source": true,
+      "sha256_source": "f6db0c79b37471b78c11c9441beacbcda38e65cb268673b7315a5bdaea66c9b1",
+      "sha256_restored": "f6db0c79b37471b78c11c9441beacbcda38e65cb268673b7315a5bdaea66c9b1",
+      "sha256_match_source": true
+    }
+  ],
+  "witness_reads_identical": true,
+  "hdfs_checksums_identical": true,
+  "isolation_controls": {
+    "raw": [
+      "=== conteneurs de restauration : ports et montages ===",
+      "container=/mission015-restore-master network=mission015_restore_net published_ports=0 publishAllPorts=false portBindings={} exposed_ports=4",
+      "mount volume mission015_restore_namenode -> /home/ubuntu/.data/hadoop/namenode",
+      "",
+      "container=/mission015-restore-worker1 network=mission015_restore_net published_ports=0 publishAllPorts=false portBindings={} exposed_ports=4",
+      "mount volume mission015_restore_worker1_datanode -> /home/ubuntu/.data/hadoop/datanode",
+      "",
+      "container=/mission015-restore-worker2 network=mission015_restore_net published_ports=0 publishAllPorts=false portBindings={} exposed_ports=4",
+      "mount volume mission015_restore_worker2_datanode -> /home/ubuntu/.data/hadoop/datanode",
+      "",
+      "=== variables ALLOW_NAMENODE_FORMAT ===",
+      "mission015-restore-master: ALLOW_NAMENODE_FORMAT absent",
+      "mission015-restore-worker1: ALLOW_NAMENODE_FORMAT absent",
+      "mission015-restore-worker2: ALLOW_NAMENODE_FORMAT absent",
+      "=== recherche de formatage dans les logs ===",
+      "aucun formatage détecté"
+    ],
+    "no_published_ports": true,
+    "exposed_ports_only_in_internal_network": true,
+    "allow_namenode_format_absent": true,
+    "no_format_detected": true,
+    "only_mission015_volumes_mounted": true
+  },
+  "negative_tests": {
+    "return_codes": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "all_refused": true,
+    "no_residual_volume": true,
+    "raw": [
+      "--- incomplete_namenode.tgz verify ---",
+      "ERREUR: archive NameNode incomplète: current/VERSION absent",
+      "rc=1",
+      "--- notarchive.tgz verify ---",
+      "ERREUR: archive gzip corrompue ou tronquée: /tmp/opencode/mission015-neg.pog6Ad/notarchive.tgz",
+      "rc=1",
+      "--- cible non autorisée forbidden_target ---",
+      "OK archive name_node valide: /home/julius/backups/nyc-mobility-mission015/lab_namenode_STAMP=20270101T234831Z.tgz (64329 octets, 20 entrées)",
+      "ERREUR: volume cible refusé (préfixe mission015_restore_ ou restore_test_ requis): forbidden_target",
+      "rc=1",
+      "--- cible existante mission015_restore_guard_test ---",
+      "OK archive name_node valide: /home/julius/backups/nyc-mobility-mission015/lab_namenode_STAMP=20270101T234831Z.tgz (64329 octets, 20 entrées)",
+      "ERREUR: volume cible déjà existant, refus d'écrasement: mission015_restore_guard_test",
+      "rc=1",
+      "--- archive incomplète vers cible autorisée (aucun volume ne doit rester) ---",
+      "ERREUR: archive NameNode incomplète: current/VERSION absent",
+      "rc=1",
+      "--- volumes mission015 restants hors drill (doit être vide) ---"
+    ]
+  },
+  "source_integrity_after_drill": {
+    "lab_containers_after": {
+      "nyc-mobility-lab-master": {
+        "container_id": "373f36c2065bd0cf2e891ddcef342ec4f1a066e9c797617ea5cefeb95780421b",
+        "started_at": "2027-01-01T01:41:24.583863245Z",
+        "health": "healthy"
+      },
+      "nyc-mobility-lab-worker1": {
+        "container_id": "119c6abbe891e7b5c56b8400d82a7660082c307f8ea28f0e74b5c7918489a67e",
+        "started_at": "2027-01-01T01:42:53.386900569Z",
+        "health": "healthy"
+      },
+      "nyc-mobility-lab-worker2": {
+        "container_id": "f3ec289a4cb457b5c404fadf7b7a80abb1ba937ff0883d1cc78fd99f03cd0f20",
+        "started_at": "2027-01-01T01:42:52.936240787Z",
+        "health": "healthy"
+      }
+    },
+    "containers_unchanged": true,
+    "versions_unchanged": true,
+    "hdfs_listing_unchanged": true,
+    "volumes_preexisting_present": true,
+    "volumes_preexisting_count": 33
+  },
+  "cleanup": {
+    "containers_remaining": [],
+    "network_remaining": false,
+    "volumes_remaining": []
+  },
+  "drill_attempts": [
+    {
+      "directory": "reports/evidence/mission015/hdfs-restore-drill-attempt1",
+      "result": "FAIL_HARNESS_DEFECT_NOT_RESTORATION",
+      "failed_checks": [
+        "namenode_VERSION_identiques",
+        "worker1_datanode_VERSION_identiques",
+        "worker2_datanode_VERSION_identiques",
+        "isolation"
+      ],
+      "reason": "Défaut de comparaison du script de drill, pas de la restauration : (tentative 1) VERSION comparé avec la ligne d'en-tête \"#<date>\" réécrite par Hadoop au démarrage + ports EXPOSE comptés comme publiés ; (tentative 2) isolation : motif \"formatage détecté\" matchant \"aucun formatage détecté\". Toutes les vérifications de données (fsck, listing 227 entrées, SHA-256 lectures, checksums HDFS) étaient PASS dans les deux tentatives.",
+      "checks": [
+        {
+          "status": "PASS",
+          "name": "archives_sha256",
+          "detail": "3 archives vérifiées contre backup_hashes.txt"
+        },
+        {
+          "status": "PASS",
+          "name": "restore_reused",
+          "detail": "volumes mission015_restore_namenode / worker1 / worker2 déjà restaurés"
+        },
+        {
+          "status": "PASS",
+          "name": "namenode_http_active",
+          "detail": "NameNode actif (JMX http://localhost:9870 state=active)"
+        },
+        {
+          "status": "PASS",
+          "name": "datanodes_live",
+          "detail": "2 DataNodes LIVE vus par le NameNode restauré"
+        },
+        {
+          "status": "PASS",
+          "name": "safe_mode_off",
+          "detail": "NameNode sorti du safe mode"
+        },
+        {
+          "status": "FAIL",
+          "name": "namenode_VERSION_identiques",
+          "detail": "VERSION NameNode restauré différent de la source"
+        },
+        {
+          "status": "FAIL",
+          "name": "worker1_datanode_VERSION_identiques",
+          "detail": "VERSION DataNode worker1 restauré différent"
+        },
+        {
+          "status": "FAIL",
+          "name": "worker2_datanode_VERSION_identiques",
+          "detail": "VERSION DataNode worker2 restauré différent"
+        },
+        {
+          "status": "PASS",
+          "name": "fsck_healthy",
+          "detail": "HEALTHY, 99 fichiers, 112 blocs, 5 433 221 928 B, 0 missing/corrupt"
+        },
+        {
+          "status": "PASS",
+          "name": "hdfs_listing_identique",
+          "detail": "227 entrées identiques au snapshot source"
+        },
+        {
+          "status": "PASS",
+          "name": "file_read_sha256",
+          "detail": "4 fichiers témoins relus par hdfs dfs -cat, SHA-256 identiques"
+        },
+        {
+          "status": "PASS",
+          "name": "hdfs_checksums",
+          "detail": "4 checksums HDFS (MD5-of-0MD5-of-512CRC32C) identiques"
+        },
+        {
+          "status": "FAIL",
+          "name": "isolation",
+          "detail": "contrôle d'isolation non conforme (voir isolation.txt)"
+        },
+        {
+          "status": "PASS",
+          "name": "invalid_archive_guards",
+          "detail": "5 refus attendus (archive incomplète, gzip corrompu, cible interdite, cible existante, aucun volume résiduel)"
+        },
+        {
+          "status": "PASS",
+          "name": "source_lab_containers_inchanges",
+          "detail": "IDs, StartedAt et santé des 3 conteneurs Lab B identiques"
+        },
+        {
+          "status": "PASS",
+          "name": "source_versions_inchangees",
+          "detail": "VERSION NameNode/DataNodes source identiques"
+        },
+        {
+          "status": "PASS",
+          "name": "source_hdfs_listing_inchange",
+          "detail": "listing HDFS source identique au snapshot (lecture seule)"
+        },
+        {
+          "status": "PASS",
+          "name": "source_volumes_presents",
+          "detail": "tous les volumes préexistants toujours présents"
+        },
+        {
+          "status": "PASS",
+          "name": "cleanup",
+          "detail": "conteneurs, réseau et volumes mission015_restore_* supprimés"
+        }
+      ]
+    },
+    {
+      "directory": "reports/evidence/mission015/hdfs-restore-drill-attempt2",
+      "result": "FAIL_HARNESS_DEFECT_NOT_RESTORATION",
+      "failed_checks": [
+        "isolation"
+      ],
+      "reason": "Défaut de comparaison du script de drill, pas de la restauration : (tentative 1) VERSION comparé avec la ligne d'en-tête \"#<date>\" réécrite par Hadoop au démarrage + ports EXPOSE comptés comme publiés ; (tentative 2) isolation : motif \"formatage détecté\" matchant \"aucun formatage détecté\". Toutes les vérifications de données (fsck, listing 227 entrées, SHA-256 lectures, checksums HDFS) étaient PASS dans les deux tentatives.",
+      "checks": [
+        {
+          "status": "PASS",
+          "name": "archives_sha256",
+          "detail": "3 archives vérifiées contre backup_hashes.txt"
+        },
+        {
+          "status": "PASS",
+          "name": "restore_mission015_restore_namenode",
+          "detail": "archive lab_namenode_STAMP=20270101T234831Z.tgz restaurée dans volume neuf"
+        },
+        {
+          "status": "PASS",
+          "name": "restore_mission015_restore_worker1_datanode",
+          "detail": "archive lab_worker1_datanode_STAMP=20270101T234831Z.tgz restaurée dans volume neuf"
+        },
+        {
+          "status": "PASS",
+          "name": "restore_mission015_restore_worker2_datanode",
+          "detail": "archive lab_worker2_datanode_STAMP=20270101T234831Z.tgz restaurée dans volume neuf"
+        },
+        {
+          "status": "PASS",
+          "name": "namenode_http_active",
+          "detail": "NameNode actif (JMX http://localhost:9870 state=active)"
+        },
+        {
+          "status": "PASS",
+          "name": "datanodes_live",
+          "detail": "2 DataNodes LIVE vus par le NameNode restauré"
+        },
+        {
+          "status": "PASS",
+          "name": "safe_mode_off",
+          "detail": "NameNode sorti du safe mode"
+        },
+        {
+          "status": "PASS",
+          "name": "namenode_VERSION_identiques",
+          "detail": "champs d'identité identiques (namespaceID/blockpoolID/clusterID/cTime/layoutVersion), ligne d'en-tête datée exclue"
+        },
+        {
+          "status": "PASS",
+          "name": "worker1_datanode_VERSION_identiques",
+          "detail": "champs d'identité identiques (storageID/datanodeUuid/blockpoolID), ligne d'en-tête datée exclue"
+        },
+        {
+          "status": "PASS",
+          "name": "worker2_datanode_VERSION_identiques",
+          "detail": "champs d'identité identiques (storageID/datanodeUuid/blockpoolID), ligne d'en-tête datée exclue"
+        },
+        {
+          "status": "PASS",
+          "name": "fsck_healthy",
+          "detail": "HEALTHY, 99 fichiers, 112 blocs, 5 433 221 928 B, 0 missing/corrupt"
+        },
+        {
+          "status": "PASS",
+          "name": "hdfs_listing_identique",
+          "detail": "227 entrées identiques au snapshot source"
+        },
+        {
+          "status": "PASS",
+          "name": "file_read_sha256",
+          "detail": "4 fichiers témoins relus par hdfs dfs -cat, SHA-256 identiques"
+        },
+        {
+          "status": "PASS",
+          "name": "hdfs_checksums",
+          "detail": "4 checksums HDFS (MD5-of-0MD5-of-512CRC32C) identiques"
+        },
+        {
+          "status": "FAIL",
+          "name": "isolation",
+          "detail": "contrôle d'isolation non conforme (voir isolation.txt)"
+        },
+        {
+          "status": "PASS",
+          "name": "invalid_archive_guards",
+          "detail": "5 refus attendus (archive incomplète, gzip corrompu, cible interdite, cible existante, aucun volume résiduel)"
+        },
+        {
+          "status": "PASS",
+          "name": "source_lab_containers_inchanges",
+          "detail": "IDs, StartedAt et santé des 3 conteneurs Lab B identiques"
+        },
+        {
+          "status": "PASS",
+          "name": "source_versions_inchangees",
+          "detail": "VERSION NameNode/DataNodes source identiques"
+        },
+        {
+          "status": "PASS",
+          "name": "source_hdfs_listing_inchange",
+          "detail": "listing HDFS source identique au snapshot (lecture seule)"
+        },
+        {
+          "status": "PASS",
+          "name": "source_volumes_presents",
+          "detail": "tous les volumes préexistants toujours présents"
+        },
+        {
+          "status": "PASS",
+          "name": "cleanup",
+          "detail": "conteneurs, réseau et volumes mission015_restore_* supprimés"
+        }
+      ]
+    }
+  ],
+  "drill_script_fixes": [
+    "VERSION comparé hors ligne d'en-tête commentée \"#<date>\" (réécrite par Hadoop au démarrage) ; les champs d'identité (namespaceID/blockpoolID/clusterID/cTime/layoutVersion, storageID/datanodeUuid) restent comparés exactement.",
+    "Isolation : contrôle sur HostConfig.PortBindings={} / PublishAllPorts=false (aucun port publié) au lieu de NetworkSettings.Ports qui inclut les ports EXPOSE de l'image dans le réseau --internal.",
+    "Isolation : test négatif corrigé pour \"formatage détecté (anormal)\" (l'ancien motif matchait \"aucun formatage détecté\")."
+  ],
+  "checks": [
+    {
+      "status": "PASS",
+      "name": "archives_sha256",
+      "detail": "3 archives vérifiées contre backup_hashes.txt"
+    },
+    {
+      "status": "PASS",
+      "name": "restore_mission015_restore_namenode",
+      "detail": "archive lab_namenode_STAMP=20270101T234831Z.tgz restaurée dans volume neuf"
+    },
+    {
+      "status": "PASS",
+      "name": "restore_mission015_restore_worker1_datanode",
+      "detail": "archive lab_worker1_datanode_STAMP=20270101T234831Z.tgz restaurée dans volume neuf"
+    },
+    {
+      "status": "PASS",
+      "name": "restore_mission015_restore_worker2_datanode",
+      "detail": "archive lab_worker2_datanode_STAMP=20270101T234831Z.tgz restaurée dans volume neuf"
+    },
+    {
+      "status": "PASS",
+      "name": "namenode_http_active",
+      "detail": "NameNode actif (JMX http://localhost:9870 state=active)"
+    },
+    {
+      "status": "PASS",
+      "name": "datanodes_live",
+      "detail": "2 DataNodes LIVE vus par le NameNode restauré"
+    },
+    {
+      "status": "PASS",
+      "name": "safe_mode_off",
+      "detail": "NameNode sorti du safe mode"
+    },
+    {
+      "status": "PASS",
+      "name": "namenode_VERSION_identiques",
+      "detail": "champs d'identité identiques (namespaceID/blockpoolID/clusterID/cTime/layoutVersion), ligne d'en-tête datée exclue"
+    },
+    {
+      "status": "PASS",
+      "name": "worker1_datanode_VERSION_identiques",
+      "detail": "champs d'identité identiques (storageID/datanodeUuid/blockpoolID), ligne d'en-tête datée exclue"
+    },
+    {
+      "status": "PASS",
+      "name": "worker2_datanode_VERSION_identiques",
+      "detail": "champs d'identité identiques (storageID/datanodeUuid/blockpoolID), ligne d'en-tête datée exclue"
+    },
+    {
+      "status": "PASS",
+      "name": "fsck_healthy",
+      "detail": "HEALTHY, 99 fichiers, 112 blocs, 5 433 221 928 B, 0 missing/corrupt"
+    },
+    {
+      "status": "PASS",
+      "name": "hdfs_listing_identique",
+      "detail": "227 entrées identiques au snapshot source"
+    },
+    {
+      "status": "PASS",
+      "name": "file_read_sha256",
+      "detail": "4 fichiers témoins relus par hdfs dfs -cat, SHA-256 identiques"
+    },
+    {
+      "status": "PASS",
+      "name": "hdfs_checksums",
+      "detail": "4 checksums HDFS (MD5-of-0MD5-of-512CRC32C) identiques"
+    },
+    {
+      "status": "PASS",
+      "name": "isolation",
+      "detail": "aucun port publié (PortBindings vide, publishAllPorts=false ; ports EXPOSE internes non publiés), réseau mission015_restore_net seul, seuls volumes mission015_restore_* montés, pas de formatage"
+    },
+    {
+      "status": "PASS",
+      "name": "invalid_archive_guards",
+      "detail": "5 refus attendus (archive incomplète, gzip corrompu, cible interdite, cible existante, aucun volume résiduel)"
+    },
+    {
+      "status": "PASS",
+      "name": "source_lab_containers_inchanges",
+      "detail": "IDs, StartedAt et santé des 3 conteneurs Lab B identiques"
+    },
+    {
+      "status": "PASS",
+      "name": "source_versions_inchangees",
+      "detail": "VERSION NameNode/DataNodes source identiques"
+    },
+    {
+      "status": "PASS",
+      "name": "source_hdfs_listing_inchange",
+      "detail": "listing HDFS source identique au snapshot (lecture seule)"
+    },
+    {
+      "status": "PASS",
+      "name": "source_volumes_presents",
+      "detail": "tous les volumes préexistants toujours présents"
+    },
+    {
+      "status": "PASS",
+      "name": "cleanup",
+      "detail": "conteneurs, réseau et volumes mission015_restore_* supprimés"
+    }
+  ],
+  "checks_summary": {
+    "total": 21,
+    "pass": 21,
+    "fail": 0
+  },
+  "evidence_artifacts": [
+    {
+      "file": "archive_sha256_check.txt",
+      "size_bytes": 289,
+      "sha256": "09f9e931ff9517521c6dc2c558002907c6f4c443d9d07267a9e1e8234fa0967c"
+    },
+    {
+      "file": "checks.tsv",
+      "size_bytes": 2170,
+      "sha256": "6742047a11c69987af0b4bed3edcd747245839eaf88a599b85dfca158106c7ba"
+    },
+    {
+      "file": "drill.log",
+      "size_bytes": 4310,
+      "sha256": "ae57938d3ee1bdba7ccd5b23f6f45252e254e97f572d0265b655cf2c64d513b7"
+    },
+    {
+      "file": "isolation.txt",
+      "size_bytes": 1014,
+      "sha256": "f001f963ee2b16269db2670f4c94ad9be0614ae64de717e715044001fa2a18ae"
+    },
+    {
+      "file": "master.log",
+      "size_bytes": 237,
+      "sha256": "410a452dfafdeeb767831e82a970ba35ff0ba0595fc2864ee7bc49f32ebd54fe"
+    },
+    {
+      "file": "negative_tests.txt",
+      "size_bytes": 1032,
+      "sha256": "82f65c45982c633bd13ac75ada0249f66964e52fc5a628ac431deba4eae09744"
+    },
+    {
+      "file": "restored_dfsadmin_report.txt",
+      "size_bytes": 1893,
+      "sha256": "f77ada98521a0c4d1122e62de9cef6c28914044952321db619402a8f082a970d"
+    },
+    {
+      "file": "restored_file_checksums.sha256",
+      "size_bytes": 581,
+      "sha256": "69eb60a72cb0084d749db4c225e5b516058c88c00855dd6aa632e0add8922e1e"
+    },
+    {
+      "file": "restored_fsck.txt",
+      "size_bytes": 32687,
+      "sha256": "363f0af50963a94f6a7f92786f74a76cde194638634bf41bc4c9ed07693d255f"
+    },
+    {
+      "file": "restored_hdfs_checksum.txt",
+      "size_bytes": 645,
+      "sha256": "fd091d0899c45aece8a601d3caa0493ce8624db9178a4a63839bb1f594bc14aa"
+    },
+    {
+      "file": "restored_hdfs_ls_R.txt",
+      "size_bytes": 29259,
+      "sha256": "8c10b3e06b81d61e200f6e8b392a70e16e7a96c74b5dd182d06b9fc82b8a7ce7"
+    },
+    {
+      "file": "restored_namenode_VERSION.txt",
+      "size_bytes": 214,
+      "sha256": "dccc69b817485517411147fbc405c00978cf5205e809357c6455144cf744eb79"
+    },
+    {
+      "file": "restored_worker1_datanode_VERSION.txt",
+      "size_bytes": 229,
+      "sha256": "19c66cad058377da4df96663db4c8bc7b9111e8be667450f97609bee129d41b2"
+    },
+    {
+      "file": "restored_worker2_datanode_VERSION.txt",
+      "size_bytes": 229,
+      "sha256": "4d34aa817167f0d624c430eaa0f9d784a598ac3faa7f4150a1b92c33720a10fb"
+    },
+    {
+      "file": "source_after_hdfs_ls_R.txt",
+      "size_bytes": 29259,
+      "sha256": "8c10b3e06b81d61e200f6e8b392a70e16e7a96c74b5dd182d06b9fc82b8a7ce7"
+    },
+    {
+      "file": "source_after_lab_containers.txt",
+      "size_bytes": 389,
+      "sha256": "78a235df748d79458129c930231b478aebbbbb09892cbb00946301007ca3ef84"
+    },
+    {
+      "file": "source_after_namenode_VERSION.txt",
+      "size_bytes": 214,
+      "sha256": "2b7e2d794e6a9ee5ad232c0e7223efffe9ce6a4124849bb92b8be6f1d9e6fd0e"
+    },
+    {
+      "file": "source_after_worker1_datanode_VERSION.txt",
+      "size_bytes": 229,
+      "sha256": "a6a88bfd18d0fa4535e7202c58d2486a7bc2c6c8ce5a4aec57e0af5350d86201"
+    },
+    {
+      "file": "source_after_worker2_datanode_VERSION.txt",
+      "size_bytes": 229,
+      "sha256": "b83ddbd4335cf81ddb1bf4a8fd847cc4a872879644a766b854cdcdfbd36d3e63"
+    },
+    {
+      "file": "volumes_after.txt",
+      "size_bytes": 1163,
+      "sha256": "c8f8608eba6f9a13418c8650dfd7be89c9825a0771f1bed84ff82f3de46d41c8"
+    },
+    {
+      "file": "worker1.log",
+      "size_bytes": 233,
+      "sha256": "92cf3d73fa698c1c882337789d1c9bb8fe074d42ac45e166539c86b8de3f67fd"
+    },
+    {
+      "file": "worker2.log",
+      "size_bytes": 233,
+      "sha256": "92cf3d73fa698c1c882337789d1c9bb8fe074d42ac45e166539c86b8de3f67fd"
+    }
+  ],
+  "limits": [
+    "Sauvegarde prise Lab B actif sans snapshot atomique multi-volumes : cohérence démontrée pour l'état du 2027-01-01T23:48:31Z (VERSION/listing/fsck/SHA-256/checksums identiques) ; les écritures postérieures ne seraient pas restaurées.",
+    "Portée testée : archives du Lab B multi-nœuds (lab_namenode + worker1 + worker2, RF=2). La pile dev mono-nœud (hadoop_namenode/hadoop_datanode, RF=1) n'a pas été restaurée dans cette mission.",
+    "Lab B n'a pas été arrêté (interdiction d'arrêt) ; les 3 archives ont été créées séquentiellement.",
+    "RF=2 sur deux conteneurs du même hôte physique : pas de tolérance à une panne matérielle (R-026).",
+    "Aucune rotation automatique de sauvegarde ajoutée (R-016) ; la procédure est reproductible manuellement et via le script de drill."
+  ]
+}

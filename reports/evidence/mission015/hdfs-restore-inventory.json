@@ -1,0 +1,271 @@
+{
+  "manifest_type": "hdfs_restore_inventory",
+  "mission": "015",
+  "lot": "B — R-015b",
+  "generated_at": "2027-01-02T00:02:12Z",
+  "scope": {
+    "objective": "Inventaire avant/après des sauvegardes HDFS et de l'état source Lab B pour l'exercice de restauration isolé",
+    "read_only_on_source": true,
+    "operations_refused": [
+      "arrêt/recréation des conteneurs Lab B",
+      "suppression ou écriture des volumes lab_* / hadoop_* / mongo_data / redis_data",
+      "formatage du NameNode",
+      "suppression des archives sources"
+    ],
+    "sensitive_data": "aucun secret ; seuls des chemins, tailles, empreintes et identifiants de volumes/conteneurs techniques sont consignés"
+  },
+  "source_environment": {
+    "lab_b_project": "nyc-mobility-lab-multinode",
+    "network": "nyc-mob-lab-net",
+    "containers_before": [
+      {
+        "name": "/nyc-mobility-lab-master",
+        "container_id": "373f36c2065bd0cf2e891ddcef342ec4f1a066e9c797617ea5cefeb95780421b",
+        "started_at": "2027-01-01T01:41:24.583863245Z",
+        "health": "healthy"
+      },
+      {
+        "name": "/nyc-mobility-lab-worker1",
+        "container_id": "119c6abbe891e7b5c56b8400d82a7660082c307f8ea28f0e74b5c7918489a67e",
+        "started_at": "2027-01-01T01:42:53.386900569Z",
+        "health": "healthy"
+      },
+      {
+        "name": "/nyc-mobility-lab-worker2",
+        "container_id": "f3ec289a4cb457b5c404fadf7b7a80abb1ba937ff0883d1cc78fd99f03cd0f20",
+        "started_at": "2027-01-01T01:42:52.936240787Z",
+        "health": "healthy"
+      }
+    ],
+    "volumes_before_count": 33,
+    "volumes_before_snapshot": {
+      "file": "volumes_before.txt",
+      "size_bytes": 1063,
+      "sha256": "e9756dafdca60d08554d0f2ce1b7feecd65bb4aabd2d263db268c56af42b2027"
+    },
+    "hdfs_volumes_backed_up": [
+      "lab_namenode",
+      "lab_worker1_datanode",
+      "lab_worker2_datanode"
+    ],
+    "source_mutations_during_backup": "aucune : archives créées par conteneur temporaire ubuntu:24.04 avec volume source monté /src:ro (lecture seule)"
+  },
+  "hadoop": {
+    "version": "3.5.0",
+    "distribution": "Apache Hadoop (image locale nyc-mobility-hadoop-lab:3.5.0)",
+    "image": "nyc-mobility-hadoop-lab:3.5.0",
+    "image_id": "sha256:afe1e5f64f15cefc9f85886a04377c49c1b13e5c28c450855a16b6d052b5726f",
+    "image_created_at": "2027-01-01T01:40:53.023344678Z",
+    "java_home": "/opt/java/openjdk",
+    "hadoop_home": "/opt/hadoop",
+    "hadoop_conf_dir": "/opt/hadoop/etc/hadoop",
+    "configuration_files_sha256": {
+      "docker-compose.lab-multinode.yml": "f29f5d20e3067c61fa9693d17e7ad329a9c413580418049d46f974c213d3b484",
+      "docker/hadoop-multinode/Dockerfile": "494a88442d4f0d02f4dc48b82e0aa6d24d550b2d820a2a3a6d3139fb0a87ba40",
+      "docker/hadoop-multinode/entrypoint.sh": "a8ad9ee8c8dcbfef9157967f414e738665b47aedf62f01083ac5519c7870eed3",
+      "docker/hadoop-multinode/conf/capacity-scheduler.xml": "96a671c5a8cf978d6dca67cb09b05dd8ba7e38c355f67ba4482289e41d258ed0",
+      "docker/hadoop-multinode/conf/core-site.xml": "9d01b39a969b290588ded829c23960ee816cf9a6296c672565c6116eb4740d1f",
+      "docker/hadoop-multinode/conf/hdfs-site.xml": "c53ce4a017ac2dd7b4bdbcd1ae4612cf4dafddf17b333fe002b0637c8a73cbba",
+      "docker/hadoop-multinode/conf/mapred-site.xml": "d190ddbf06c4b31a639856182fa3986e21b1ffe93f105ea2aa59eb6b82e6f0e2",
+      "docker/hadoop-multinode/conf/yarn-site.xml": "4b4c34ed8eb543cbf521f9c0fc19cc64a13106e502ccd8cf1a1d1889d021a9d0",
+      "docker/hadoop-multinode/conf/hadoop-env.sh": "c9c4c58cdb1063e0c71982fcd2c406e2963b4ee80724dcc0589f764ff9f7077e"
+    },
+    "key_hdfs_settings": {
+      "fs.defaultFS": "hdfs://master:9000",
+      "dfs.namenode.name.dir": "file:///home/ubuntu/.data/hadoop/namenode",
+      "dfs.datanode.data.dir": "file:///home/ubuntu/.data/hadoop/datanode",
+      "dfs.replication": 2,
+      "dfs.blocksize": 134217728,
+      "dfs.namenode.http-address": "0.0.0.0:9870",
+      "dfs.datanode.http.address": "0.0.0.0:9864",
+      "hadoop.tmp.dir": "/home/ubuntu/.data/hadoop/tmp"
+    },
+    "entrypoint_safeguards": [
+      "LAB_ROLE=master|worker obligatoire",
+      "refus de démarrer un NameNode non formaté si ALLOW_NAMENODE_FORMAT!=1",
+      "arrêt gracieux sur SIGTERM/SIGINT"
+    ]
+  },
+  "source_hdfs_state_captured_before_backup": {
+    "captured_at_utc": "2027-01-01T23:48:48Z",
+    "root_entries": [
+      "/data",
+      "/lab",
+      "/tmp"
+    ],
+    "fsck_summary": {
+      "status": "HEALTHY",
+      "live_datanodes": 2,
+      "total_dirs": 129,
+      "total_files": 99,
+      "total_blocks_validated": 112,
+      "total_size_bytes": 5433221928,
+      "minimally_replicated_blocks": 112,
+      "default_replication_factor": 2,
+      "average_block_replication": 2.0,
+      "missing_blocks": 0,
+      "corrupt_blocks": 0,
+      "under_replicated_blocks": 0,
+      "missing_replicas": 0
+    },
+    "namenode_version": {
+      "namespaceID": "1497113036",
+      "blockpoolID": "BP-641149703-172.19.0.2-1798500169630",
+      "storageType": "NAME_NODE",
+      "cTime": "1798500169729",
+      "clusterID": "CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb",
+      "layoutVersion": "-67"
+    },
+    "namenode_identity_sha256": "2b7e2d794e6a9ee5ad232c0e7223efffe9ce6a4124849bb92b8be6f1d9e6fd0e",
+    "hdfs_listing": {
+      "entries": 227,
+      "sha256": "8c10b3e06b81d61e200f6e8b392a70e16e7a96c74b5dd182d06b9fc82b8a7ce7",
+      "file": "source_hdfs_ls_R.txt"
+    },
+    "witness_files": [
+      {
+        "path": "/lab/a_lab/output/wordcount/part-r-00000",
+        "size_bytes": 140,
+        "sha256": "83715e6de71d0c45b2e38bb08b2d0c914037acd48944fcd8c855f469f85d3942",
+        "hdfs_checksum": "00000200000000000000000091aabaa1b9b6999947a5906b529c77c7",
+        "hdfs_checksum_algorithm": "MD5-of-0MD5-of-512CRC32C"
+      },
+      {
+        "path": "/data/nyc_mobility/quarantine/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.quarantine.parquet",
+        "size_bytes": 277874,
+        "sha256": "8b701750df22be15bcceea7bef4404844e405a219dc7d83058baea01db57e73f",
+        "hdfs_checksum": "0000020000000000000000009f1278df7b672a0464adaf286ef50603",
+        "hdfs_checksum_algorithm": "MD5-of-0MD5-of-512CRC32C"
+      },
+      {
+        "path": "/data/nyc_mobility/apps/nyc-mobility-analytics-mapreduce.jar",
+        "size_bytes": 15660583,
+        "sha256": "a5c0a86491b25de88ad484240cc5ebcdb8861f5af94b8b289502df860ba9bbb0",
+        "hdfs_checksum": "000002000000000000000000f3160e32dd27c132bb5e88f2ab801a02",
+        "hdfs_checksum_algorithm": "MD5-of-0MD5-of-512CRC32C"
+      },
+      {
+        "path": "/data/nyc_mobility/aggregates/yellow_2025_v001/run_20261229T1842Z_m009_c/job_a/demand_hourly_zone/part-r-00000",
+        "size_bytes": 130975497,
+        "sha256": "f6db0c79b37471b78c11c9441beacbcda38e65cb268673b7315a5bdaea66c9b1",
+        "hdfs_checksum": "0000020000000000000000007ba5afbe77eb3a23e04636ac97a4e78c",
+        "hdfs_checksum_algorithm": "MD5-of-0MD5-of-512CRC32C"
+      }
+    ],
+    "source_snapshots": {
+      "source_fsck.txt": {
+        "file": "source_fsck.txt",
+        "size_bytes": 32599,
+        "sha256": "b670742a1662172b151b0e05e0e2550b3465aa51c13bc3b86b54aa80ed3d156d"
+      },
+      "source_hdfs_ls_R.txt": {
+        "file": "source_hdfs_ls_R.txt",
+        "size_bytes": 29259,
+        "sha256": "8c10b3e06b81d61e200f6e8b392a70e16e7a96c74b5dd182d06b9fc82b8a7ce7"
+      },
+      "source_file_checksums.sha256": {
+        "file": "source_file_checksums.sha256",
+        "size_bytes": 581,
+        "sha256": "69eb60a72cb0084d749db4c225e5b516058c88c00855dd6aa632e0add8922e1e"
+      },
+      "source_hdfs_checksum.txt": {
+        "file": "source_hdfs_checksum.txt",
+        "size_bytes": 645,
+        "sha256": "fd091d0899c45aece8a601d3caa0493ce8624db9178a4a63839bb1f594bc14aa"
+      },
+      "source_namenode_VERSION.txt": {
+        "file": "source_namenode_VERSION.txt",
+        "size_bytes": 214,
+        "sha256": "2b7e2d794e6a9ee5ad232c0e7223efffe9ce6a4124849bb92b8be6f1d9e6fd0e"
+      },
+      "source_worker1_datanode_VERSION.txt": {
+        "file": "source_worker1_datanode_VERSION.txt",
+        "size_bytes": 229,
+        "sha256": "a6a88bfd18d0fa4535e7202c58d2486a7bc2c6c8ce5a4aec57e0af5350d86201"
+      },
+      "source_worker2_datanode_VERSION.txt": {
+        "file": "source_worker2_datanode_VERSION.txt",
+        "size_bytes": 229,
+        "sha256": "b83ddbd4335cf81ddb1bf4a8fd847cc4a872879644a766b854cdcdfbd36d3e63"
+      },
+      "source_hashes.txt": {
+        "file": "source_hashes.txt",
+        "size_bytes": 968,
+        "sha256": "528a83d98fa25afaee6a3e8ef1a328b5e9be3ef764c39f3603b167058d2cdce4"
+      },
+      "lab_containers_before.txt": {
+        "file": "lab_containers_before.txt",
+        "size_bytes": 389,
+        "sha256": "78a235df748d79458129c930231b478aebbbbb09892cbb00946301007ca3ef84"
+      }
+    }
+  },
+  "backups": {
+    "stamp": "20270101T234831Z",
+    "created_at_utc": "2027-01-01T23:48:52Z/2027-01-01T23:57:21Z",
+    "location": "/home/julius/backups/nyc-mobility-mission015",
+    "outside_git_repo": true,
+    "format": "tar + gzip (tar -C /src -czf archive .) via conteneur temporaire ubuntu:24.04",
+    "source_mounted_read_only": true,
+    "consistency_note": "Lab B laissé actif : les 3 archives ont été prises séquentiellement à volume source monté en lecture seule, sans écriture applicative concurrente observée (listing/checksums restaurés identiques à la source)",
+    "archives": [
+      {
+        "volume": "lab_namenode",
+        "kind": "name_node",
+        "file": "lab_namenode_STAMP=20270101T234831Z.tgz",
+        "size_bytes": 64329,
+        "sha256": "c6928e0a9d85347d3e1c1de7b9a75328caf4eaf273bfb5112db84f1a0d3a0469",
+        "tar_entries": 20,
+        "backup_started_utc": "2027-01-01T23:48:52Z",
+        "backup_finished_utc": "2027-01-01T23:48:55Z",
+        "duration_seconds": 3
+      },
+      {
+        "volume": "lab_worker1_datanode",
+        "kind": "data_node",
+        "file": "lab_worker1_datanode_STAMP=20270101T234831Z.tgz",
+        "size_bytes": 3340873523,
+        "sha256": "9e895650c8b80294ca914fb5ac29f1a6e8d00131009db0981c491e7fe6831700",
+        "tar_entries": 238,
+        "backup_started_utc": "2027-01-01T23:48:55Z",
+        "backup_finished_utc": "2027-01-01T23:53:41Z",
+        "duration_seconds": 286
+      },
+      {
+        "volume": "lab_worker2_datanode",
+        "kind": "data_node",
+        "file": "lab_worker2_datanode_STAMP=20270101T234831Z.tgz",
+        "size_bytes": 3340871530,
+        "sha256": "93cd24ac661f75eb0e016ceb2ec0911e36e846264c49a92a203bafa23edee855",
+        "tar_entries": 238,
+        "backup_started_utc": "2027-01-01T23:53:41Z",
+        "backup_finished_utc": "2027-01-01T23:57:21Z",
+        "duration_seconds": 220
+      }
+    ],
+    "backup_hashes_file": {
+      "file": "backup_hashes.txt",
+      "size_bytes": 469,
+      "sha256": "934544a17c885fcdd69a841bb4174b90a516169c173bdd0e5a2c679961bccdcd"
+    },
+    "reusable_by_other_engineer": {
+      "archives_required": true,
+      "companion_snapshots": [
+        "source_fsck.txt",
+        "source_hdfs_ls_R.txt",
+        "source_file_checksums.sha256",
+        "source_hdfs_checksum.txt",
+        "source_*_VERSION.txt",
+        "backup_hashes.txt",
+        "lab_containers_before.txt"
+      ],
+      "drill_script": "scripts/hdfs_restore_drill_mission015.sh",
+      "restore_script": "scripts/hdfs_restore.sh"
+    }
+  },
+  "limits": [
+    "Les archives sont des copies de volumes montés à froid logiquement (pas de snapshot atomique multi-volumes) ; l'identité observée après restauration (VERSION, listing, fsck, checksums) confirme la cohérence pour cet état sans écriture applicative.",
+    "Aucun mécanisme de sauvegarde périodique automatique n'est ajouté par cette mission : la politique R-016 reste documentée dans docs/12.",
+    "Lab B n'a pas été arrêté pendant la sauvegarde pour respecter l'interdiction d'arrêt du cluster de production."
+  ]
+}

@@ -204,19 +204,39 @@ def seed_fixture(
     forecast_docs: list[dict[str, Any]] = []
     generated_at = "2026-01-05T00:05:00Z"
     forecast_timestamp = "2026-01-05T00:05:00Z"
+    v1_params = {
+        "alpha_zone_hour": 1.0,
+        "alpha_zone_hour_dow": 1.0,
+        "weekly_lag_weight": 0.3,
+        "lag_hours": 168,
+    }
+    v2_params = {
+        **v1_params,
+        "profile_weight": 0.6,
+        "lag24_weight": 0.1,
+        "lag168_weight": 0.3,
+        "fallback_policy": "renormalisation sur composantes disponibles, sinon profil",
+    }
     models = [
-        ("seasonal_blend_v1", "seasonal_profile_blend", forecast_timestamp, 1.0),
+        (
+            "seasonal_blend_v1",
+            "seasonal_profile_blend",
+            forecast_timestamp,
+            1.0,
+            v1_params,
+        ),
     ]
     if extra_forecast_model:
         models.append(
             (
                 "seasonal_blend_v2",
-                "seasonal_profile_blend",
+                "seasonal_two_lag_blend",
                 "2026-01-06T00:05:00Z",
                 1.15,
+                v2_params,
             )
         )
-    for model_version, model_type, model_timestamp, scale in models:
+    for model_version, model_type, model_timestamp, scale, model_params in models:
         for zone in FORECAST_ZONES:
             base = 30 if zone == 161 else 8
             for hour in range(24):
@@ -246,12 +266,7 @@ def seed_fixture(
                         "timezone": "America/New_York",
                         "training_start": "2025-01-01T00:00:00",
                         "training_end": "2025-08-31T23:00:00",
-                        "model_params": {
-                            "alpha_zone_hour": 1.0,
-                            "alpha_zone_hour_dow": 1.0,
-                            "weekly_lag_weight": 0.3,
-                            "lag_hours": 168,
-                        },
+                        "model_params": dict(model_params),
                     }
                 )
     db.forecast_hourly_zone.insert_many(forecast_docs)

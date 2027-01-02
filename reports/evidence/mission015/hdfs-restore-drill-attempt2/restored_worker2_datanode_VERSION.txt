@@ -1,0 +1,7 @@
+#Sat Jan 02 00:25:53 UTC 2027
+datanodeUuid=a6f2e849-a6fd-4aeb-b396-47cdac0ce47b
+storageType=DATA_NODE
+cTime=0
+clusterID=CID-2d6f04f8-89e7-49a5-9d96-b158e05049cb
+layoutVersion=-57
+storageID=DS-541550da-7881-42cf-a9aa-8a53f68abc72

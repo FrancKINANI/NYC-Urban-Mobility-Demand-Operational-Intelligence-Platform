@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,12 @@ const API_URL = process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 const OUT_DIR = process.env.EVIDENCE_DIR
   ? resolve(process.env.EVIDENCE_DIR)
   : join(ROOT, "reports", "evidence", "e2e");
+const EXPECTED_MODEL_VERSION =
+  process.env.EXPECTED_FORECAST_MODEL_VERSION ?? "seasonal_blend_v1";
+const EXPECTED_MODEL_TYPE =
+  EXPECTED_MODEL_VERSION === "seasonal_blend_v2"
+    ? "seasonal_two_lag_blend"
+    : "seasonal_profile_blend";
 
 // État partagé pour produire un rapport et des artefacts même en cas d'échec.
 const state = {
@@ -139,8 +145,9 @@ async function main() {
       forecastFirst.data?.at(-1)?.horizon_hour === 24 &&
       forecastFirst.data?.[0]?.target_hour === "2025-11-01T00:00:00" &&
       forecastFirst.data?.[0]?.forecast_origin === "2025-10-31T23:00:00" &&
-      forecastFirst.data?.[0]?.model_version === "seasonal_blend_v1",
-    detail: `rows=${forecastFirst.data?.length} model=${forecastFirst.data?.[0]?.model_version} origin=${forecastFirst.data?.[0]?.forecast_origin}`,
+      forecastFirst.data?.[0]?.model_version === EXPECTED_MODEL_VERSION &&
+      forecastFirst.data?.[0]?.model_type === EXPECTED_MODEL_TYPE,
+    detail: `rows=${forecastFirst.data?.length} model=${forecastFirst.data?.[0]?.model_version} type=${forecastFirst.data?.[0]?.model_type} expected=${EXPECTED_MODEL_VERSION} origin=${forecastFirst.data?.[0]?.forecast_origin}`,
   });
   results.push({
     check: "api-forecast-mandatory-warning",
@@ -297,10 +304,24 @@ async function main() {
     passed:
       (await page.getByText("Prévision horaire sur 24 h").count()) > 0 &&
       (await page.getByText("Origine de prévision").count()) > 0 &&
-      (await page.getByText("seasonal_blend_v1").count()) > 0 &&
+      (await page.getByText(EXPECTED_MODEL_VERSION).count()) > 0 &&
+      (await page.getByText(EXPECTED_MODEL_TYPE).count()) > 0 &&
+      (await page.getByText("yellow_2025_v001").count()) > 0 &&
+      (await page.getByText("run_e2e_fixture").count()) > 0 &&
       forecastTableRows === 24 &&
       (await page.getByLabel("Sélectionner la zone de prévision").inputValue()) === "161",
-    detail: `lignes tableau=${forecastTableRows} zone=161 modèle=seasonal_blend_v1`,
+    detail: `lignes tableau=${forecastTableRows} zone=161 modèle=${EXPECTED_MODEL_VERSION} type=${EXPECTED_MODEL_TYPE} provenance=dataset+run`,
+  });
+  results.push({
+    check: "forecast-view-model-type-and-provenance",
+    passed:
+      (await page.getByText("Modèle", { exact: true }).count()) > 0 &&
+      (await page.getByText(EXPECTED_MODEL_VERSION).count()) > 0 &&
+      (await page.getByText(EXPECTED_MODEL_TYPE).count()) > 0 &&
+      (await page.getByText("yellow_2025_v001").count()) > 0 &&
+      (await page.getByText("run_e2e_fixture").count()) > 0 &&
+      (await page.getByText("Origine de prévision").count()) > 0,
+    detail: `version active=${EXPECTED_MODEL_VERSION}, type=${EXPECTED_MODEL_TYPE}, dataset/run visibles`,
   });
   results.push({
     check: "forecast-view-mandatory-warning-2025-2026",
@@ -382,6 +403,32 @@ async function main() {
     detail: "Zone 4 : prévision 24 h affichée sans observation, comparaison vide explicite",
   });
 
+  // État de chargement pendant une requête Forecast retardée.
+  const loadingPage = await context.newPage();
+  loadingPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await loadingPage.route("**/api/v1/analytics/forecast*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await route.continue();
+  });
+  await loadingPage.goto(`${FRONTEND_URL}/forecast`, { waitUntil: "domcontentloaded" });
+  let loadingSeen = false;
+  try {
+    await loadingPage.getByText("Chargement de la prévision horaire…").waitFor({ timeout: 10_000 });
+    loadingSeen = true;
+    await loadingPage.screenshot({ path: join(OUT_DIR, "16-forecast-loading.png"), fullPage: true });
+  } catch {
+    loadingSeen = false;
+  }
+  await loadingPage.getByText("Prévision horaire sur 24 h").waitFor({ timeout: 20_000 });
+  results.push({
+    check: "forecast-loading-state-visible",
+    passed:
+      loadingSeen &&
+      (await loadingPage.getByText("Prévision horaire sur 24 h").count()) > 0,
+    detail: `état de chargement observé=${loadingSeen}, contenu rendu ensuite`,
+  });
+  await loadingPage.close();
+
   // Erreur API 503 simulée par interception réseau puis récupération par « Réessayer ».
   const errorPage = await context.newPage();
   errorPage.on("console", (message) => {
@@ -440,7 +487,8 @@ async function main() {
     detail: "Période globale 2025-03-01 sans données : état vide explicite",
   });
 
-  await context.tracing.stop();
+  const tracePath = join(OUT_DIR, "trace.zip");
+  await context.tracing.stop({ path: tracePath });
   state.tracingStarted = false;
   await context.close();
   await browser.close();
@@ -461,6 +509,9 @@ async function main() {
     frontend_url: FRONTEND_URL,
     api_url: API_URL,
     chromium: executablePath,
+    expected_forecast_model_version: EXPECTED_MODEL_VERSION,
+    expected_forecast_model_type: EXPECTED_MODEL_TYPE,
+    trace: tracePath,
     api_checks: apiChecks,
     results,
     console_errors: consoleErrors,
@@ -516,6 +567,8 @@ main().catch(async (error) => {
     frontend_url: FRONTEND_URL,
     api_url: API_URL,
     chromium: state.executablePath,
+    expected_forecast_model_version: EXPECTED_MODEL_VERSION,
+    expected_forecast_model_type: EXPECTED_MODEL_TYPE,
     error: String(error?.stack ?? error),
     failure_artifacts: failureArtifacts,
     api_checks: state.apiChecks,

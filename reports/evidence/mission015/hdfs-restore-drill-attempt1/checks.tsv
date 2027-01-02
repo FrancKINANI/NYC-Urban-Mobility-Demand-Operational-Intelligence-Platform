@@ -1,0 +1,19 @@
+PASS	archives_sha256	3 archives vérifiées contre backup_hashes.txt
+PASS	restore_reused	volumes mission015_restore_namenode / worker1 / worker2 déjà restaurés
+PASS	namenode_http_active	NameNode actif (JMX http://localhost:9870 state=active)
+PASS	datanodes_live	2 DataNodes LIVE vus par le NameNode restauré
+PASS	safe_mode_off	NameNode sorti du safe mode
+FAIL	namenode_VERSION_identiques	VERSION NameNode restauré différent de la source
+FAIL	worker1_datanode_VERSION_identiques	VERSION DataNode worker1 restauré différent
+FAIL	worker2_datanode_VERSION_identiques	VERSION DataNode worker2 restauré différent
+PASS	fsck_healthy	HEALTHY, 99 fichiers, 112 blocs, 5 433 221 928 B, 0 missing/corrupt
+PASS	hdfs_listing_identique	227 entrées identiques au snapshot source
+PASS	file_read_sha256	4 fichiers témoins relus par hdfs dfs -cat, SHA-256 identiques
+PASS	hdfs_checksums	4 checksums HDFS (MD5-of-0MD5-of-512CRC32C) identiques
+FAIL	isolation	contrôle d'isolation non conforme (voir isolation.txt)
+PASS	invalid_archive_guards	5 refus attendus (archive incomplète, gzip corrompu, cible interdite, cible existante, aucun volume résiduel)
+PASS	source_lab_containers_inchanges	IDs, StartedAt et santé des 3 conteneurs Lab B identiques
+PASS	source_versions_inchangees	VERSION NameNode/DataNodes source identiques
+PASS	source_hdfs_listing_inchange	listing HDFS source identique au snapshot (lecture seule)
+PASS	source_volumes_presents	tous les volumes préexistants toujours présents
+PASS	cleanup	conteneurs, réseau et volumes mission015_restore_* supprimés

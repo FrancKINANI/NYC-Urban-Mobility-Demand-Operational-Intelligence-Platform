@@ -1,0 +1,16 @@
+=== conteneurs de restauration : ports et montages ===
+container=/mission015-restore-master network=mission015_restore_net published_ports=0 publishAllPorts=false portBindings={} exposed_ports=4
+mount volume mission015_restore_namenode -> /home/ubuntu/.data/hadoop/namenode
+
+container=/mission015-restore-worker1 network=mission015_restore_net published_ports=0 publishAllPorts=false portBindings={} exposed_ports=4
+mount volume mission015_restore_worker1_datanode -> /home/ubuntu/.data/hadoop/datanode
+
+container=/mission015-restore-worker2 network=mission015_restore_net published_ports=0 publishAllPorts=false portBindings={} exposed_ports=4
+mount volume mission015_restore_worker2_datanode -> /home/ubuntu/.data/hadoop/datanode
+
+=== variables ALLOW_NAMENODE_FORMAT ===
+mission015-restore-master: ALLOW_NAMENODE_FORMAT absent
+mission015-restore-worker1: ALLOW_NAMENODE_FORMAT absent
+mission015-restore-worker2: ALLOW_NAMENODE_FORMAT absent
+=== recherche de formatage dans les logs ===
+aucun formatage détecté

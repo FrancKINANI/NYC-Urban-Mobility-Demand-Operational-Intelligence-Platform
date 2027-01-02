@@ -18,14 +18,20 @@ from pymongo import MongoClient
 
 from src.core.config import Settings
 from src.forecasting.evaluation import (
+    DEFAULT_MODEL_VERSION,
     FORECAST_ORIGIN,
     HORIZON_HOURS,
     LOW_VOLUME_PICKUPS_THRESHOLD,
     MODEL_TYPE,
     MODEL_TYPE_LABEL,
+    MODEL_TYPE_LABEL_V2,
+    MODEL_TYPE_V2,
     MODEL_VERSION,
+    MODEL_VERSION_V2,
     ModelParams,
     PartitionData,
+    TwoLagBlendParams,
+    predict_seasonal_blend_v2,
     build_splits,
     fit_seasonal_profile,
     lag_source_indices,
@@ -58,15 +64,28 @@ def _evaluate_partition(
     series: DemandSeries,
     partition: PartitionData,
     model: Any,
+    lag24_source: np.ndarray,
     lag168_source: np.ndarray,
+    model_version: str = MODEL_VERSION,
 ) -> dict[str, Any]:
-    candidate = predict_candidate(
-        model,
-        series.hours,
-        series.values,
-        partition.split.indices,
-        lag168_source,
-    )
+    if model_version == MODEL_VERSION_V2:
+        candidate = predict_seasonal_blend_v2(
+            model,
+            series.hours,
+            series.values,
+            partition.split.indices,
+            lag24_source,
+            lag168_source,
+            TwoLagBlendParams(),
+        )
+    else:
+        candidate = predict_candidate(
+            model,
+            series.hours,
+            series.values,
+            partition.split.indices,
+            lag168_source,
+        )
     predictions = {
         "baseline_naive_t24": partition.lag24,
         "baseline_seasonal_t168": partition.lag168,
@@ -142,12 +161,170 @@ def _json_dump(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def fit_forecast_model(
+    series: DemandSeries,
+    train: Any,
+    validation: PartitionData,
+    model_version: str,
+) -> dict[str, Any]:
+    """Entraîne le modèle demandé sur le train uniquement (aucune fuite)."""
+    if model_version == MODEL_VERSION_V2:
+        blend_params = TwoLagBlendParams()
+        params = ModelParams(
+            alpha_zone_hour=blend_params.alpha_zone_hour,
+            alpha_zone_hour_dow=blend_params.alpha_zone_hour_dow,
+            weekly_lag_weight=0.3,
+            lag_hours=168,
+        )
+        model = fit_seasonal_profile(
+            series,
+            fit_start_index=train.start_index,
+            fit_end_index=train.end_index,
+            params=params,
+        )
+        model_type = MODEL_TYPE_V2
+        model_type_label = MODEL_TYPE_LABEL_V2
+        model_params = {**params.to_dict(), **blend_params.to_dict()}
+        selection = {
+            "selection_metric": "validation_independante_Mission_015",
+            "parameters_source": (
+                "poids fixes 0.6/0.1/0.3 et alphas 1.0/1.0 figés avant "
+                "l'évaluation finale décembre ; validation non réutilisée pour régler"
+            ),
+            "selected": model_params,
+            "grid_size": 1,
+        }
+    elif model_version == MODEL_VERSION:
+        selection = select_hyperparameters(series, validation)
+        params = ModelParams(**selection["selected"])
+        model = fit_seasonal_profile(
+            series,
+            fit_start_index=train.start_index,
+            fit_end_index=train.end_index,
+            params=params,
+        )
+        model_type = MODEL_TYPE
+        model_type_label = MODEL_TYPE_LABEL
+        model_params = params.to_dict()
+    else:
+        raise RuntimeError(f"model_version inconnu : {model_version!r}")
+    return {
+        "params": params,
+        "model": model,
+        "model_type": model_type,
+        "model_type_label": model_type_label,
+        "model_params": model_params,
+        "selection": selection,
+    }
+
+
+def generate_candidate_documents(
+    db: Any,
+    *,
+    dataset_version: str,
+    model_version: str = DEFAULT_MODEL_VERSION,
+    forecast_timestamp: str | None = None,
+    generated_at: str | None = None,
+) -> dict[str, Any]:
+    """Génère et retourne les documents candidats sans aucune écriture MongoDB."""
+    run = db.pipeline_runs.find_one(
+        {"status": "SUCCEEDED", "dataset_version": dataset_version},
+        sort=[("started_at", -1)],
+    )
+    if not run or not run.get("run_id"):
+        raise RuntimeError(
+            f"Aucun run SUCCEEDED pour dataset_version={dataset_version!r}"
+        )
+    run_id = str(run["run_id"])
+    dataset = str(run["dataset_version"])
+    series = load_demand_series(db, dataset_version=dataset, run_id=run_id)
+    splits = build_splits(series.hours)
+    fitted = fit_forecast_model(series, splits["train"], partitions_validation(series), model_version)
+    model = fitted["model"]
+    origin = FORECAST_ORIGIN
+    target_hours = [
+        origin + timedelta(hours=step) for step in range(1, HORIZON_HOURS + 1)
+    ]
+    target_isos = [hour.isoformat() for hour in target_hours]
+    timestamp = forecast_timestamp or utc_now_iso()
+    generated = generated_at or timestamp
+    prediction = None
+    prediction_stats: dict[str, Any] | None = None
+    if model_version == MODEL_VERSION_V2:
+        target_indices = np.array(
+            [series.hours.index(hour) for hour in target_hours], dtype=np.int32
+        )
+        two_lag = predict_seasonal_blend_v2(
+            model,
+            series.hours,
+            series.values,
+            target_indices,
+            lag_source_indices(series.hours, 24),
+            lag_source_indices(series.hours, 168),
+            TwoLagBlendParams(),
+        )
+        prediction = two_lag.prediction
+        lag24_missing = ~np.isfinite(two_lag.lag24)
+        lag168_missing = ~np.isfinite(two_lag.lag168)
+        prediction_stats = {
+            "cells_total": int(prediction.size),
+            "lag24_missing_cells": int(lag24_missing.sum()),
+            "lag168_missing_cells": int(lag168_missing.sum()),
+            "renormalized_cells": int(
+                ((lag24_missing & ~lag168_missing) | (~lag24_missing & lag168_missing)).sum()
+            ),
+            "profile_only_cells": int((lag24_missing & lag168_missing).sum()),
+            "finite_predictions": int(np.isfinite(prediction).sum()),
+            "negative_predictions": int((prediction < 0).sum()),
+            "zero_predictions_raw": int((prediction == 0.0).sum()),
+        }
+    documents = build_forecast_documents(
+        series,
+        model,
+        forecast_timestamp=timestamp,
+        generated_at=generated,
+        origin=origin,
+        horizon=HORIZON_HOURS,
+        model_version=model_version,
+        model_type=fitted["model_type"],
+        model_params=fitted["model_params"],
+        prediction=prediction,
+    )
+    return {
+        "documents": documents,
+        "run_id": run_id,
+        "dataset_version": dataset,
+        "model_version": model_version,
+        "model_type": fitted["model_type"],
+        "model_type_label": fitted["model_type_label"],
+        "model_params": fitted["model_params"],
+        "selection": fitted["selection"],
+        "origin": origin,
+        "target_hours": target_hours,
+        "target_isos": target_isos,
+        "zones": list(series.zones),
+        "forecast_timestamp": timestamp,
+        "generated_at": generated,
+        "training_start": series.hours[model.fit_start_index].isoformat(),
+        "training_end": series.hours[model.fit_end_index].isoformat(),
+        "prediction_stats": prediction_stats,
+    }
+
+
+def partitions_validation(series: DemandSeries) -> PartitionData:
+    """Partition validation (utilisée pour la sélection V1)."""
+    splits = build_splits(series.hours)
+    lag24_source = lag_source_indices(series.hours, 24)
+    lag168_source = lag_source_indices(series.hours, 168)
+    return partition_data(series, splits["validation"], lag24_source, lag168_source)
+
+
 def run_forecast(
     *,
     mongo_uri: str,
     mongo_db: str,
     dataset_version: str,
-    model_version: str = MODEL_VERSION,
+    model_version: str = DEFAULT_MODEL_VERSION,
     publish: bool = False,
     replace_existing: bool = False,
     evidence_dir: Path | None = None,
@@ -187,16 +364,15 @@ def run_forecast(
         }
         validation = partitions["validation"]
         test = partitions["test"]
-
-        selection = select_hyperparameters(series, validation)
-        params = ModelParams(**selection["selected"])
         train = splits["train"]
-        model = fit_seasonal_profile(
-            series,
-            fit_start_index=train.start_index,
-            fit_end_index=train.end_index,
-            params=params,
-        )
+
+        fitted = fit_forecast_model(series, train, validation, model_version)
+        params = fitted["params"]
+        model = fitted["model"]
+        model_type = fitted["model_type"]
+        model_type_label = fitted["model_type_label"]
+        model_params = fitted["model_params"]
+        selection = fitted["selection"]
         leakage = leakage_checks(series, splits, lag24_source, lag168_source, model)
         if not leakage["all_passed"]:
             raise RuntimeError(f"Contrôles anti-leakage échoués : {leakage['checks']}")
@@ -210,9 +386,9 @@ def run_forecast(
             "missing_policy": "heure/cellule absente = NaN, jamais assimilée à zéro",
             "model": {
                 "model_version": model_version,
-                "model_type": MODEL_TYPE,
-                "model_type_label": MODEL_TYPE_LABEL,
-                "params": params.to_dict(),
+                "model_type": model_type,
+                "model_type_label": model_type_label,
+                "params": model_params,
                 "training_range": {
                     "start": series.hours[model.fit_start_index].isoformat(),
                     "end": series.hours[model.fit_end_index].isoformat(),
@@ -230,8 +406,12 @@ def run_forecast(
                 for name, split in splits.items()
             },
             "leakage_checks": leakage,
-            "validation": _evaluate_partition(series, validation, model, lag168_source),
-            "test": _evaluate_partition(series, test, model, lag168_source),
+            "validation": _evaluate_partition(
+                series, validation, model, lag24_source, lag168_source, model_version
+            ),
+            "test": _evaluate_partition(
+                series, test, model, lag24_source, lag168_source, model_version
+            ),
         }
 
         publication: dict[str, Any] | None = None
@@ -243,6 +423,20 @@ def run_forecast(
             target_isos = [hour.isoformat() for hour in target_hours]
             forecast_timestamp = utc_now_iso()
             generated_at = forecast_timestamp
+            target_indices = np.array(
+                [series.hours.index(hour) for hour in target_hours], dtype=np.int32
+            )
+            publication_prediction = None
+            if model_version == MODEL_VERSION_V2:
+                publication_prediction = predict_seasonal_blend_v2(
+                    model,
+                    series.hours,
+                    series.values,
+                    target_indices,
+                    lag24_source,
+                    lag168_source,
+                    TwoLagBlendParams(),
+                ).prediction
             documents = build_forecast_documents(
                 series,
                 model,
@@ -251,6 +445,9 @@ def run_forecast(
                 origin=origin,
                 horizon=HORIZON_HOURS,
                 model_version=model_version,
+                model_type=model_type,
+                model_params=model_params,
+                prediction=publication_prediction,
             )
             first_report = publish_forecast(
                 db,
@@ -270,6 +467,9 @@ def run_forecast(
                 origin=origin,
                 horizon=HORIZON_HOURS,
                 model_version=model_version,
+                model_type=model_type,
+                model_params=model_params,
+                prediction=publication_prediction,
             )
             rerun_report = publish_forecast(
                 db,
@@ -300,8 +500,8 @@ def run_forecast(
                 "dataset_version": dataset,
                 "run_id": run_id,
                 "model_version": model_version,
-                "model_type": MODEL_TYPE,
-                "model_params": params.to_dict(),
+                "model_type": model_type,
+                "model_params": model_params,
                 "forecast_origin": origin.isoformat(),
                 "horizon_hours": HORIZON_HOURS,
                 "target_hours": target_isos,
@@ -332,7 +532,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mongo-uri", default=settings.mongo_uri)
     parser.add_argument("--mongo-db", default=settings.mongodb_db)
     parser.add_argument("--dataset-version", default=settings.dataset_version)
-    parser.add_argument("--model-version", default=MODEL_VERSION)
+    parser.add_argument("--model-version", default=DEFAULT_MODEL_VERSION)
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--replace-existing", action="store_true")
     parser.add_argument("--evidence-dir", type=Path, default=None)

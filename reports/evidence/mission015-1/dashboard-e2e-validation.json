@@ -1,0 +1,267 @@
+{
+  "all_passed": true,
+  "api_checks": {
+    "forecast": {
+      "dataset_version": "yellow_2025_v001",
+      "first_cached": false,
+      "first_target_hour": "2025-11-01T00:00:00",
+      "forecast_origin": "2025-10-31T23:00:00",
+      "horizons": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "last_target_hour": "2025-11-01T23:00:00",
+      "model_type": "seasonal_two_lag_blend",
+      "model_version": "seasonal_blend_v2",
+      "rows": 24,
+      "run_id": "run_e2e_fixture",
+      "second_cached": true,
+      "unknown_model_code": "FORECAST_NOT_FOUND",
+      "unknown_model_status": 404,
+      "warnings": [
+        "Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.",
+        "Les volumes représentent les courses enregistrées (demande observée), pas la demande non satisfaite."
+      ]
+    },
+    "health": {
+      "mongodb": "ok",
+      "redis": "ok",
+      "status": "ok"
+    },
+    "latestRun": {
+      "code_version": "e2e-fixture",
+      "completed_at": "2026-01-05T00:02:00Z",
+      "config_hash": "fixture",
+      "dataset_version": "yellow_2025_v001",
+      "flagged_rows": 10,
+      "input_files": 1,
+      "notes": "Fixture E2E déterministe — aucune donnée de production.",
+      "raw_rows": 1000,
+      "rejected_rows": 0,
+      "run_id": "run_e2e_fixture",
+      "started_at": "2026-01-05T00:00:00Z",
+      "status": "SUCCEEDED",
+      "valid_rows": 1000
+    },
+    "overview": {
+      "comparison": {
+        "current_pickups": 30967,
+        "mask_reason": "REFERENCE_ZERO",
+        "previous_pickups": 0,
+        "reference_period": {
+          "from": "2024-12-25",
+          "to": "2024-12-31"
+        },
+        "variation_pct": null,
+        "variation_pct_masked": false
+      },
+      "first_cached": false,
+      "pickups_total": 30967,
+      "second_cached": true
+    }
+  },
+  "artifacts": [
+    {
+      "bytes": 215597,
+      "path": "reports/evidence/mission015-1/e2e-local/01-overview-desktop.png",
+      "sha256": "fedd30a9e1eefc9a12bc7b5c569a727d86c51a7f3c13964456b2c71de74209e9"
+    },
+    {
+      "bytes": 198930,
+      "path": "reports/evidence/mission015-1/e2e-local/02-demand-desktop.png",
+      "sha256": "7d0794d22fd48ac94f623d3e0561582613bb90e54e480be2b98438c7b89d7053"
+    },
+    {
+      "bytes": 232294,
+      "path": "reports/evidence/mission015-1/e2e-local/03-demand-heatmap-desktop.png",
+      "sha256": "760765ef1ac899f5f162f4deecda0612d7710233a5d342bcbdd37b2606ed322d"
+    },
+    {
+      "bytes": 175064,
+      "path": "reports/evidence/mission015-1/e2e-local/04-performance-desktop.png",
+      "sha256": "af17e272a58de3a80be36a97aa7d1df27a82ffa05ecf5eded92c553fe96f8e01"
+    },
+    {
+      "bytes": 590417,
+      "path": "reports/evidence/mission015-1/e2e-local/05-od-flows-desktop.png",
+      "sha256": "e1e1a263226cd4fa2d23131490fe02d3580ce6060c99cf04f53e1fd509d552ae"
+    },
+    {
+      "bytes": 591993,
+      "path": "reports/evidence/mission015-1/e2e-local/06-od-flows-page2-desktop.png",
+      "sha256": "4a26fd627538ced40e9dc46f36893adfa8963b5763342f72ef5acd21091833db"
+    },
+    {
+      "bytes": 220937,
+      "path": "reports/evidence/mission015-1/e2e-local/07-overview-tablet.png",
+      "sha256": "aad587de263dbd7a75aa2bc160f9efd207b4b8d01b01fc815eff6c81612c2b61"
+    },
+    {
+      "bytes": 215312,
+      "path": "reports/evidence/mission015-1/e2e-local/08-overview-mobile.png",
+      "sha256": "661fafb2828cb74957c69190710728933df10ef2fcd0f0087a3c366802079e0a"
+    },
+    {
+      "bytes": 411140,
+      "path": "reports/evidence/mission015-1/e2e-local/09-od-flows-mobile.png",
+      "sha256": "f0d290871e7f964104857d6674fda4f30de594fe2bf4d8167b0cc07cb7db9e2e"
+    },
+    {
+      "bytes": 263716,
+      "path": "reports/evidence/mission015-1/e2e-local/10-forecast-desktop.png",
+      "sha256": "1ec7eaa0d8e9e6517425c25e39c28b9939345c26eaf230c6986d8efa2c4e82d0"
+    },
+    {
+      "bytes": 228855,
+      "path": "reports/evidence/mission015-1/e2e-local/11-forecast-mobile.png",
+      "sha256": "487018da051f3078c86fde651cc4ec5ba19f81266b18cc2bef42c8f3384201ec"
+    },
+    {
+      "bytes": 108661,
+      "path": "reports/evidence/mission015-1/e2e-local/12-forecast-empty.png",
+      "sha256": "9662b1485a3fe7c65648a725c2d6ab9c3ed49d548d18da7f6cc2552ae1cbc39c"
+    },
+    {
+      "bytes": 272002,
+      "path": "reports/evidence/mission015-1/e2e-local/13-forecast-absence-observation.png",
+      "sha256": "a1e6d44a3e66a93445ceb1bf2b41e139b3d9a6704df6d0750e5b8119b5d2719e"
+    },
+    {
+      "bytes": 75204,
+      "path": "reports/evidence/mission015-1/e2e-local/14-overview-error-503.png",
+      "sha256": "dddb435fc84b02bc21dbd9e02fa21c3249d454f5f4d304a1acf1d05f26dd9c2e"
+    },
+    {
+      "bytes": 100452,
+      "path": "reports/evidence/mission015-1/e2e-local/15-demand-empty-period.png",
+      "sha256": "29ea94536ccd7a4da963126ce43902f447ada324924d162ee28feb4bc6eb272f"
+    },
+    {
+      "bytes": 86941,
+      "path": "reports/evidence/mission015-1/e2e-local/16-forecast-loading.png",
+      "sha256": "0a42ff1e3fdc19a9d3465ac3180df072b0dd0893c57c2a96c0863fff3953943b"
+    },
+    {
+      "bytes": 7913,
+      "path": "reports/evidence/mission015-1/e2e-local/real-backend-verification.json",
+      "sha256": "c78aee08a0fce84ae0861ec4a5325b6d5e8229ba372dd5b131af510303dfa383"
+    },
+    {
+      "bytes": 13115475,
+      "path": "reports/evidence/mission015-1/e2e-local/trace.zip",
+      "sha256": "0b45e8e56d1765f4795f74209b8f534ce1941050bc4c7e2cd1f6d6a64f4c5ddd"
+    }
+  ],
+  "captured_at": "2027-01-02T04:19:25Z",
+  "execution": {
+    "browser": "Playwright chromium headless shell",
+    "checks_passed": 32,
+    "checks_total": 32,
+    "command": "E2E_EXTRA_FORECAST_MODEL=1 EXPECTED_FORECAST_MODEL_VERSION=seasonal_blend_v2 scripts/run_e2e_local.sh --evidence-dir reports/evidence/mission015-1/e2e-local",
+    "console_errors": [],
+    "environment": "fixture E2E isolée (base éphémère nyc_mobility_e2e_local_* supprimée, préfixe Redis dédié nettoyé par SCAN+DEL, ports 18080/15173)",
+    "expected_forecast_model_type": "seasonal_two_lag_blend",
+    "expected_forecast_model_version": "seasonal_blend_v2",
+    "page_errors": [],
+    "passed": true,
+    "real_backend": true,
+    "trace": "/home/julius/Documents/Ecole-IA-ML/03-Projets/Big Data et Bases de Données NoSQL/NYC_Urban_Mobility_Intelligence/reports/evidence/mission015-1/e2e-local/trace.zip"
+  },
+  "limitations": [
+    "E2E exécuté sur fixture isolée avec V2 publiée par défaut (deux versions présentes), pas sur la base active nyc_mobility ; la cohérence sur nyc_mobility est prouvée par v2-publication-validation.json, redis-version-coherence.json et api-version-validation.json.",
+    "Le frontend n’a pas été modifié : aucun sélecteur V1/V2 ajouté ; la version active est affichée dynamiquement depuis la réponse API."
+  ],
+  "manifest_type": "dashboard_e2e_validation",
+  "required_checks": {
+    "api-forecast-available-24h": {
+      "check": "api-forecast-available-24h",
+      "detail": "rows=24 model=seasonal_blend_v2 type=seasonal_two_lag_blend expected=seasonal_blend_v2 origin=2025-10-31T23:00:00",
+      "passed": true
+    },
+    "forecast-empty-state-for-day-without-publication": {
+      "check": "forecast-empty-state-for-day-without-publication",
+      "detail": "Journée 2025-11-02 sans prévision : état vide explicite",
+      "passed": true
+    },
+    "forecast-loading-state-visible": {
+      "check": "forecast-loading-state-visible",
+      "detail": "état de chargement observé=true, contenu rendu ensuite",
+      "passed": true
+    },
+    "forecast-missing-observed-comparison": {
+      "check": "forecast-missing-observed-comparison",
+      "detail": "Zone 4 : prévision 24 h affichée sans observation, comparaison vide explicite",
+      "passed": true
+    },
+    "forecast-null-observation-not-assimilated-to-zero": {
+      "check": "forecast-null-observation-not-assimilated-to-zero",
+      "detail": "cellules « Aucune observation »=1",
+      "passed": true
+    },
+    "forecast-view-mandatory-warning-2025-2026": {
+      "check": "forecast-view-mandatory-warning-2025-2026",
+      "detail": "Mention obligatoire 2025 ≠ 2026 affichée dans la vue Forecast",
+      "passed": true
+    },
+    "forecast-view-model-type-and-provenance": {
+      "check": "forecast-view-model-type-and-provenance",
+      "detail": "version active=seasonal_blend_v2, type=seasonal_two_lag_blend, dataset/run visibles",
+      "passed": true
+    },
+    "forecast-view-renders-24h-series-and-provenance": {
+      "check": "forecast-view-renders-24h-series-and-provenance",
+      "detail": "lignes tableau=24 zone=161 modèle=seasonal_blend_v2 type=seasonal_two_lag_blend provenance=dataset+run",
+      "passed": true
+    },
+    "no-console-errors": {
+      "check": "no-console-errors",
+      "detail": "aucune",
+      "passed": true
+    },
+    "no-page-errors": {
+      "check": "no-page-errors",
+      "detail": "aucune",
+      "passed": true
+    },
+    "overview-error-503-and-retry-recovery": {
+      "check": "overview-error-503-and-retry-recovery",
+      "detail": "503 MONGODB_UNAVAILABLE affiché puis récupération après Réessayer",
+      "passed": true
+    }
+  },
+  "source_report": "reports/evidence/mission015-1/e2e-local/real-backend-verification.json",
+  "ui_validation": {
+    "absence_is_not_zero": true,
+    "empty_state": true,
+    "error_state_and_retry": true,
+    "frontend_source_files_modified": [],
+    "loading_state": true,
+    "model_version_and_type_displayed": true,
+    "no_v1_v2_selector_added": true,
+    "observations_vs_predictions_distinct": true,
+    "provenance_dataset_run_origin_timestamp_displayed": true,
+    "v2_displayed_by_default": true
+  }
+}

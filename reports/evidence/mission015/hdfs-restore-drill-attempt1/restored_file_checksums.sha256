@@ -1,0 +1,4 @@
+83715e6de71d0c45b2e38bb08b2d0c914037acd48944fcd8c855f469f85d3942  /lab/a_lab/output/wordcount/part-r-00000
+8b701750df22be15bcceea7bef4404844e405a219dc7d83058baea01db57e73f  /data/nyc_mobility/quarantine/yellow_taxi/year=2025/month=01/yellow_tripdata_2025-01.quarantine.parquet
+a5c0a86491b25de88ad484240cc5ebcdb8861f5af94b8b289502df860ba9bbb0  /data/nyc_mobility/apps/nyc-mobility-analytics-mapreduce.jar
+f6db0c79b37471b78c11c9441beacbcda38e65cb268673b7315a5bdaea66c9b1  /data/nyc_mobility/aggregates/yellow_2025_v001/run_20261229T1842Z_m009_c/job_a/demand_hourly_zone/part-r-00000

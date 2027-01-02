@@ -1,0 +1,156 @@
+{
+  "all_passed": true,
+  "cache_audit": {
+    "cache_aside": true,
+    "collision_v1_v2_risk": "absent : model_version résolu inclus dans la clé",
+    "default_resolution_before_key": true,
+    "forecast_key_includes_model_version": true,
+    "invalidation_operation": "SCAN + DEL ciblé sur prefix:dataset:run:forecast:*",
+    "no_flush_commands_used": true,
+    "pattern": "prefix:dataset_version:run_id:endpoint:params_triés",
+    "ttl_seconds_configured": 300,
+    "ttl_seconds_observed": 300
+  },
+  "captured_at": "2027-01-02T04:14:13Z",
+  "dataset_version": "yellow_2025_v001",
+  "final_keys": [
+    "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:demand:from=2025-11-01:granularity=hour:to=2025-11-01:zone_id=161",
+    "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161",
+    "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161",
+    "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:overview:from=2025-11-01:to=2025-11-01"
+  ],
+  "initial_targeted_cleanup": {
+    "deleted_keys": [],
+    "dry_run": false,
+    "matched": 7,
+    "operation": "SCAN + DEL ciblé (aucun FLUSHDB/FLUSHALL)",
+    "pattern": "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:*",
+    "remaining": 0,
+    "scanned": 7
+  },
+  "manifest_type": "redis_version_coherence_validation",
+  "prefix": "nyc-mob",
+  "redis_url": "redis://127.0.0.1:6379/0",
+  "run_id": "run_20261229T1842Z_m009_c",
+  "scenarios": [
+    {
+      "cached": false,
+      "first_prediction": 120.211,
+      "keys_after": [
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:demand:from=2025-11-01:granularity=hour:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:overview:from=2025-11-01:to=2025-11-01"
+      ],
+      "name": "1_miss_v2_default",
+      "passed": true,
+      "resolved_model_version": "seasonal_blend_v2",
+      "rows": 24,
+      "status": 200
+    },
+    {
+      "default_resolution_mongodb": "seasonal_blend_v2",
+      "mongodb_collection": "forecast_hourly_zone",
+      "mongodb_rows_matched": 24,
+      "name": "2_mongodb_read_on_miss",
+      "passed": true,
+      "response_cached": false,
+      "sample_mongodb": {
+        "horizon_hour": 1,
+        "pickup_location_id": 161,
+        "predicted_pickups": 120.211,
+        "target_hour": "2025-11-01T00:00:00"
+      },
+      "sample_response": {
+        "horizon_hour": 1,
+        "pickup_location_id": 161,
+        "predicted_pickups": 120.211,
+        "target_hour": "2025-11-01T00:00:00"
+      }
+    },
+    {
+      "cached": true,
+      "key": "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161",
+      "name": "3_hit_v2",
+      "passed": true,
+      "same_data_as_scenario_1": true,
+      "ttl_seconds_observed": 300,
+      "ttl_within_300s": true
+    },
+    {
+      "first_cached": false,
+      "first_prediction": 118.429,
+      "keys": [
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:demand:from=2025-11-01:granularity=hour:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:overview:from=2025-11-01:to=2025-11-01"
+      ],
+      "model_type": "seasonal_profile_blend",
+      "name": "4_explicit_v1",
+      "passed": true,
+      "resolved_model_version": "seasonal_blend_v1",
+      "second_cached": true,
+      "status": 200,
+      "v2_first_prediction": 120.211
+    },
+    {
+      "expected_pattern": "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:*",
+      "keys_after": [
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:demand:from=2025-11-01:granularity=hour:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:overview:from=2025-11-01:to=2025-11-01"
+      ],
+      "keys_before": [
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:demand:from=2025-11-01:granularity=hour:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:overview:from=2025-11-01:to=2025-11-01"
+      ],
+      "matched": 2,
+      "name": "5_targeted_invalidation",
+      "operation": "SCAN + DEL ciblé (aucun FLUSHDB/FLUSHALL)",
+      "other_prefix_sentinel_preserved": true,
+      "overview_key_preserved": true,
+      "passed": true,
+      "pattern": "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:*",
+      "remaining_forecast_keys": [],
+      "ttl_seconds_observed": 300
+    },
+    {
+      "first_cached": false,
+      "keys_recreated": [
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161"
+      ],
+      "name": "6_reread_after_invalidation",
+      "passed": true,
+      "resolved_model_version": "seasonal_blend_v2",
+      "same_data_as_scenario_1": true,
+      "second_cached": true
+    },
+    {
+      "keys": [
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161",
+        "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161"
+      ],
+      "name": "7_key_isolation_v1_v2",
+      "passed": true,
+      "v1_key": "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v1:to=2025-11-01:zone_id=161",
+      "v1_key_deleted_only": true,
+      "v1_miss_after_its_key_delete": false,
+      "v1_payload_filters": {
+        "from": "2025-11-01",
+        "model_version": "seasonal_blend_v1",
+        "to": "2025-11-01",
+        "zone_id": 161
+      },
+      "v2_hit_after_v1_key_delete": true,
+      "v2_key": "nyc-mob:yellow_2025_v001:run_20261229T1842Z_m009_c:forecast:from=2025-11-01:model_version=seasonal_blend_v2:to=2025-11-01:zone_id=161",
+      "v2_key_still_present": true,
+      "v2_payload_filters": {
+        "from": "2025-11-01",
+        "model_version": "seasonal_blend_v2",
+        "to": "2025-11-01",
+        "zone_id": 161
+      }
+    }
+  ]
+}

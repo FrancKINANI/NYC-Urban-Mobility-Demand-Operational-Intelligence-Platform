@@ -1,0 +1,179 @@
+{
+  "all_passed": true,
+  "captured_at": "2027-01-02T04:14:14Z",
+  "checks": [
+    {
+      "forecast_timestamp": "2027-01-02T04:11:26Z",
+      "meta_dataset_version": "yellow_2025_v001",
+      "meta_run_id": "run_20261229T1842Z_m009_c",
+      "name": "default_without_model_version_returns_v2",
+      "passed": true,
+      "resolved_model_version": "seasonal_blend_v2",
+      "row_fields": [
+        "target_hour",
+        "pickup_location_id",
+        "predicted_pickups",
+        "horizon_hour",
+        "forecast_origin",
+        "forecast_timestamp",
+        "model_version",
+        "model_type",
+        "dataset_version",
+        "run_id",
+        "generated_at"
+      ],
+      "rows": 24
+    },
+    {
+      "name": "explicit_v2_returns_v2",
+      "passed": true,
+      "resolved_model_version": "seasonal_blend_v2",
+      "same_business_rows_as_default": true
+    },
+    {
+      "first_prediction_v1": 87.301,
+      "first_prediction_v2": 82.53,
+      "forecast_timestamp": "2026-12-31T13:01:35Z",
+      "model_type": "seasonal_profile_blend",
+      "name": "explicit_v1_returns_preserved_v1",
+      "passed": true,
+      "resolved_model_version": "seasonal_blend_v1"
+    },
+    {
+      "all_zones_rows": 6288,
+      "date_range_2025-11-01_2025-11-02_rows": 6288,
+      "name": "filters_zone_and_dates",
+      "passed": true,
+      "zone_filter_zone_4_rows": 24,
+      "zones": 262
+    },
+    {
+      "name": "empty_period_returns_empty_not_zero",
+      "passed": true,
+      "resolved_model_version": "seasonal_blend_v2",
+      "rows": 0,
+      "status": 200
+    },
+    {
+      "details": {
+        "invalid_date": {
+          "code": "INVALID_PARAMETER",
+          "status": 400
+        },
+        "invalid_model_version": {
+          "code": "INVALID_PARAMETER",
+          "status": 400
+        },
+        "invalid_period": {
+          "code": "INVALID_PARAMETER",
+          "status": 400
+        },
+        "missing_to": {
+          "code": "INVALID_PARAMETER",
+          "status": 400
+        },
+        "unknown_model_version": {
+          "code": "FORECAST_NOT_FOUND",
+          "status": 404
+        },
+        "unknown_zone": {
+          "code": "INVALID_PARAMETER",
+          "status": 400
+        }
+      },
+      "name": "invalid_and_unknown_parameters",
+      "note": "zone_id=99999 hors borne 1..265 -> 400 INVALID_PARAMETER ; le cas zone valide absente du référentiel (404 ZONE_NOT_FOUND) est couvert par tests/integration/test_forecast_integration.py sur référentiel partiel.",
+      "passed": true
+    },
+    {
+      "forecast_code": "MONGODB_UNAVAILABLE",
+      "forecast_status": 503,
+      "health_status": 503,
+      "name": "mongodb_unavailable_returns_503",
+      "passed": true,
+      "server_mongo_uri": "mongodb://127.0.0.1:1"
+    },
+    {
+      "first_cached": false,
+      "health": {
+        "mongodb": "ok",
+        "redis": "unavailable",
+        "status": "ok"
+      },
+      "name": "redis_unavailable_falls_back_to_mongodb",
+      "passed": true,
+      "resolved_model_version": "seasonal_blend_v2",
+      "rows": 24,
+      "second_cached": false,
+      "server_redis_url": "redis://127.0.0.1:1/0"
+    },
+    {
+      "demand_fields": [
+        "hour_start",
+        "pickup_count",
+        "pickup_location_id"
+      ],
+      "demand_has_observations": true,
+      "demand_rows_count": 24,
+      "forecast_fields": [
+        "target_hour",
+        "pickup_location_id",
+        "predicted_pickups",
+        "horizon_hour",
+        "forecast_origin",
+        "forecast_timestamp",
+        "model_version",
+        "model_type",
+        "dataset_version",
+        "run_id",
+        "generated_at"
+      ],
+      "forecast_has_no_pickup_count": true,
+      "forecast_rows_count": 24,
+      "forecast_warnings": [
+        "Les prévisions reposent sur les données historiques disponibles de 2025. Elles ne représentent pas une estimation de la demande actuelle de 2026.",
+        "Les volumes représentent les courses enregistrées (demande observée), pas la demande non satisfaite."
+      ],
+      "name": "provenance_contract_and_observation_prediction_distinction",
+      "passed": true
+    },
+    {
+      "details": {
+        "api_contract_files_modified": [],
+        "forecast_response_row_keys": [
+          "target_hour",
+          "pickup_location_id",
+          "predicted_pickups",
+          "horizon_hour",
+          "forecast_origin",
+          "forecast_timestamp",
+          "model_version",
+          "model_type",
+          "dataset_version",
+          "run_id",
+          "generated_at"
+        ],
+        "forecast_row_fields_schema": [
+          "target_hour",
+          "pickup_location_id",
+          "predicted_pickups",
+          "horizon_hour",
+          "forecast_origin",
+          "forecast_timestamp",
+          "model_version",
+          "model_type",
+          "dataset_version",
+          "run_id",
+          "generated_at"
+        ]
+      },
+      "name": "api_contract_unchanged",
+      "passed": true
+    }
+  ],
+  "database": "nyc_mobility",
+  "dataset_version": "yellow_2025_v001",
+  "manifest_type": "api_version_validation",
+  "mongo_uri": "mongodb://127.0.0.1:27017",
+  "run_id": "run_20261229T1842Z_m009_c"
+}

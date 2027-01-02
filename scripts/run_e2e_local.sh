@@ -40,7 +40,11 @@ export NYC_API_CORS_ORIGINS="${FRONTEND_URL},http://localhost:${FRONTEND_PORT}"
 
 mkdir -p "$EVIDENCE_DIR"
 EVIDENCE_DIR="$(cd "$EVIDENCE_DIR" && pwd)"
-"$PYTHON" scripts/seed_e2e_fixture.py --db "$DB" --dataset-version "$DATASET_VERSION" >/dev/null
+SEED_FLAGS=()
+if [[ "${E2E_EXTRA_FORECAST_MODEL:-0}" == "1" ]]; then
+  SEED_FLAGS+=(--extra-forecast-model)
+fi
+"$PYTHON" scripts/seed_e2e_fixture.py --db "$DB" --dataset-version "$DATASET_VERSION" "${SEED_FLAGS[@]}" >/dev/null
 
 API_PID=""
 VITE_PID=""
@@ -109,6 +113,7 @@ set +e
   EVIDENCE_DIR="$EVIDENCE_DIR" \
   FRONTEND_URL="$FRONTEND_URL" \
   VITE_API_BASE_URL="$API_URL" \
+  EXPECTED_FORECAST_MODEL_VERSION="${EXPECTED_FORECAST_MODEL_VERSION:-seasonal_blend_v1}" \
   npm run test:real
 )
 RC=$?
